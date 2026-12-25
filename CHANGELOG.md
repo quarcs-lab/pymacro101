@@ -3,6 +3,7 @@
 ## Next
 
 - The notebook "Why are some countries richer than others?" begins with a new question: more tools, or more people?
+- A new notebook, "Can a poor island catch up?", is a lesson about the model of saving
 - Tests keep the commands that stand in print, and their results
 
 ## 0.8.0

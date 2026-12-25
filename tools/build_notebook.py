@@ -141,6 +141,103 @@ You can skip this part. It shows that the library hides nothing. This command wr
 ]
 
 
+SAVING = [
+    f"""# Can a poor island catch up?
+
+{badge("try-the-model-of-saving")}
+
+People can use all their income today, or save a part of it and make tools for later. You will find out how far saving can bring an island, and then you will look at 142 real countries.
+
+You need no Python for this. Press the ▶ button at the left of each gray cell, from top to bottom. Read the question first, say your answer aloud, and then move a slider. A wrong prediction is useful, because it shows you where the model surprises you.""",
+    ("python", INSTALL),
+    AGAIN,
+    """## 1. Does the island come back after a storm?
+
+Each person on Islandia works with 8 tools and earns an income of 4. People save 20 percent of their income and make new tools with it. Each year, 10 percent of all tools wear out. New tools replace the worn ones, so nothing changes from year to year.
+
+Then a storm comes, and only 1 of the 8 tools is left.
+
+**Predict:** does income come back to 4? Does it grow faster in the first years or later?
+
+**Try this:** move **k** to 1, and press **Play**. Watch the thick bar between the two lines. It shows how many tools each person gains in that year.""",
+    ("python", "pm.saving(A=2, s=0.2, d=0.1, k=8).plot()"),
+    """**What happened?** Income fell from 4 to 2, but it came back. The growth was fast at first: after 20 years, income was already 3.6. Then it became slower and slower, because more and more of the new tools only replaced worn ones. Where the two lines cross, new and worn tools are equal, and the island rests. This is its *resting point*. Many books call it the *steady state*.""",
+    """## 2. Write the model yourself
+
+The graph came from two equations. Now you write them, in normal mathematics. A space means "times", ^ means "to the power of", and Δ means "change". So Δk is the change in the number of tools of each person.
+
+**Predict:** in the first year after the storm, income is 2. How many tools does each person make, how many wear out, and how many are there one year later?""",
+    (
+        "python",
+        'islandia = pm.learn.saving("""\n    A = 2              # productivity\n    s = 0.2            # saving rate: the part of income that people save\n    d = 0.1            # the part of the tools that wears out each year\n    k = 1              # tools per person, after the storm\n    y = A k^(1/3)      # income per person\n    Δk = s y - d k     # new tools minus worn tools\n""")\n\nislandia.steps()',
+    ),
+    """Each person makes 0.4 new tools and loses 0.1, so one tool becomes 1.3 tools. The computer can do the same for the next years:""",
+    ("python", "islandia.simulate(years=5)"),
+    """**What happened?** Look at the last column: in these years, each person gains about 0.3 tools a year. But income rises by 0.18 in the first year, and only by 0.11 in the fifth. Each new tool helps less than the one before, and this is one reason why growth becomes slower.""",
+    """## 3. Can an island save its way to endless growth?
+
+Now there is no storm. Each person has 8 tools, and the island rests at an income of 4. Then people decide to save 30 percent of their income, and not 20 percent.
+
+**Predict:** does income now grow for ever? If not, where does it stop?
+
+**Try this:** move **s** from 0.2 to 0.3. The dashed line shows the island without the change.""",
+    ("python", 'pm.saving(k=8).plot("path")'),
+    """**What happened?** Income grows for some decades, and then it rests again, at 4.9. More saving brings the island to a higher level, but not to endless growth. Try 0.4 and 0.5 too: each time, the line becomes flat again.""",
+    """## 4. Which island grows faster?
+
+Here are two islands. On the first one, each person has 4 tools, half of what they have at rest. On the second one, each person has only 1 tool, but tools last longer: only 5 percent of them wear out each year.
+
+**Predict:** which island grows faster in the first years? Does the poorer island ever pass the richer one?""",
+    ("python", 'pm.saving(k=4).plot("path")'),
+    ("python", 'pm.saving(k=1, d=0.05).plot("path")'),
+    """**What happened?** The poorer island grows by 10.5 percent in the first year, and the richer one by only 1.9 percent. After 13 years the poorer island is ahead. It starts far below its own resting point of 5.7, and the other one starts close to its resting point of 4.
+
+**Your task:** is every poor island a fast island? Go back to the first of the two graphs. Set **k** to 1 and **s** to 0.05. How fast does this island grow? Then run the next cell, and compare it with your graph.""",
+    ("python", 'pm.saving(k=1, s=0.05).plot("path")'),
+    """**What happened?** This island is poor, and it does not grow at all, because it already rests. A country does not grow fast because it is poor. It grows fast because it is far below its *own* resting point.""",
+    """## 5. Is more saving always better?
+
+More saving means more income at rest, but people cannot use the part that they save. In the next graph, y* is the income at rest, and c* is the part of it that people can use.
+
+**Your task:** find the saving rate **s** that gives people the most to use. Then save much more than that. What do people win, and what do they lose?""",
+    ("python", 'pm.saving().plot("rest")'),
+    """**What happened?** The best saving rate is about one third. It is the same number as the power 1/3 in the equation of income. With more saving, income still rises, but people use so much of it to replace worn tools that less is left for them.""",
+    """## 6. Do poor countries catch up?
+
+Each point in this graph is a real country. Points on the left were poor in 1950, and points high up grew fast from then until 2022.
+
+**Predict:** did the poor countries grow faster than the rich ones?
+
+Look at all points first. Then look only at the orange ones. These 20 countries founded the OECD, a club of mostly rich countries.""",
+    ("python", 'pm.saving().plot("world")'),
+    """**What happened?** Among the orange countries, the poorer ones grew faster, and the distance became smaller. Among all 142 countries there is almost no such rule.
+
+Section 4 gives you a possible reason. The founders of the OECD are similar in many ways, so their resting points may be close to each other. The world is much more different: countries do not save the same, and they do not have the same productivity. A graph alone cannot prove this, but it fits the model.
+
+**Your task:** find your own country in the list below the graph. Did it grow faster or slower than the countries with a similar income in 1950?""",
+    """## 7. Your own experiment
+
+1. The storm of Section 1 comes again, but now people save 40 percent. After how many years is income back at 4? Use `pm.saving(k=1, s=0.4).plot("path")`.
+2. Better ideas raise productivity from 2 to 3. Is income at rest 1.5 times as high, or more? Use `pm.saving(A=3)`, and look for y*. Why are there more tools too?
+3. Write one question of your own that a slider can answer. Predict, move, and explain the result in two sentences.""",
+    """## 8. Extra: the same years in plain Python
+
+You can skip this part. It shows that the library hides nothing. This command writes the Python program of the island after the storm:""",
+    ("python", "pm.saving(k=1).python(years=50)"),
+    """The heart of the program is short: a loop that adds the new tools and takes away the worn ones, year after year. Here it is with a graph:""",
+    (
+        "python",
+        'import plotly.graph_objects as go\n\nA, s, d, k = 2, 0.2, 0.1, 1\nyears, incomes = [], []\n\nfor year in range(51):\n    y = A * k ** (1 / 3)\n    years.append(year)\n    incomes.append(y)\n    k = k + s * y - d * k\n\nfig = go.Figure()\nfig.add_scatter(x=years, y=incomes, mode="lines")\nfig.update_layout(\n    title="Income per person in Islandia after the storm",\n    xaxis_title="Year",\n    yaxis_title="Income per person, y",\n    yaxis_range=[0, 4.4],\n    template="plotly_white",\n)\nfig',
+    ),
+    """All three ways give the same income after 50 years:""",
+    (
+        "python",
+        'print("your equations:", islandia.simulate(years=50).table["y"].iloc[-1].round(6))\nprint("one line:      ", pm.saving(k=1).simulate(years=50).table["y"].iloc[-1].round(6))\nprint("plain Python:  ", round(incomes[-1], 6))',
+    ),
+    "The income of countries comes from the Maddison Project Database 2023 (Bolt and van Zanden 2025, CC BY 4.0). It is in dollars of 2022, without the differences in prices between countries.",
+]
+
+
 MOVE = [
     f"""# What happens if ...?
 
@@ -519,6 +616,7 @@ Nobody can see a trend. Economists have to choose how much it may bend.
 
 NOTEBOOKS = {
     "try-the-production-model": PRODUCTION,
+    "try-the-model-of-saving": SAVING,
     "move-an-economy": MOVE,
     "money-trade-and-the-world": WORLD,
     "models-and-real-countries": REAL,

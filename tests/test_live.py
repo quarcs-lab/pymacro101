@@ -1,0 +1,143 @@
+"""The graph in the browser and the graph in Python are the same picture, wherever the sliders stand."""
+
+import json
+import math
+import random
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+import pymacro101 as pm
+from pymacro101._live import Scene
+
+
+def page_of(graph) -> dict:
+    return json.loads(re.search(r'id="page">(.*?)</script>', graph.page(), re.S)[1])
+
+
+def all_graphs() -> dict:
+    one, whole = pm.production(A=2, k=8), pm.production(A=2, K=800, L=100)
+    usa, mainland = pm.production(country="United States"), pm.production(A=6, k=64, name="Mainland")
+    typed = pm.learn.production("A = 2, k = 8, y = A k^(1/2)")
+    solow = pm.learn.model("A = 2, s = 0.2, d = 0.1, k = 1 \n y = A k^(1/3) \n Δk = s y - d k")
+    market = pm.learn.model("a = 200, w = ? \n L = a - 20 w \n L = 20 + 10 w")
+    short = pm.learn.model("m = 0.5, v = 1, e = 0, past π = 2 \n x = -2 m (π - 2) \n π = past π + v x + e")
+    graphs = {f"one {g}": one.plot(g) for g in ("income", "shares")}
+    graphs |= {f"whole {g}": whole.plot(g) for g in whole.graphs if g != "world"}
+    graphs |= {f"after a change {g}": whole.change(K=2000, A=3).plot(g) for g in whole.graphs if g != "world"}
+    graphs |= {"usa": usa.plot(), "world": usa.plot("world"), "gaps": usa.compare("India", "Peru", "Norway").plot()}
+    graphs |= {"two": mainland.compare(one).plot(), "two countries": usa.compare("India").plot()}
+    graphs |= {"check": typed.check().plot(), "other equation": typed.change("y = A k^(1/3)").plot()}
+    graphs |= {"predict": one.predict(k=64, y=32), "predict A": one.predict("A = 6", "w = 1")}
+    graphs |= {"many": one.simulate(k=[1, 8, 27]).plot("w"), "lines": solow.plot(x="k", y=["s y", "d k", "y"])}
+    graphs |= {"years": solow.simulate(years=50).plot(), "other years": solow.change(s=0.3).simulate(years=9).plot("k")}
+    graphs |= {"market": market.plot(x="a", y="L"), "shock": short.simulate(years=9, e={1: 2}).plot("π")}
+    return graphs
+
+
+GRAPHS = all_graphs()
+
+
+def places(graph, count: int = 5) -> list[dict]:
+    """Some positions of the sliders: the ends, and a few in the middle."""
+    rows, chance = [{}], random.Random(1)
+    sliders = graph._picture.sliders
+    for pick in (lambda v: v[0], lambda v: v[-1], *[chance.choice] * count):
+        rows.append({s["letter"]: pick(s["values"]) for s in sliders})
+    return rows
+
+
+def same(a, b, where: str = "") -> None:
+    if isinstance(a, dict):
+        assert set(a) == set(b), where
+        for k in a:
+            same(a[k], b[k], f"{where}.{k}")
+    elif isinstance(a, list):
+        assert len(a) == len(b), where
+        for i, (x, y) in enumerate(zip(a, b)):
+            same(x, y, f"{where}[{i}]")
+    elif isinstance(a, (int, float)) and not isinstance(a, bool):
+        if not math.isfinite(a):
+            assert b is None, where
+        else:
+            assert b == pytest.approx(a, rel=1e-7, abs=1e-9), where
+    else:
+        assert a == b, where
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
+def test_the_browser_draws_the_same_picture():
+    jobs, mine = [], []
+    for name, graph in GRAPHS.items():
+        page = page_of(graph)
+        for now in places(graph):
+            jobs.append({"page": page, "now": now, "year": None})
+            state = type(graph._state)(**{**graph._state.__dict__, "now": graph._state.now | now})
+            scene, p = Scene(graph._engine, graph._before, state), graph._picture
+            mine.append((f"{name} {now}", {"title": scene.resolve(p.title), "story": scene.story(p.story), "data": scene.resolve(p.data), "layout": scene.resolve(p.layout)}))  # fmt: skip
+    done = subprocess.run(["node", Path(__file__).parent / "live.js"], input=json.dumps(jobs), capture_output=True, text=True)  # fmt: skip
+    assert done.returncode == 0, done.stderr
+    for (name, a), b in zip(mine, json.loads(done.stdout), strict=True):
+        same(a, b, name)
+
+
+@pytest.mark.parametrize("name", GRAPHS)
+def test_every_slider_works_in_every_graph(name):
+    graph = GRAPHS[name]
+    for now in places(graph, 1):
+        graph_now = type(graph)(graph._engine, graph._before, type(graph._state)(**{**graph._state.__dict__, "now": graph._state.now | now}), graph._picture)  # fmt: skip
+        assert len(graph_now.figure.data) > 0
+        assert "?" not in graph_now.text.replace(
+            "?", "", graph_now.text.count("larger?") + graph_now.text.count("change?")
+        )
+        for axis in ("xaxis", "yaxis"):
+            low, high = getattr(graph_now.figure.layout, axis).range or (0, 1)
+            assert low < high
+
+
+def test_the_start_stays_in_the_graph():
+    graph = pm.production(A=2, k=8).change(k=64, A=3).plot()
+    shown = [t for t in graph.figure.data if t.visible is not False]
+    assert len(shown) == 6  # the curve and the point of the start, both of now, and two arrows
+    assert graph.text.startswith(
+        "With 1.5 times the productivity and 8 times the tools per person, Islandia has 3 times"
+    )
+    calm = pm.production(A=2, k=8).plot()
+    assert len([t for t in calm.figure.data if t.visible is not False]) == 3
+
+
+def test_a_slider_stops_at_the_numbers_of_the_model():
+    sliders = {s["letter"]: s["values"] for s in pm.production(A=2, k=8).plot()._picture.sliders}
+    assert {2, 6} <= set(sliders["A"]) and {1, 8, 27, 64} <= set(sliders["k"])
+    assert min(sliders["A"]) > 0
+    assert [s["letter"] for s in pm.production(A=2, k=8).plot(sliders=["A"])._picture.sliders] == ["A"]
+    steps = {round(b - a, 9) for a, b in zip(sliders["A"], sliders["A"][1:])}
+    assert len(steps) == 1
+
+
+def test_the_page_is_safe_and_stands_alone(tmp_path):
+    bad = "</script><script>alert(1)</script>"
+    graph = pm.learn.model(f"A = 2 # {bad}\nk = 8\ny = A k # {bad}", name=bad).plot(x="k", y="y")
+    page = graph.page()
+    assert "alert(1)</script>" not in page and page.count("<script") == 2
+    assert "&lt;/script&gt;" in graph._repr_html_()
+    file = pm.save(graph, tmp_path / "page.html")
+    assert file.read_text(encoding="utf-8") == page
+    assert "@PAGE@" not in page
+
+
+def test_predict():
+    one = pm.production(A=2, k=8)
+    assert one.predict(k=64, y=32).text.startswith("You predicted y = 32. The model finds y = 8.")
+    assert one.predict("k = 64", "y = 8").text.startswith("Your prediction is right: y = 8.")
+    typed = pm.learn.production("A = 2, k = 8, y = A k^(1/3)")
+    assert typed.predict("k = 64", "y = 8").text == one.predict(k=64, y=8).text
+    whole = pm.production(A=2, K=800, L=100)
+    assert "The model finds Y = 800." in whole.predict(K=1600, L=200, Y=900).text
+    with pytest.raises(ValueError, match="one result"):
+        one.predict(k=64)
+    with pytest.raises(ValueError, match="no 'z'"):
+        one.predict(k=64, z=3)

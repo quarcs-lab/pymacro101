@@ -1,0 +1,516 @@
+"""The kinds of graphs that every model can use: a curve, several curves, a path over the years, and bars."""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable
+
+from pymacro101 import _equations as eq
+from pymacro101._live import (
+    NAME,
+    START_NAME,
+    THE_NAME,
+    Engine,
+    Graph,
+    Picture,
+    State,
+    calc,
+    if_positive,
+    level,
+    when,
+    words,
+)
+from pymacro101._look import ALONG, BLUE, GRAY, GUESS, INK, QUIET, SHIFT, axis, look
+from pymacro101._words import capital, clean, show, the
+
+
+def positions(value: float, start: float, reach: tuple[float, float] | float | None) -> list[float]:
+    """The numbers where a slider can stop. Its start and its present value are always among them."""
+    if isinstance(reach, tuple):
+        low, high = reach
+    elif start > 0:
+        low, high = 0, start * (reach or 3)
+    else:
+        size = max(5, 2 * abs(start))
+        low, high = -size, size
+    low, high = min(low, value, start), max(high, value, start)
+    raw = (high - low) / 90
+    ten = 10 ** math.floor(math.log10(raw))
+    step = next(f * ten for f in (1, 2, 5, 10) if f * ten >= raw * 0.999)
+    if float(start).is_integer() and high - low >= 20:
+        step = max(step, 1)
+    count = range(math.ceil(low / step - 1e-9), math.floor(high / step + 1e-9) + 1)
+    grid = {clean(i * step) for i in count} | {clean(value), clean(start)}
+    if start > 0 and not isinstance(reach, tuple):
+        grid.discard(0.0)
+    return sorted(grid)
+
+
+class Drawing:
+    """Collects the parts of one graph. Every part is described for the start and for now."""
+
+    def __init__(self, model, before=None, text: Callable | None = None, named: bool = False, plan=None, year=None):
+        text = text or (lambda m: m._text())
+        before = before or model._before or model
+        self.model, self.named, self.year = model, named, year
+        self.lines, old = eq.read(text(model)), eq.read(text(before))
+        now, start = ({i: clean(v) for i, v in eq.numbers_of(x).items()} for x in (self.lines, old))
+        typed = [[eq.text(x) for x in rows if not x.is_number] for rows in (self.lines, old)]
+        self.other = typed[0] != typed[1] or now.keys() != start.keys()
+        if now.keys() != start.keys():  # a number became an equation, so there is nothing to compare
+            start, old, self.other = now, self.lines, False
+        self.now_numbers, self.start_numbers = now, start
+        self.engine = Engine(self.lines, now, plan)
+        self.shock = bool(plan) and all("years" in p for p in plan.values())
+        self.before = Engine(old, start, None if self.shock else plan) if self.other or self.shock else None
+        self.planned = set(plan) if self.shock else set()
+        self.names = {x.name for x in self.lines if x.name}
+        self.meaning = {x.name: x.meaning or model.meaning.get(x.name, "") for x in self.lines if x.name}
+        self.data: list[dict] = []
+        self.source = ""
+        self.layout = look(annotations=[])
+        longest = max(len(model.place), len(before.place)) if named else 0
+        self.layout["margin"]["r"] = max(64, 16 + 8 * longest)
+        self.state = State(now, start, model.place, before.place, named, year)
+        self.shift: list[str] = []
+
+    # Numbers of the picture -------------------------------------------------------------------
+
+    def tree(self, source: str, free: tuple[str, ...] = ()) -> object:
+        where = f"I cannot read  {source}\n"
+        return eq.plain(eq.Reader(eq.split(source.translate(eq.TYPED), where), self.names | set(free), where).whole())
+
+    def now(self, source: str, **more) -> dict:
+        return {"$": "value", "of": self.tree(source, tuple(more.get("at", ()))), **more}
+
+    def start(self, source: str, **more) -> dict:
+        return self.now(source, start=True, **more)
+
+    def sweep(self, x: str, low: object, high: object, source: str, n: int = 100, **more) -> dict:
+        return {"$": "sweep", "x": x, "from": low, "to": high, "n": n, "of": self.tree(source, (x,)), **more}
+
+    def at(self, x: str, values: list[float], source: str, **more) -> dict:
+        return {"$": "sweep", "x": x, "in": [float(v) for v in values], "of": self.tree(source, (x,)), **more}
+
+    def years(self, n: object, source: str, **more) -> dict:
+        return {"$": "years", "n": n, "of": self.tree(source), **more}
+
+    def number(self, source: str) -> float:
+        """The value at the start, to choose the first size of an axis."""
+        from pymacro101._live import Scene
+
+        return Scene(self.engine, self.before, self.state).resolve(self.start(source))
+
+    def value_of(self, recipe: object):
+        from pymacro101._live import Scene
+
+        return Scene(self.engine, self.before, self.state).resolve(recipe)
+
+    # Parts --------------------------------------------------------------------------------------
+
+    def line(self, x, y, color=BLUE, hover="", panel="", width=2.6, dash=None, **more) -> None:
+        self.data.append(
+            {
+                "type": "scatter",
+                "mode": "lines",
+                "x": x,
+                "y": y,
+                "xaxis": "x" + panel,
+                "yaxis": "y" + panel,
+                "line": {"color": color, "width": width} | ({"dash": dash} if dash else {}),
+                "hovertemplate": hover + "<extra></extra>" if hover else None,
+                "hoverinfo": None if hover else "skip",
+                **more,
+            }
+        )
+        if not hover:
+            del self.data[-1]["hovertemplate"]
+        else:
+            del self.data[-1]["hoverinfo"]
+
+    def arrow(self, x, y, color: str, n: int, panel="", **more) -> None:
+        """A line with an arrow at its end."""
+        self.data.append(
+            {
+                "type": "scatter",
+                "mode": "lines+markers",
+                "x": x,
+                "y": y,
+                "xaxis": "x" + panel,
+                "yaxis": "y" + panel,
+                "line": {"color": color, "width": 4},
+                "marker": {
+                    "symbol": "arrow",
+                    "angleref": "previous",
+                    "color": color,
+                    "size": [0] * n + [19],
+                    "opacity": 1,
+                    "standoff": [0] * n + [5],
+                },
+                "hoverinfo": "skip",
+                **more,
+            }
+        )
+
+    def dot(self, x, y, text="", side="top left", color=INK, hover="", panel="", hollow=False, symbol="circle", **more):
+        self.data.append(
+            {
+                "type": "scatter",
+                "mode": "markers+text",
+                "x": [x],
+                "y": [y],
+                "text": [text],
+                "textposition": side,
+                "textfont": {"color": INK if color == INK else color},
+                "cliponaxis": False,
+                "xaxis": "x" + panel,
+                "yaxis": "y" + panel,
+                "marker": {
+                    "symbol": symbol,
+                    "size": 11,
+                    "color": "white" if hollow else color,
+                    "line": {"color": color if hollow else "white", "width": 2.4 if hollow else 1.5},
+                },
+                "hovertemplate": words(hover, "<extra></extra>"),
+                **more,
+            }
+        )
+
+    def note(self, x, y, text, color=INK, panel="", **more) -> None:
+        self.layout["annotations"].append(
+            {
+                "x": x,
+                "y": y,
+                "xref": "x" + panel,
+                "yref": "y" + panel,
+                "text": text,
+                "showarrow": False,
+                "font": {"color": color},
+                **more,
+            }
+        )
+
+    def ends(self, x, now_y, start_y, panel="", now_text=None, start_text=None) -> None:
+        """Names at the right end of the curve of the start and of the curve of now."""
+        apart = calc("side", now_y, start_y)
+        moved = [*self.shift]
+        self.note(
+            x,
+            now_y,
+            when(moved, now_text or (NAME if self.named else "now"), now_text or ""),
+            BLUE,
+            panel,
+            xanchor="left",
+            xshift=6,
+            yshift=calc("*", apart, 7),
+        )
+        self.note(
+            x,
+            start_y,
+            when(moved, start_text or (START_NAME if self.named else "start"), ""),
+            QUIET,
+            panel,
+            xanchor="left",
+            xshift=6,
+            yshift=calc("*", apart, -7),
+        )
+
+    def axis(self, name: str) -> str:
+        meaning = self.meaning.get(name)
+        return (f"{capital(meaning)}, {name}" if meaning else name) + self.model.unit
+
+    def range(self, starts: list, nows: list, room: float = 1.25) -> list:
+        """An axis that holds the curves of the start with some room, and grows for the curves of now."""
+        values = [v for s in starts for v in _flat(self.value_of(s))]
+        high, low = max([0, *values]), min([0, *values])
+        size = max(high, -low) or 1
+
+        def end(sign: int):
+            tops = [calc("max" if sign > 0 else "min", n) if _is_list(n) else n for n in nows]
+            most = tops[0]
+            for t in tops[1:]:
+                most = calc("most" if sign > 0 else "least", most, t)
+            return calc("*", most, sign * 1.06)
+
+        top = level(room * high, end(1)) if high > 0 else if_positive(end(1), level(size / 4, end(1)), 0)
+        if low < 0:
+            bottom = calc("*", level(room * -low, end(-1)), -1)
+        else:
+            bottom = if_positive(end(-1), calc("*", level(size / 4, end(-1)), -1), 0)
+        return [bottom, top]
+
+    # Words ----------------------------------------------------------------------------------------
+
+    def needs(self, *sources: str) -> list[str]:
+        """The numbers on which these letters depend, in the order in which they were typed."""
+        found, todo = set(), {i for s in sources for i in _letters(self.tree(s))}
+        by_name: dict[str, set[str]] = {}
+        for x in self.lines:
+            inside = eq.letters_in(x.left) | (eq.letters_in(x.right) if x.right is not None else set())
+            for i in [x.name] if x.name and x.right is not None else inside:
+                by_name.setdefault(i, set()).update(inside)
+        time = eq.moves(self.lines)
+        while todo:
+            i = todo.pop()
+            found.add(i)
+            more = by_name.get(i, set()) if i not in self.now_numbers else set()
+            if i in time:
+                more = more | {time[i][1]}
+            todo |= more - found
+        return [i for i in self.now_numbers if i in found]
+
+    def equation(self, name: str) -> list[str]:
+        """The equation of a letter, and the same equation with its numbers. The page fills in ⟦A⟧."""
+        rows = []
+        for x in self.lines:
+            if x.name == name and x.right is not None and not x.is_number:
+                holes = {i: f"⟦{i}⟧" for i in self.names}
+                rows.append(f"{eq.write(x, 'html')} = {eq.write(x.right, 'html', holes)} = ⟦{name}⟧")
+        return rows
+
+    def story(self, outcomes: list[dict], letters: list[str], still: object, notes: list[dict], first: object = None):
+        speak = "times" if self.model.speak == "times" else "level"
+        inputs = [{"letter": i, "words": self.meaning.get(i) or i} for i in letters]
+        if speak == "times":
+            inputs = [
+                i | {"words": i["words"] if self.meaning.get(i["letter"]) else f"value of {i['letter']}"}
+                for i in inputs
+            ]
+        return {"inputs": inputs, "outcomes": outcomes, "speak": speak, "still": still, "notes": notes, "first": first}
+
+    def outcome(self, source: str, after: str = "", name: str | None = None, **more) -> dict:
+        plain = name or self.meaning.get(source) or source
+        what = plain if name or self.meaning.get(source) else f"value of {source}"
+        ends = {"now": self.now(source, **more), "start": self.start(source, **more)}
+        return {"words": what + after, "plain": plain + after} | ends
+
+    def sliders(self, letters: list[str], along: tuple[str, ...] = ()) -> list[dict]:
+        found = []
+        for i in letters:
+            now, start = self.now_numbers[i], self.start_numbers[i]
+            reach = self.model.reach.get(i)
+            values = positions(now, start, reach)
+            found.append(
+                {
+                    "letter": i,
+                    "words": self.meaning.get(i, ""),
+                    "values": values,
+                    "positive": bool(values[0] > 0),
+                    "kind": "" if not along else "along" if i in along else "shift",
+                }
+            )
+        return found
+
+    def finish(self, title, story, sliders, equations=(), subtitle="", **more) -> Graph:
+        picture = Picture(
+            title, self.data, self.layout, story, sliders, list(equations), subtitle, source=self.source, **more
+        )
+        return Graph(self.engine, self.before, self.state, picture)
+
+    # Whole graphs -----------------------------------------------------------------------------------
+
+    def curve(self, x: str, y: str, guess=None, first=None, notes=None, title=None, values=None) -> Graph:
+        """One letter against another one: a move along the curve, or a move of the whole curve."""
+        letters = [i for i in self.needs(y) if i != x]
+        self.shift = [*letters, "equation"]
+        x0 = self.start_numbers[x]
+        low, high = (
+            0,
+            level(2.5 * x0, calc("*", self.now(x), 1.06))
+            if x0 > 0
+            else level(max(5, 2.5 * abs(x0)), calc("size", self.now(x))),
+        )
+        if values:
+            high = level(1.06 * max(values), calc("*", self.now(x), 1.06))
+        if x0 <= 0:
+            low = calc("*", high, -1)
+        old, new = self.sweep(x, low, high, y, start=True), self.sweep(x, low, high, y)
+        hover = f"{x} = %{{x:.3~g}}<br>{y} = %{{y:.3~g}}"
+        self.line(
+            self.sweep(x, low, high, x),
+            old,
+            GRAY,
+            f"<b>start</b><br>{hover}",
+            dash="dash",
+            visible=when(self.shift, True, False),
+        )
+        self.line(self.sweep(x, low, high, x), new, BLUE, hover)
+        if values:
+            self.line(values, self.at(x, values, y), BLUE, hover, mode="markers", marker={"size": 8, "color": BLUE})
+        path = (self.start(x), self.now(x))
+        bridge = self.now(y, start=self.shift)
+        self.arrow(
+            self.sweep(x, *path, x, 30, even=True),
+            self.sweep(x, *path, y, 30, even=True, start=True),
+            ALONG,
+            30,
+            visible=when([x], True, False),
+        )
+        self.arrow([self.now(x), self.now(x)], [bridge, self.now(y)], SHIFT, 1, visible=when(self.shift, True, False))
+        any_move = [x, *self.shift]
+        self.dot(
+            self.start(x),
+            self.start(y),
+            when(any_move, words(f"{y} = ", self.start(y)), ""),
+            "bottom right",
+            QUIET,
+            words(
+                "<b>",
+                START_NAME if self.named else "start",
+                f"</b><br>{x} = ",
+                self.start(x),
+                f"<br>{y} = ",
+                self.start(y),
+            ),
+            hollow=True,
+        )
+        right = calc("-", self.now(x), calc("*", high, 0.22))
+        rises = calc(
+            "-",
+            self.now(y, at={x: high}),
+            self.now(y, at={x: low}) if x0 <= 0 else self.now(y, at={x: calc("*", high, 0.05)}),
+        )
+        self.dot(
+            self.now(x),
+            self.now(y),
+            words(f"{y} = ", self.now(y)),
+            if_positive(rises, if_positive(right, "top left", "bottom right"), "top right"),
+            hover=words("<b>", NAME, f"</b><br>{x} = ", self.now(x), f"<br>{y} = ", self.now(y)),
+        )
+        if guess is not None:
+            self.dot(
+                self.now_numbers[x],
+                guess,
+                "your prediction",
+                if_positive(right, "bottom left", "bottom right"),
+                GUESS,
+                f"your prediction<br>{y} = {show(guess)}",
+                symbol="diamond",
+            )
+        tail = {"at": {x: high}}
+        self.ends(high, self.now(y, **tail), self.start(y, **tail))
+        nows = [new, old, self.now(y)] + ([guess] if guess is not None else [])
+        self.layout["xaxis"] = axis(self.axis(x), range=[low, high])
+        self.layout["yaxis"] = axis(self.axis(y), range=self.range([old], nows))
+        about = [
+            {
+                "moved": [x],
+                "text": when(
+                    self.shift,
+                    "The point moves along the curve, and the whole curve moves too.",
+                    "The point moves along the curve.",
+                ),
+            },
+            {"moved": self.shift, "text": when([x], "", "The whole curve moves.")},
+        ]
+        what = self.meaning.get(y) or y
+        still = f"Move a slider, and watch {y} ({what})." if self.meaning.get(y) else f"Move a slider, and watch {y}."
+        letters = [i for i in self.now_numbers if i == x or i in letters]
+        return self.finish(
+            title or words(f"{capital(what)} in ", self.place()),
+            self.story([self.outcome(y)], letters, still, about + (notes or []), first),
+            self.sliders(letters, (x,)),
+            self.equation(y),
+            next((eq.write(row, "html") for row in self.lines if row.name == y), ""),
+        )
+
+    def place(self) -> object:
+        return the(self.model.place) if not self.named else THE_NAME
+
+    def curves(self, x: str, sources: list[str], notes=None, title=None) -> Graph:
+        """Several typed expressions in one graph, such as saving and wear."""
+        colors = (BLUE, INK, SHIFT, GUESS)
+        letters = self.needs(x, *sources)
+        x0 = self.start_numbers[x]
+        self.shift = [i for i in letters if i != x] + ["equation"]
+        high = level(2.2 * x0 if x0 > 0 else 5, calc("*", calc("size", self.now(x)), 1.06))
+        low = 0 if x0 > 0 else calc("*", high, -1)
+        olds, news = [], []
+        for source, color in zip(sources, colors, strict=False):
+            said = eq.write(eq.Reader(eq.split(source.translate(eq.TYPED), ""), self.names, "").whole(), "html")
+            mine = [i for i in self.needs(source) if i != x] + ["equation"]
+            old, new = self.sweep(x, low, high, source, start=True), self.sweep(x, low, high, source)
+            self.line(
+                self.sweep(x, low, high, x),
+                old,
+                color,
+                width=1.6,
+                dash="dash",
+                opacity=0.55,
+                visible=when(mine, True, False),
+            )
+            self.line(self.sweep(x, low, high, x), new, color, f"{x} = %{{x:.3~g}}<br>{said} = %{{y:.3~g}}")
+            self.dot(
+                self.now(x),
+                self.now(source),
+                color=color,
+                hover=words(f"{x} = ", self.now(x), f"<br>{said} = ", self.now(source)),
+            )
+            self.note(high, self.now(source, at={x: high}), said, color, xanchor="left", xshift=6)
+            olds.append(old)
+            news.append(new)
+        self.layout["xaxis"] = axis(self.axis(x), range=[low, high])
+        self.layout["yaxis"] = axis("", range=self.range(olds, news))
+        still = "Move a slider, and see which curve moves."
+        names = [
+            i for i in self.names if any(i in _letters(self.tree(s)) for s in sources) and i not in self.now_numbers
+        ]
+        return self.finish(
+            title or words(self.place()),
+            self.story([self.outcome(s) for s in sources if s in self.names], letters, still, notes or []),
+            self.sliders(letters, (x,)),
+            [row for i in sorted(names) for row in self.equation(i)],
+        )
+
+    def path(self, y: str, years: int, unit: str = "year", guess=None, notes=None, title=None, first=None) -> Graph:
+        """One letter over the years: the path of the start, and the path of now."""
+        letters = [i for i in self.needs(y) if i not in self.planned]
+        self.shift = [*letters, "equation"]
+        time = list(range(years + 1))
+        old, new = self.years(years, y, start=True), self.years(years, y)
+        hover = f"{unit} %{{x}}<br>{y} = %{{y:.3~g}}"
+        self.line(time, old, GRAY, f"<b>start</b><br>{hover}", dash="dash", visible=when(self.shift, True, False))
+        self.line(time, new, BLUE, hover, **({"mode": "lines+markers", "marker": {"size": 6}} if years <= 20 else {}))
+        self.ends(years, calc("last", new), calc("last", old), start_text="no shock" if self.shock else None)
+        self.layout["xaxis"] = axis(capital(unit), range=[0, years])
+        self.layout["yaxis"] = axis(self.axis(y), range=self.range([old], [new, old], 1.15))
+        what = self.meaning.get(y) or y
+        still = f"Move a slider, and see how the path of {what} changes."
+        if self.shock:
+            still = "The dashed line shows the years without the shock. " + still
+        end = {
+            "now": calc("last", new),
+            "start": calc("last", old),
+            "words": f"{what} after {years} {unit}s",
+            "plain": f"{what} after {years} {unit}s",
+        }
+        return self.finish(
+            title or words(f"{capital(what)} in ", self.place()),
+            self.story([end], letters, still, notes or [], first),
+            self.sliders(letters),
+            [],
+        )
+
+
+def _letters(tree: object) -> set[str]:
+    if isinstance(tree, str):
+        return {tree}
+    if isinstance(tree, list):
+        inside = tree[2] if tree[0] == "call" else tree[1:]
+        return set().union(*(_letters(x) for x in inside))
+    return set()
+
+
+def _flat(x: object) -> list[float]:
+    values = x if isinstance(x, list) else [x]
+    return [v for v in values if isinstance(v, (int, float)) and math.isfinite(v)]
+
+
+def _is_list(recipe: object) -> bool:
+    return isinstance(recipe, list) or (
+        isinstance(recipe, dict)
+        and (
+            recipe.get("$") in ("sweep", "years")
+            or (recipe.get("$") == "calc" and "b" in recipe and (_is_list(recipe["a"]) or _is_list(recipe["b"])))
+        )
+    )

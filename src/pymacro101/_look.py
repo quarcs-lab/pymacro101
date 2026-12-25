@@ -7,127 +7,63 @@ from pathlib import Path
 import plotly.graph_objects as go
 
 BLUE, GRAY, INK, QUIET, GRID = "#1d5fb4", "#8f8f8f", "#191919", "#595959", "#e4e4e4"
+ALONG, SHIFT = "#d95f02", "#0f8a6d"  # a move along a curve, and a move of the whole curve
+GUESS = "#a03a8c"
 FONT = "Inter, Arial, Helvetica, sans-serif"
 PRINT_WIDTH = 6.3 * 96  # inches of the page, in the pixels of Plotly
 
 
-def figure(title: str, equation: str, x: str, y: str, **layout) -> go.Figure:
-    """An empty graph in the look of the library. The equation behind the graph stands under its title."""
-    fig = go.Figure()
-    axis = dict(showgrid=True, gridcolor=GRID, zeroline=False, linecolor=QUIET, ticks="", rangemode="tozero")
-    fig.update_layout(
-        template="plotly_white",
-        width=720,
-        height=460,
-        margin=dict(l=70, r=110, t=90, b=60),
-        font=dict(family=FONT, size=14, color=INK),
-        title=dict(
-            text=title, subtitle=dict(text=equation, font=dict(size=14, color=QUIET)), x=0, xref="paper", y=0.95
-        ),
-        showlegend=False,
-        hoverlabel=dict(font=dict(family=FONT, size=13)),
-        xaxis=dict(title=x, **axis),
-        yaxis=dict(title=y, **axis),
-    )
-    fig.update_layout(**layout)
-    return fig
+def axis(title: str, **more) -> dict:
+    return {
+        "title": {"text": title, "standoff": 8},
+        "gridcolor": GRID,
+        "zeroline": True,
+        "zerolinecolor": QUIET,
+        "zerolinewidth": 1,
+        "linecolor": QUIET,
+        "fixedrange": True,
+        "automargin": True,
+        **more,
+    }
 
 
-def line(
-    fig: go.Figure,
-    x,
-    y,
-    color: str = BLUE,
-    name: str = "",
-    hover: str = "",
-    dash: str | None = None,
-    points: bool = False,
-):
-    """Add a curve. The name stands at its right end, so the graph needs no legend."""
-    fig.add_trace(
-        go.Scatter(
-            x=x,
-            y=y,
-            mode="lines+markers" if points else "lines",
-            line=dict(color=color, width=2.6, dash=dash),
-            name=name,
-            hovertemplate=hover + "<extra></extra>" if hover else None,
-            hoverinfo=None if hover else "skip",
-        )
-    )
-    if name:
-        fig.add_annotation(x=x[-1], y=y[-1], text=name, showarrow=False, xanchor="left", xshift=6, align="left")
+def look(**more) -> dict:
+    """The part of a graph that is always the same."""
+    return {
+        "paper_bgcolor": "white",
+        "plot_bgcolor": "white",
+        "margin": {"l": 60, "r": 84, "t": 12, "b": 50},
+        "font": {"family": FONT, "size": 14, "color": INK},
+        "showlegend": False,
+        "dragmode": False,
+        "hoverlabel": {"font": {"family": FONT, "size": 13}},
+        **more,
+    }
 
 
-def dot(
-    fig: go.Figure, x: float, y: float, text: str, side: str = "top left", color: str = INK, hover: str = "", **more
-):
-    """Add one point with its label."""
-    fig.add_trace(
-        go.Scatter(
-            x=[x],
-            y=[y],
-            mode="markers+text",
-            text=[text],
-            textposition=side,
-            cliponaxis=False,
-            marker=dict(color=color, size=10, line=dict(color="white", width=1.5)),
-            hovertemplate=(hover or text) + "<extra></extra>",
-            **more,
-        )
-    )
+def save(graph, file: str | Path, height: float = 3.6) -> Path:
+    """Save a graph as a web page (.html), or as a picture for print (.pdf, .svg, or .png).
 
-
-def slider_figure(draw, models: list, letter: str, labels: list[str], start: int) -> go.Figure:
-    """One graph with a slider. Every position is drawn in advance, so it also works on a web page without Python."""
-    figures = [draw(model) for model in models]
-    # the axes stay fixed, so that the curve moves and not the picture
-    top = {a: max(getattr(f.layout, a).range[1] for f in figures) for a in ("xaxis", "yaxis")}
-    fig = go.Figure(layout=figures[start].layout)
-    owner = [i for i, f in enumerate(figures) for _ in f.data]
-    for i, f in enumerate(figures):
-        for trace in f.data:
-            fig.add_trace(trace.update(visible=i == start))
-    steps = [
-        dict(
-            method="update",
-            label=labels[i],
-            args=[
-                {"visible": [o == i for o in owner]},
-                {
-                    "title": f.layout.title.to_plotly_json(),
-                    "annotations": [a.to_plotly_json() for a in f.layout.annotations],
-                    "shapes": [s.to_plotly_json() for s in f.layout.shapes],
-                },
-            ],
-        )
-        for i, f in enumerate(figures)
-    ]
-    fig.update_layout(
-        height=560,
-        margin_b=130,
-        xaxis_range=[0, top["xaxis"]],
-        yaxis_range=[0, top["yaxis"]],
-        sliders=[dict(active=start, steps=steps, pad=dict(t=60), currentvalue=dict(prefix=f"{letter} = "))],
-    )
-    return fig
-
-
-def save(graph: go.Figure, file: str | Path, height: float = 3.6) -> Path:
-    """Save a graph for a printed page, as .pdf, .svg, or .png.
-
-    The picture is 6.3 inches wide and has no title, because the caption of a printed figure holds it.
-    `height` is in inches. This command needs extra parts: pip install "pymacro101[print]", and Google Chrome.
+    A web page keeps the sliders. A picture shows the graph as it is when you save it. It is 6.3 inches wide and
+    `height` inches high, and it has no title, because the caption of a printed figure holds it.
+    Pictures need extra parts: pip install "pymacro101[print]", and Google Chrome.
     """
     file = Path(file)
+    if file.suffix == ".html":
+        if not hasattr(graph, "page"):
+            raise ValueError("A web page needs a graph of this library, such as islandia.plot().")
+        file.write_text(graph.page(), encoding="utf-8")
+        return file
     if file.suffix not in (".pdf", ".svg", ".png"):
-        raise ValueError(f"Save a graph as .pdf, .svg, or .png, not as {file.suffix or 'a name without an ending'}.")
-    fig = go.Figure(graph)
+        raise ValueError(
+            f"Save a graph as .html, .pdf, .svg, or .png, not as {file.suffix or 'a name without an ending'}."
+        )
+    fig = go.Figure(getattr(graph, "figure", graph))
     fig.layout.title = None
-    fig.layout.sliders = ()
+    fig.layout.updatemenus = ()
     small = 11.3  # 8.5 points on paper
     fig.update_layout(
-        width=PRINT_WIDTH, height=height * 96, font_size=small, margin={"l": 52, "r": 88, "t": 14, "b": 44}
+        width=PRINT_WIDTH, height=height * 96, font_size=small, margin={"l": 52, "r": 76, "t": 14, "b": 44}
     )
     for trace in fig.data:
         if trace.type == "scatter" and trace.line.width:

@@ -22,5 +22,5 @@ from pymacro101._data import data
 from pymacro101._look import save
 from pymacro101.models.production import production
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __all__ = ["data", "learn", "production", "save"]

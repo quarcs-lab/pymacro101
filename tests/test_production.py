@@ -1,7 +1,5 @@
 """The production model: both groups of functions against known answers, and against each other."""
 
-import json
-
 import numpy as np
 import plotly.graph_objects as go
 import pytest
@@ -50,31 +48,29 @@ def test_the_simulation_group_can_become_a_typed_model(islandia):
             assert typed[letter] == pytest.approx(fast[letter], rel=1e-9)
 
 
-def same_picture(one: go.Figure, two: go.Figure) -> None:
-    """Equal curves, points, titles, and axes."""
-    assert len(one.data) == len(two.data)
-    for a, b in zip(one.data, two.data):
-        np.testing.assert_allclose(np.array(a.x, float), np.array(b.x, float), rtol=1e-9)
-        np.testing.assert_allclose(np.array(a.y, float), np.array(b.y, float), rtol=1e-9)
-        assert (a.name, a.text, a.hovertemplate, a.line.color) == (b.name, b.text, b.hovertemplate, b.line.color)
-    for part in ("title", "xaxis", "yaxis"):
-        a, b = (json.loads(json.dumps(getattr(f.layout, part).to_plotly_json(), default=list)) for f in (one, two))
-        ranges = [x.pop("range", [0]) for x in (a, b)]
-        np.testing.assert_allclose(ranges[0], ranges[1], rtol=1e-9)
-        assert a == b
-
-
 def test_the_two_groups_draw_the_same_graph(islandia):
-    same_picture(pm.learn.production(ONE).plot(x="k", y="y"), pm.production(A=2, k=8).plot())
-    same_picture(pm.learn.production(WHOLE).plot(x="K", y="Y"), islandia.plot("output"))
+    pairs = [
+        (pm.learn.production(ONE).plot(x="k", y="y"), pm.production(A=2, k=8).plot()),
+        (pm.learn.production(ONE).plot(), pm.production(A=2, k=8).plot()),
+        (pm.learn.production(ONE).change("k = 64").plot(), pm.production(A=2, k=8).change(k=64).plot()),
+        (pm.learn.production(WHOLE).plot(x="K", y="Y"), islandia.plot("output")),
+        (pm.learn.production(WHOLE).plot("markets"), islandia.plot("markets")),
+        (pm.learn.production(WHOLE).plot("shares"), islandia.plot("shares")),
+        (pm.learn.production(WHOLE).plot("extra"), islandia.plot("extra")),
+    ]
+    for one, two in pairs:
+        assert one.figure.to_plotly_json() == two.figure.to_plotly_json()
+        assert one.text == two.text
 
 
-def test_check_finds_the_wrong_line(capsys):
-    pm.learn.production(ONE).check()
-    assert "agree" in capsys.readouterr().out
-    pm.learn.production("A = 2\nk = 8\ny = A k^(1/2)").check()
-    said = capsys.readouterr().out
-    assert "✗ y" in said and "y = A k^(1/2)" in said
+def test_check_separates_a_new_idea_from_a_mistake():
+    good = pm.learn.production(ONE).check()
+    assert good.good and repr(good).count("agree") == 3
+    other = pm.learn.production("A = 2\nk = 8\ny = A k^(1/2)").check()
+    assert not other.good
+    assert "y = A k^(1/2) gives y = 5.66" in repr(other) and "y = A k^(1/3), which gives y = 4" in repr(other)
+    assert "try something new" in repr(other)
+    assert other.plot().text == "With k = 8, your equation gives y = 5.66, and the library gives y = 4."
 
 
 def test_change_leaves_the_first_economy_alone(islandia):
@@ -115,22 +111,32 @@ def test_every_graph_can_be_drawn(islandia, mainland):
     graphs += [usa.plot("world"), usa.compare("India").plot(), usa.compare("India", "Peru").plot()]
     graphs += [mainland.compare(islandia).plot(), islandia.simulate(k=[1, 8]).plot("w"), islandia.solve().plot()]
     for graph in graphs:
-        assert isinstance(graph, go.Figure) and len(graph.data) > 0
+        assert isinstance(graph.figure, go.Figure) and len(graph.figure.data) > 0
 
 
-def test_the_slider_keeps_the_axes_and_starts_here():
-    graph = pm.production(A=2, k=8).plot(slider="A")
-    bar = graph.layout.sliders[0]
-    assert bar.steps[bar.active].label == "2"
-    assert [t.visible for t in graph.data].count(True) == 2
-    assert graph.layout.yaxis.range[1] > pm.production(A=6, k=30).y
+def test_the_library_says_what_it_filled_in():
+    assert "You did not give k, so Islandia has k = 8" in repr(pm.production(A=2))
+    assert "did not give" not in repr(pm.production(A=2, k=8))
+
+
+def test_a_change_shows_the_start_and_says_what_it_means(islandia):
+    table = islandia.change(k=64).solve().table
+    assert table.loc["y"].tolist() == ["income per person", 4, 8]
+    assert "With 8 times the number of tools, Islandia has twice the income per person." in repr(islandia.change(k=64))
+
+
+def test_a_country_has_no_rent_and_no_wage():
+    assert pm.production(country="Bolivia").solve().table.index.tolist() == ["A", "k", "y"]
 
 
 @pytest.mark.parametrize(
     "call, words",
     [
         (lambda: pm.production(A=-1, k=8), "larger than zero"),
-        (lambda: pm.production(A="two", k=8), "has to be a number"),
+        (lambda: pm.production(A="two", k=8), "without quotation marks"),
+        (lambda: pm.production(A=2, k="8"), "without quotation marks"),
+        (lambda: pm.production(A=2, k=8).plot("extra"), "needs the letters"),
+        (lambda: pm.production(A=2, k=8).plot(sliders=["B"]), "no slider"),
         (lambda: pm.production(A=2, k=8, K=800), "not both"),
         (lambda: pm.production(A=2, K=800), "number of people"),
         (lambda: pm.production(A=2, k=8).change(B=3), "You can change"),

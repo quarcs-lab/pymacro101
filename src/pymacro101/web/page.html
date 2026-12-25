@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@TITLE@</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px 16px 12px; max-width: 800px; background: #fff; color: #191919;
+         font: 15px/1.45 Inter, Arial, Helvetica, sans-serif; overflow-x: hidden; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  #story { min-height: 44px; margin: 0 0 2px; }
+  #equations { margin: 2px 0 10px; padding: 6px 10px; background: #f4f6f9; border-radius: 6px; font-size: 15px; overflow-x: auto; white-space: nowrap; }
+  #equations:empty { display: none; }
+  #equations b { font-weight: 600; } #equations b.moved { color: #1d5fb4; }
+  sup { line-height: 0; font-size: 72%; }
+  .row { display: grid; grid-template-columns: minmax(150px, 240px) 1fr 78px; gap: 12px; align-items: center; min-height: 36px; }
+  .row label span { color: #595959; } .row.moved label b { color: #1d5fb4; }
+  .row.along.moved label b, #equations b.along { color: #b34a00; } .row.shift.moved label b, #equations b.shift { color: #0b6e57; }
+  .row.place select { grid-column: 2 / -1; }
+  input[type=range] { width: 100%; height: 28px; margin: 0; accent-color: #1d5fb4; }
+  .box { width: 100%; font: inherit; text-align: right; padding: 3px 6px; border: 1px solid #c9c9c9; border-radius: 5px; color: inherit; background: #fff; }
+  span.box { border-color: transparent; white-space: nowrap; padding: 3px 0; }
+  select, button { font: inherit; padding: 5px 10px; border: 1px solid #c9c9c9; border-radius: 5px; background: #fff; color: inherit; }
+  button { cursor: pointer; justify-self: start; } button:disabled { color: #8a8a8a; cursor: default; }
+  #source { font-size: 12px; color: #595959; margin: 8px 0 0; } #source:empty { display: none; }
+  #reset { margin-top: 6px; }
+  :focus-visible { outline: 2px solid #1d5fb4; outline-offset: 2px; }
+  @media (max-width: 559px) {
+    body { padding: 10px; } #story { min-height: 66px; }
+    .row { grid-template-columns: 1fr 78px; gap: 0 10px; margin-bottom: 4px; }
+    .row label, .row.place select { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+<h1 id="title"></h1>
+<p id="story" aria-live="polite"></p>
+<div id="chart"></div>
+<div id="equations"></div>
+<div id="sliders"></div>
+<button type="button" id="reset">Back to the start</button>
+<p id="source"></p>
+<script type="application/json" id="page">@PAGE@</script>
+<script>@SCRIPT@</script>
+</body>
+</html>

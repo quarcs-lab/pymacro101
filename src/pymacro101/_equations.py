@@ -57,6 +57,7 @@ TAKEN = {
     "distance",
     "fsolve",
 }  # words that the Python program uses
+FRACTIONS = {"½": "(1/2)", "⅓": "(1/3)", "⅔": "(2/3)", "¼": "(1/4)", "¾": "(3/4)", "⅕": "(1/5)", "⅖": "(2/5)"}
 SMALL = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
 
 
@@ -130,6 +131,20 @@ def letters_in(tree: object) -> set[str]:
     if isinstance(tree, Call):
         return set().union(*(letters_in(p) for p in tree.parts))
     return set()
+
+
+def plain(tree: object) -> object:
+    """The same tree as lists, words, and numbers, so that a web page can calculate with it."""
+    if isinstance(tree, Number):
+        return float(tree.text)
+    if isinstance(tree, Name):
+        return tree.name
+    if isinstance(tree, Minus):
+        return ["neg", plain(tree.inside)]
+    if isinstance(tree, Call):
+        return ["call", tree.function, [plain(p) for p in tree.parts]]
+    assert isinstance(tree, Two)
+    return [tree.sign, plain(tree.left), plain(tree.right)]
 
 
 # 2. Reading ---------------------------------------------------------------------------------
@@ -367,12 +382,16 @@ def read(source: str) -> list[Line]:
         raise EquationError('Type the model as a text between quotation marks, such as "y = A k^(1/3)".')
     if len(source) > MOST:
         raise EquationError(f"This text is too long. A model has at most {MOST} characters.")
-    rows = []
+    rows, parts = [], []
     for row in source.splitlines():
         code, _, meaning = row.partition("#")
-        code = unicodedata.normalize("NFC", code).strip()
-        if not code:
-            continue
+        code = unicodedata.normalize("NFC", code)
+        for sign, words in FRACTIONS.items():
+            code = code.replace(sign, words)
+        # "A = 2, k = 8" is two lines
+        several = re.split(r"[,;](?=[^=,;]*=)", code)
+        parts += [(one.strip(), meaning if one is several[-1] else "") for one in several if one.strip()]
+    for code, meaning in parts:
         where = f"I cannot read this line:  {code}\n"
         sides = code.translate(TYPED).split("=")
         if len(sides) != 2 or not sides[0].strip() or not sides[1].strip():
@@ -396,7 +415,7 @@ def read(source: str) -> list[Line]:
             name = " ".join(words)
             if name in FUNCTIONS or name in ("past", "next"):
                 raise EquationError(where + f"{name} has a fixed meaning. Choose another name.")
-            plain = bool(re.fullmatch(r"[-+]?[\d.,/ ]+|\?.*", right))
+            plain = bool(re.fullmatch(r"[-+]?[\d.,/ ()]+|\?.*", right))
             if name in names:
                 if plain:
                     raise EquationError(where + f"{name} already has a line. Keep one of them.")
@@ -577,7 +596,7 @@ def _solve_together(group: list[Line], values: dict[str, float], near: dict[str,
         starts = [[number] * len(names) for number in (1.0, -1.0, 0.01, 30.0)]
     answers: list[np.ndarray] = []
     for start in starts:
-        found = _newton(group, names, values, np.array(start))
+        found = newton(group, names, values, np.array(start))
         if found is not None and not any(np.allclose(found, a, rtol=1e-5, atol=1e-7) for a in answers):
             answers.append(found)
     who = " and ".join(names)
@@ -591,7 +610,7 @@ def _solve_together(group: list[Line], values: dict[str, float], near: dict[str,
     return dict(zip(names, answers[0].tolist(), strict=True))
 
 
-def _newton(group: list[Line], names: list[str], values: dict[str, float], guess: np.ndarray) -> np.ndarray | None:
+def newton(group: list[Line], names: list[str], values: dict[str, float], guess: np.ndarray) -> np.ndarray | None:
     """Newton's method: exact in one step for straight lines, and quick for curves."""
 
     def distance(guess: np.ndarray) -> np.ndarray:

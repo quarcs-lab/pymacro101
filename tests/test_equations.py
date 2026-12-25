@@ -160,3 +160,10 @@ def test_change_an_equation_or_a_number():
     assert first.change("y = A k^(1/2)").y == pytest.approx(8)
     assert first.change("k = 8").y == first.change(k=8).y == pytest.approx(4)
     assert first.y == pytest.approx(2 * math.cbrt(16) if hasattr(math, "cbrt") else 2 * 16 ** (1 / 3))
+
+
+def test_fractions_and_several_lines_in_one_row():
+    model = pm.learn.model("A = 2, k = 8; y = A k^⅓ # income")
+    assert model.y == 2 * 8 ** (1 / 3) or model.y == 4
+    assert model.meaning["y"] == "income"
+    assert pm.learn.model("v = ½ \n x = 4 \n z = v x").z == 2

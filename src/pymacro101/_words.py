@@ -1,0 +1,57 @@
+"""Numbers and names, written for a person."""
+
+from __future__ import annotations
+
+import difflib
+from collections.abc import Iterable
+from decimal import ROUND_HALF_UP, Context, Decimal
+
+
+def clean(value: float) -> float:
+    """Take away the dust of computer arithmetic: 400.00000000000006 becomes 400.0."""
+    number = float(f"{float(value):.12g}")
+    return 0.0 if abs(number) < 1e-14 else number
+
+
+def show(value: object) -> str:
+    """Write a number for a person: 400, 2.67, or 0.167."""
+    if isinstance(value, str):
+        return value
+    number = clean(value)  # type: ignore[arg-type]
+    if number != number:
+        return ""
+    exact = Decimal(number)  # 1.125 becomes 1.13, as students learn it
+    if abs(number) >= 1:
+        text = f"{exact.quantize(Decimal('0.01'), ROUND_HALF_UP):,}"
+    else:
+        small = Context(prec=3, rounding=ROUND_HALF_UP).plus(exact) if abs(number) >= 1e-6 else Decimal(0)
+        text = f"{small:f}"
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+def suggest(word: object, options: Iterable[str]) -> str:
+    """A hint for a typing mistake, or an empty text."""
+    by_small = {option.lower(): option for option in options}
+    close = difflib.get_close_matches(str(word).lower(), by_small, n=1)
+    return f" Did you mean {by_small[close[0]]!r}?" if close else ""
+
+
+def capital(words: str) -> str:
+    """Start with a capital letter and keep the rest."""
+    return words[:1].upper() + words[1:]
+
+
+def the(name: str) -> str:
+    """Some countries need an article inside a sentence: the United States."""
+    needs = (
+        "United ",
+        "Netherlands",
+        "Philippines",
+        "Bahamas",
+        "Gambia",
+        "Maldives",
+        "Dominican Republic",
+        "Democratic Republic",
+        "Central African",
+    )
+    return f"the {name}" if name.startswith(needs) else name

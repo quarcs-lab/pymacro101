@@ -106,6 +106,7 @@ class Line:
     left: object
     right: object  # None for a letter that the model has to find: P = ?
     meaning: str
+    near: float | None = None  # where to look for the letter: k = ? near 5
 
     @property
     def is_number(self) -> bool:
@@ -395,7 +396,7 @@ def read(source: str) -> list[Line]:
             name = " ".join(words)
             if name in FUNCTIONS or name in ("past", "next"):
                 raise EquationError(where + f"{name} has a fixed meaning. Choose another name.")
-            plain = bool(re.fullmatch(r"[-+]?[\d.,/ ]+|\?", right))
+            plain = bool(re.fullmatch(r"[-+]?[\d.,/ ]+|\?.*", right))
             if name in names:
                 if plain:
                     raise EquationError(where + f"{name} already has a line. Keep one of them.")
@@ -407,10 +408,11 @@ def read(source: str) -> list[Line]:
     lines = []
     for (where, left, right, meaning), name in zip(rows, left_names, strict=True):
         tree: object = Name(name) if name else Reader(left, set(names), where).whole()
-        if right == "?":
+        find = re.fullmatch(r"\?(?:\s*near\s+(-?\d+(?:\.\d+)?))?", right)
+        if find:
             if not name:
                 raise EquationError(where + "The sign ? belongs to one letter, as in P = ?")
-            lines.append(Line(name, tree, None, meaning))
+            lines.append(Line(name, tree, None, meaning, float(find[1]) if find[1] else None))
         elif re.fullmatch(r"\d{1,3}(,\d{3})+(\.\d+)?", right):
             raise EquationError(where + f"Write a large number without a comma: {right.replace(',', '')}")
         else:
@@ -510,7 +512,9 @@ def solve(lines: list[Line], numbers: dict[str, float]) -> tuple[dict[str, float
         todo = [x for x in todo if x not in ready]
         if todo and not ready:
             group = _smallest_group(todo, values)
-            values.update(_solve_together(group, values))
+            values.update(
+                _solve_together(group, values, {x.name: x.near for x in lines if x.name and x.near is not None})
+            )
             order.append(group)
             todo = [x for x in todo if x not in group]
     missing = [x.name for x in lines if x.is_open and x.name not in values]
@@ -564,33 +568,52 @@ def _smallest_group(todo: list[Line], values: dict[str, float]) -> list[Line]:
     return best
 
 
-def _solve_together(group: list[Line], values: dict[str, float]) -> dict[str, float]:
-    """Newton's method: exact in one step for straight lines, and quick for curves."""
+def _solve_together(group: list[Line], values: dict[str, float], near: dict[str, float]) -> dict[str, float]:
+    """The numbers for which every equation of the group holds. With two answers, stop and ask."""
     names = sorted(set().union(*(_needs(x, values) for x in group)) - values.keys())
+    if near.keys() & set(names):
+        starts = [[near.get(n, 1.0) for n in names]]
+    else:
+        starts = [[number] * len(names) for number in (1.0, -1.0, 0.01, 30.0)]
+    answers: list[np.ndarray] = []
+    for start in starts:
+        found = _newton(group, names, values, np.array(start))
+        if found is not None and not any(np.allclose(found, a, rtol=1e-5, atol=1e-7) for a in answers):
+            answers.append(found)
+    who = " and ".join(names)
+    if not answers:
+        raise EquationError(f"I found no answer for {who}. Check the equations that connect them.")
+    if len(answers) > 1:
+        some = " or ".join(f"{a[0]:.4g}" for a in sorted(answers, key=lambda a: a[0]))
+        raise EquationError(
+            f"More than one answer is possible for {names[0]}: {some}. Say where to look, such as {names[0]} = ? near {max(a[0] for a in answers):.4g}"
+        )
+    return dict(zip(names, answers[0].tolist(), strict=True))
+
+
+def _newton(group: list[Line], names: list[str], values: dict[str, float], guess: np.ndarray) -> np.ndarray | None:
+    """Newton's method: exact in one step for straight lines, and quick for curves."""
 
     def distance(guess: np.ndarray) -> np.ndarray:
         now = values | dict(zip(names, guess.tolist(), strict=True))
         return np.array([_side(x, x.right, now) - _side(x, x.left, now) for x in group])
 
-    guess = np.ones(len(names))
     try:
-        for _ in range(100):
+        for _ in range(60):
             error = distance(guess)
             if np.abs(error).max() < 1e-12 * max(1.0, np.abs(guess).max()):
                 break
             step = 1e-6 * np.maximum(1.0, np.abs(guess))
+            unit = np.eye(len(names))
             slope = np.column_stack(
-                [
-                    (distance(guess + step * unit) - distance(guess - step * unit)) / (2 * step[i])
-                    for i, unit in enumerate(np.eye(len(names)))
-                ]
+                [(distance(guess + step * u) - distance(guess - step * u)) / (2 * step[i]) for i, u in enumerate(unit)]
             )
             guess = guess - np.linalg.solve(slope, error)
-        if np.abs(distance(guess)).max() < 1e-9 * max(1.0, np.abs(guess).max()):
-            return dict(zip(names, guess.tolist(), strict=True))
+        if np.isfinite(guess).all() and np.abs(distance(guess)).max() < 1e-9 * max(1.0, np.abs(guess).max()):
+            return guess
     except (np.linalg.LinAlgError, EquationError):
         pass
-    raise EquationError(f"I found no answer for {' and '.join(names)}. Check the equations that connect them.")
+    return None
 
 
 # 4. Writing: the same equation as text, as LaTeX, for a graph, and as Python ------------------
@@ -613,9 +636,7 @@ def _starts_with_number(tree: object) -> bool:
 def write(tree: object, style: str, numbers: dict[str, str] | None = None) -> str:
     """Write an equation. With `numbers`, the numbers stand in the place of the letters."""
     if isinstance(tree, Line):
-        return (
-            f"{write(tree.left, style, numbers)} = {'?' if tree.right is None else write(tree.right, style, numbers)}"
-        )
+        return f"{write(tree.left, style, numbers)} = {_question(tree) if tree.right is None else write(tree.right, style, numbers)}"
 
     def part(inside: object, least: int) -> str:
         words = write(inside, style, numbers)
@@ -649,6 +670,8 @@ def write(tree: object, style: str, numbers: dict[str, str] | None = None) -> st
         if style == "text":
             return f"{base}^{part(tree.right, 5)}"
         small = write(tree.right, "text", numbers)
+        if style == "latex":
+            small = "".join(f"\\{LATIN[c]} " if c in LATIN else c for c in small)
         return (
             f"{base}^{{{small.replace('−', '-')}}}"
             if style == "latex"
@@ -699,6 +722,10 @@ def _write_name(name: str, style: str) -> str:
         name = "_".join(words)
         return name + "_" if keyword.iskeyword(name) or name in TAKEN else name
     return r"\ ".join(words)
+
+
+def _question(line: Line) -> str:
+    return "?" if line.near is None else f"? near {line.near:g}"
 
 
 def text(tree: object) -> str:

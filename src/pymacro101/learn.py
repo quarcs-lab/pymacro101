@@ -78,10 +78,13 @@ class LearningModel(Model):
             raise ValueError(f"{letter} has to be a number, not {value!r}.") from None
 
     def _text(self) -> str:
+        typed = eq.numbers_of(self._lines)
         rows = []
         for x in self._lines:
-            words = f"   # {x.meaning}" if x.meaning else ""
-            rows.append((f"{x.name} = {self._numbers[x.name]:.12g}" if x.name in self._numbers else eq.text(x)) + words)
+            # a number that did not change stays as the student typed it, such as 1/3
+            same = x.name not in self._numbers or clean(typed[x.name]) == self._numbers[x.name]
+            row = eq.text(x) if same else f"{x.name} = {self._numbers[x.name]:.12g}"
+            rows.append(row + (f"   # {x.meaning}" if x.meaning else ""))
         return "\n".join(rows)
 
     def change(self, line: str | None = None, name: str | None = None, **new: float):

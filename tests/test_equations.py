@@ -137,6 +137,20 @@ def test_a_shock_for_one_year():
     assert path["x"].tolist() == pytest.approx([0, -1, -0.5, -0.25, -0.125])
 
 
+def test_two_answers_are_never_chosen_silently():
+    text = "A = 2\ns = 0.2\nd = 0.1\nk = {}\ns A k^(1/3) = d k"
+    with pytest.raises(EquationError, match="More than one answer"):
+        pm.learn.model("x = ?\nx^2 = 4")
+    assert pm.learn.model("x = ? near 5\nx^2 = 4").x == pytest.approx(2)
+    assert pm.learn.model(text.format("? near 5")).k == pytest.approx(8)
+
+
+def test_a_fraction_stays_a_fraction():
+    made = pm.learn.model("g = 1/3\nA = 8\ny = A^g")
+    assert "g = 1/3" in repr(made.equations())
+    assert "g = 0.5" in repr(made.change(g=0.5).equations())
+
+
 def test_steps_put_the_numbers_in():
     assert repr(pm.learn.model("A = 2\nk = 8\ny = A k^(1/3)").steps()) == "y = A k^(1/3) = 2 × 8^(1/3) = 4"
 

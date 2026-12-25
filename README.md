@@ -81,7 +81,7 @@ usa.plot("world")
 - **Greek letters** can be written in words: `pi` becomes π.
 - **Names** can have several words: `potential Y = 100`.
 - **Time:** `Δk` is the change of k until the next year, and `past π` is the inflation of last year.
-- **Unknown letters:** `P = ?` asks the library to find P from the other lines, for example from `M V = P Y`.
+- **Unknown letters:** `P = ?` asks the library to find P from the other lines, for example from `M V = P Y`. When two answers are possible, `x = ? near 5` says where to look.
 - **Meaning:** the words after # explain a letter.
 
 When a line can mean two things, such as `k^1/3`, the library stops and asks. It reads a fixed grammar and never runs the text as a program.

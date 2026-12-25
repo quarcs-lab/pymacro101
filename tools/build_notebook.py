@@ -15,7 +15,7 @@ from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
 FOLDER = Path(__file__).resolve().parents[1] / "notebooks"
 INSTALL = "%pip install -q git+https://github.com/quarcs-lab/pymacro101\n\nimport pymacro101 as pm"
 
-AGAIN = "Did you run an older version of this notebook today? Then choose **Runtime** and **Restart session and run all** once, so that Colab loads the new library."
+AGAIN = "Do you see an error after an update of the library? Then choose **Runtime** and **Restart session and run all**, so that Colab loads the new version."
 
 
 def badge(name: str) -> str:

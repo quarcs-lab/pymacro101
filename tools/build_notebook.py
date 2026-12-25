@@ -35,13 +35,22 @@ You will answer this question with a small model of an island, and then with dat
 You need no Python for this. Press the ▶ button at the left of each gray cell, from top to bottom. The graphs have sliders, so move them. When a cell asks for a prediction, change the number first and then run the cell. A wrong prediction is useful, because it shows you where the model surprises you.""",
     ("python", INSTALL),
     AGAIN,
-    """## 1. Meet the island
+    """## 1. More tools, or more people?
 
-Every person on Islandia works with some tools: hammers, ovens, computers. One line opens the island.
+A small workshop on the island of Islandia has 8 people and 8 tools: hammers, ovens, computers. Together they make 16 units of output a day.
+
+**Predict:** the workshop gets 8 more tools. Does it make twice as much? And what if 8 more people come, but no new tools?
+
+**Try this:** move **K**, the number of tools, and go back to the start. Then move **L**, the number of people. At the end, double both.""",
+    ("python", 'pm.production(A=2, K=8, L=8).plot("output")'),
+    """**What happened?** Twice the tools give only 1.26 times the output, because the same people have to use all of them. Twice the people give 1.59 times the output, because they have to share the tools. Only when both double does the output double too.""",
+    """## 2. One person and the tools
+
+Now look at one person instead of the whole workshop. A small **k** is the number of tools for each person. One line opens the graph.
 
 **Try this:** move **k**, and then move **A**. One slider moves the point along the curve. The other one moves the whole curve. Which one does what?""",
     ("python", "pm.production(A=2, k=8).plot()"),
-    """## 2. Write the model yourself
+    """## 3. Write the model yourself
 
 The graph came from one equation. Now you write it, in normal mathematics. A space means "times", and ^ means "to the power of". The words after # say what each letter means.""",
     (
@@ -50,28 +59,31 @@ The graph came from one equation. Now you write it, in normal mathematics. A spa
     ),
     "This is the graph of *your* equation. It has a slider for each number that you typed.",
     ("python", "islandia.plot()"),
-    """## 3. What do eight times the tools bring?
+    """## 4. What do eight times the tools bring?
 
 Today each person has 8 tools and an income of 4. A ship brings many new tools, and now each person has 64.
 
 **Predict:** what is the new income? Replace the 32 by your own number, and run the cell.""",
     ("python", 'islandia.predict("k = 64", "y = 32")'),
     """**What happened?** Eight times the tools give only twice the income. One person can use only so many tools at the same time, so each new tool helps less than the one before.""",
-    """## 4. Does the tenth tool help as much as the first?
+    """## 5. Does the tenth tool help as much as the first?
 
 Here is a small island with 8 people. Each bar is one more tool.
 
 **Try this:** move the number of people. Do the last tools become more useful?""",
     ("python", 'small = pm.production(A=2, K=8, L=8)\nsmall.plot("extra")'),
     """**What happened?** The first tool adds the most, and every later tool adds less. Economists call this *diminishing returns*. More people make each tool more useful, but the bars still fall.""",
-    """## 5. What if the island gets better ideas instead?
+    """## 6. What if the island gets better ideas instead?
 
 Productivity **A** is everything that makes the same tools and the same people produce more: better methods, better skills, better rules.
 
 **Predict:** A goes from 2 to 4, and each person still has 8 tools. What is the new income?""",
     ("python", 'islandia.predict("A = 4", "y = 5")'),
-    """**What happened?** Twice the productivity gives twice the income. It has no diminishing returns in this model. Look at the arrow: it points up, because the whole curve moved.""",
-    """## 6. Who earns the output?
+    """**What happened?** Twice the productivity gives twice the income. It has no diminishing returns in this model. Look at the arrow: it points up, because the whole curve moved.
+
+You can also change your model without a graph, and read each step:""",
+    ("python", 'islandia.change("A = 6").steps()'),
+    """## 7. Who earns the output?
 
 A whole island has 800 tools and 100 people. People earn wages, and the owners of tools earn rent.
 
@@ -79,7 +91,7 @@ A whole island has 800 tools and 100 people. People earn wages, and the owners o
     ("python", 'island = pm.production(A=2, K=800, L=100)\nisland.plot("shares")'),
     """**What happened?** The bar grows, but the two shares never change. The next graph shows why. Move **K** again: the rent of each tool falls, and the wage of each person rises.""",
     ("python", 'island.plot("markets")'),
-    """## 7. Tools or productivity?
+    """## 8. Tools or productivity?
 
 Mainland has 64 tools per person, and its productivity is 6. Its income is six times as high as in Islandia. Which part comes from tools, and which part from productivity?""",
     (
@@ -88,7 +100,7 @@ Mainland has 64 tools per person, and its productivity is 6. Its income is six t
     ),
     """Follow the arrows. The orange arrow shows what Islandia gains with the tools of Mainland. The green arrow shows what it still needs: productivity.
 
-## 8. Real countries
+## 9. Real countries
 
 Now the same comparison with data for 2023. All numbers are shares of the United States.
 
@@ -102,7 +114,7 @@ Now the same comparison with data for 2023. All numbers are shares of the United
 What if every country had the productivity of the United States? Each point below is a country. Put the mouse on a point to see its name.""",
     ("python", 'usa.plot("world")'),
     """**What happened?** Most points lie above the line, so the model expects these countries to be richer than they are. Tools alone do not explain why some countries are poor. The missing part is productivity, and that is the next question of economics: where does it come from?""",
-    """## 9. Your own experiment
+    """## 10. Your own experiment
 
 What if tools helped more than we think? Change the power 1/3 to 1/2, and compare your equation with the one of the library. Try other powers too.""",
     ("python", 'islandia.change("y = A k^(1/2)").check()'),
@@ -111,11 +123,11 @@ What if tools helped more than we think? Change the power 1/3 to 1/2, and compar
 1. How many tools per person does Islandia need for an income of 6? Find it with a slider.
 2. Islandia has twice the tools *and* twice the people. What happens to income per person? Use `island.predict(K=1600, L=200, y=8)`.
 3. Choose your own country with `pm.production(country="...")`. What would its income be with the productivity of the United States?""",
-    """## 10. Extra: the same results in plain Python
+    """## 11. Extra: the same results in plain Python
 
 You can skip this part. It shows that the library hides nothing. This command writes the Python program of your equation:""",
     ("python", "islandia.python()"),
-    "And this is the graph of Section 1, without the library and without its sliders:",
+    "And this is the graph of Section 2, without the library and without its sliders:",
     (
         "python",
         'import numpy as np\nimport plotly.graph_objects as go\n\n\ndef income(k, A):\n    return A * k ** (1 / 3)\n\n\ntools = np.linspace(0, 20, 200)\n\nfig = go.Figure()\nfig.add_scatter(x=tools, y=income(tools, 2), mode="lines")\nfig.add_scatter(x=[8], y=[income(8, 2)], mode="markers")\nfig.update_layout(\n    title="Income per person in Islandia",\n    xaxis_title="Tools per person, k",\n    yaxis_title="Income per person, y",\n    showlegend=False,\n    template="plotly_white",\n)\nfig',

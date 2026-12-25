@@ -1,5 +1,10 @@
 # Changes
 
+## Next
+
+- The notebook "Why are some countries richer than others?" begins with a new question: more tools, or more people?
+- Tests keep the commands that stand in print, and their results
+
 ## 0.8.0
 
 - A game: `pm.economy(surprises=7).plot("game")` brings 20 years of news, and you choose the interest rate each year beside a simple rule. `.simulate(R=[2, 2, 4])` plays it in Python, and `pm.learn.economy(..., surprises=7)` plays it with your own equations.

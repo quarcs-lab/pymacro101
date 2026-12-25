@@ -5,6 +5,7 @@
 Change this script and not the notebooks. A saved notebook has no output, so that it stays small.
 """
 
+import sys
 from pathlib import Path
 
 import nbformat
@@ -262,7 +263,122 @@ You can skip this part. The library writes the program for you:""",
     ("python", "pm.saving(k=1).simulate(years=10)"),
 ]
 
-NOTEBOOKS = {"try-the-production-model": PRODUCTION, "move-an-economy": MOVE}
+WORLD = [
+    f"""# Money, trade, and the whole economy
+
+{badge("money-trade-and-the-world")}
+
+This notebook has six more economies that you can move. They show what a country makes, what its money is worth, and what it gains from other countries.
+
+You need no Python for this. Press the ▶ button at the left of each gray cell, from top to bottom. When a cell asks for a prediction, change it first and then run the cell.""",
+    ("python", INSTALL),
+    """## 1. Does buying from abroad make a country richer or poorer?
+
+GDP is the value of everything that the island makes in a year. Here it is 100.
+
+A bakery on Islandia buys an oven from another country. The oven costs 5, so investment **I** rises from 20 to 25, and imports rise from 18 to 23.
+
+**Predict:** does GDP go "up", "down", or stay the "same"?""",
+    ("python", 'pm.accounts().predict(I=25, imports=23, Y="up")'),
+    """**What happened?** The new oven is a part of I. But nobody on the island made it, so the imports take it out again. GDP counts only what the island makes.
+
+**Try this:** make GDP larger with one slider. Which sliders can do it?""",
+    ("python", "pm.accounts().plot()"),
+    """## 2. More goods, or only higher prices?
+
+**Predict:** all prices double. What happens to nominal GDP, and what happens to real GDP? Say it aloud, and then move **P** to 2.""",
+    ("python", 'pm.accounts().plot("prices")'),
+    """**What happened?** Nominal GDP doubles, and the island makes the same goods as before. That is why we use real GDP when we compare years.""",
+    """## 3. How much money is too much?
+
+The amount of money grows by 10 percent a year, and output grows by 3 percent.
+
+**Predict:** how fast do prices rise? Change the 10, and run the cell.""",
+    ("python", "pm.money(money=10, output=3).predict(π=10)"),
+    """**What happened?** Part of the new money pays for the new goods. The rest makes prices rise, by almost 10 − 3 = 7 percent a year.
+
+**Your task:** find the growth of money that keeps prices still. Then switch the ratio scale on.""",
+    ("python", "pm.money(money=10, output=3).plot()"),
+    """## 4. What is a bad year?
+
+The trend of output grows by 2 percent a year. In the three bad years, output is 4 percent below this trend.
+
+**Predict:** the unemployment rate is 5 percent in a normal year. How high is it in the first bad year?""",
+    ("python", "pm.cycle().predict(x=-4, u=9)"),
+    """**What happened?** In this model, 1 percent less output means half a point more unemployment. So 4 percent less output gives 5 + 2 = 7 percent.
+
+**Your task:** find an output gap **x** below zero for which output still grows in year 1. Is that a good year or a bad year?""",
+    ("python", "pm.cycle().plot()"),
+    """## 5. Why does a strong country trade with a weak one?
+
+One worker of Mainland makes 6 apples or 3 computers. One worker of Islandia makes only 4 apples or 1 computer. Mainland is better at both.
+
+**Predict:** can Islandia still offer something to Mainland? Move the world price **p** of a computer. For which prices do both countries have more than alone?""",
+    ("python", "pm.trade().plot()"),
+    """**What happened?** Both win when the price is between 2 and 4 apples. For one computer, Islandia gives up 4 apples and Mainland only 2. So Mainland makes computers, and Islandia makes apples. Economists call this *comparative advantage*.
+
+**Your task:** move workers to other jobs, until the world has more apples *and* more computers. Nobody works more.""",
+    ("python", 'pm.trade().plot("workers")'),
+    """## 6. What is a currency worth?
+
+The same basket of goods costs 2 coins on Islandia and 200 yen abroad. So one coin is worth 100 yen, and the basket costs the same everywhere.
+
+**Predict:** prices on Islandia double. What is a coin worth then?""",
+    ("python", 'pm.currency().predict("prices = 4", "normal E = 200")'),
+    """## 7. Can a country choose everything?
+
+Islandia keeps the value of its currency fixed, and money can cross the border freely. Then the interest rate abroad rises from 4 to 5 percent.
+
+**Predict:** what happens to the output of Islandia? Change the "same" to "up" or "down" if you like.""",
+    ("python", 'pm.currency().predict(foreign=5, x="same")'),
+    """**What happened?** With a lower interest rate at home, everybody would move their money abroad. To keep the currency fixed, Islandia has to take the higher rate too, and people spend less.
+
+**Your task:** save the output of Islandia. Use the two boxes, and say what the island gives up each time.""",
+    ("python", "pm.currency().change(foreign=5).plot()"),
+    """**What happened?** A country can have two of these three things: a fixed currency, an open border for money, and its own interest rate. It cannot have all three.""",
+    """## 8. The whole economy
+
+Now saving, tools, inflation, and the central bank work together.
+
+**Predict:** a price shock makes the island poorer for some time. Is income still lower after 40 years?""",
+    ("python", 'pm.economy().predict(e=3, y="down", after=40)'),
+    """And when people save 30 percent of their income, and not 20 percent?""",
+    ("python", 'pm.economy().predict(s=0.3, y="same", after=40)'),
+    """**What happened?** Shocks pass. Saving and productivity move the trend, so their effect stays. Here you can try everything at once:""",
+    ("python", "pm.economy().plot()"),
+    """**Your last task:** choose a shock and a change that stays. Write down what you expect for income, inflation, and the output gap. Then move the sliders, and explain what surprised you.
+
+# Write a model yourself
+
+This is the equation of money. **P = ?** asks for the price level. You do not need to solve the equation, because the library finds the answer.""",
+    (
+        "python",
+        """island = pm.learn.money(\"\"\"
+    M = 100                                 # amount of money
+    V = 4                                   # how often a coin changes hands
+    Y = 200                                 # output
+    P = ?                                   # price level
+    M V = P Y
+    money growth = 10                       # percent a year
+    output growth = 3                       # percent a year
+    ΔM = money growth / 100 × M
+    ΔY = output growth / 100 × Y
+\"\"\")
+
+island.steps()""",
+    ),
+    ("python", "island.plot()"),
+    """## Extra: the same model in plain Python
+
+You can skip this part. The library writes the program for you:""",
+    ("python", "pm.money(money=10, output=3).python(years=10)"),
+]
+
+NOTEBOOKS = {
+    "try-the-production-model": PRODUCTION,
+    "move-an-economy": MOVE,
+    "money-trade-and-the-world": WORLD,
+}
 
 
 def build(rows: list) -> nbformat.NotebookNode:
@@ -279,7 +395,8 @@ def build(rows: list) -> nbformat.NotebookNode:
 
 if __name__ == "__main__":
     FOLDER.mkdir(exist_ok=True)
-    for name, rows in NOTEBOOKS.items():
+    for name in sys.argv[1:] or NOTEBOOKS:
+        rows = NOTEBOOKS[name]
         test = build(rows)
         for cell in test.cells:
             if cell.source == INSTALL:

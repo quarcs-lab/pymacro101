@@ -1,5 +1,14 @@
 # Changes
 
+## 0.5.0
+
+- Six new models in both forms: `accounts`, `money`, `cycle`, `trade`, `currency`, and `economy`
+- A box to tick for a choice of yes or no, such as a fixed currency
+- A third notebook, built around predictions, with the six new models
+- A changed economy says what the change means: "Islandia produces 2 percent less than normal"
+- `check` also works for a letter that the library has to find, such as `P = ?`
+- `predict(year=20)` gets the hint to write `after=20`
+
 ## 0.4.0
 
 A revision with one question: can a student find the main idea of each graph in a minute?

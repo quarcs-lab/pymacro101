@@ -52,7 +52,11 @@ def capital(words: str) -> str:
 
 def with_article(what: str) -> str:
     """the wage, the output gap, but only inflation"""
-    return what if what.startswith("inflation") and not what.startswith("inflation target") else f"the {what}"
+    return (
+        what
+        if what.startswith("GDP") or what.startswith("inflation") and not what.startswith("inflation target")
+        else f"the {what}"
+    )
 
 
 def the(name: str) -> str:

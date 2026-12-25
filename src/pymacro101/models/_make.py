@@ -11,7 +11,7 @@ def fast(kind, name: str, numbers: dict[str, float], equations: list[str] | None
     """A model of the simulation group. Every number is checked first, with the words of the model."""
 
     class Rules:
-        meaning, parts, limits = kind.meaning, kind.parts, kind.limits
+        meaning, parts, limits, switches = kind.meaning, kind.parts, kind.limits, kind.switches
         only_positive = False
 
     checked = {i: kind._number(Rules, i, v) for i, v in numbers.items()}

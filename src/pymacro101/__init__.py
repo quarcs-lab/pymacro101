@@ -20,27 +20,35 @@ Simulate: get the same results in one line.
 from pymacro101 import learn
 from pymacro101._data import data
 from pymacro101._look import save
+from pymacro101.models.island import accounts, cycle, economy, money
 from pymacro101.models.jobs import jobs, labor
 from pymacro101.models.longrun import debt, growth, ideas, saving
 from pymacro101.models.production import production
 from pymacro101.models.shortrun import inflation, policy, shocks, spending
+from pymacro101.models.world import currency, trade
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 __all__ = [
+    "accounts",
+    "currency",
+    "cycle",
     "data",
     "debt",
+    "economy",
     "growth",
     "ideas",
     "inflation",
     "jobs",
     "labor",
     "learn",
+    "money",
     "policy",
     "production",
     "save",
     "saving",
     "shocks",
     "spending",
+    "trade",
 ]
 
 

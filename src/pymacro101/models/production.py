@@ -618,6 +618,6 @@ def production(
 
 
 class _Rules:
-    parts, limits = (), {}
+    parts, limits, switches = (), {}, {}
     meaning = Typed.meaning
     only_positive = True

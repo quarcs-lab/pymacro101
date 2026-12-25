@@ -107,6 +107,10 @@ class Drawing:
 
         return Scene(self.engine, self.before, self.state).resolve(self.start(source))
 
+    def start_values(self, source: str) -> float:
+        value = self.value_of(self.start(source))
+        return value if math.isfinite(value) else 0.0
+
     def value_of(self, recipe: object):
         from pymacro101._live import Scene
 
@@ -138,11 +142,11 @@ class Drawing:
         else:
             del self.data[-1]["hoverinfo"]
 
-    def arrow(self, x, y, color: str, n: int, panel="", **more) -> None:
+    def arrow(self, x, y, color: str, n: int, panel="", short: float = 0.03, **more) -> None:
         """A line with an arrow at its end. An arrow without a length stays hidden."""
         if n == 1:
             long = calc("+", calc("size", calc("-", x[1], x[0])), calc("size", calc("-", y[1], y[0])))
-            more["visible"] = if_positive(calc("-", long, 0.03), more.get("visible", True), False)
+            more["visible"] = if_positive(calc("-", long, short), more.get("visible", True), False)
         self.data.append(
             {
                 "type": "scatter",
@@ -293,6 +297,7 @@ class Drawing:
                 i | {"words": i["words"] if self.meaning.get(i["letter"]) else f"value of {i['letter']}"}
                 for i in inputs
             ]
+        inputs = [i | ({"said": list(on)} if (on := self.model.switches.get(i["letter"])) else {}) for i in inputs]
         return {
             "inputs": inputs,
             "outcomes": outcomes,
@@ -315,7 +320,9 @@ class Drawing:
             now, start = self.now_numbers[i], self.start_numbers[i]
             reach = self.model.reach.get(i)
             values = positions(now, start, reach)
-            if i in self.model.whole:
+            if i in self.model.switches:
+                values = [0.0, 1.0]
+            elif i in self.model.whole:
                 values = [float(v) for v in range(math.ceil(values[0]), math.floor(values[-1]) + 1)]
             if i in self.model.parts:
                 values = [v for v in values if abs(v) < 1]
@@ -339,7 +346,13 @@ class Drawing:
         low, high = (-0.999, 0.999) if i in self.model.parts else (None, None)
         if i in self.model.limits:
             low, high = self.model.limits[i][:2]
-        ends = {"whole": i in self.model.whole or None, "least": low, "most": high, "needs": self.model.waits.get(i)}
+        ends = {
+            "switch": i in self.model.switches or None,
+            "whole": i in self.model.whole or None,
+            "least": low,
+            "most": high,
+            "needs": self.model.waits.get(i),
+        }
         return {k: v for k, v in ends.items() if v is not None}
 
     def finish(self, title, story, sliders, equations=(), subtitle="", **more) -> Graph:
@@ -434,7 +447,12 @@ class Drawing:
         self.ends(high, self.now(y, **tail), self.start(y, **tail))
         nows = [new, old, self.now(y)] + ([guess] if guess is not None else [])
         self.layout["xaxis"] = axis(self.axis(x), range=[low, high])
-        self.layout["yaxis"] = axis(self.axis(y), range=self.range([old], nows))
+        height, y0 = self.range([old], nows), self.start_values(y)
+        if y0 > 0 and low == 0 and not math.isfinite(self.value_of(self.now(y, at={x: 0}))):
+            # a curve such as 200 / P has no end near zero, so the axis shows the part around the start
+            tallest = calc("most", self.now(y), guess if guess is not None else 0)
+            height = [0, level(3 * y0, calc("*", tallest, 1.15))]
+        self.layout["yaxis"] = axis(self.axis(y), range=height)
         if flip:
             self.flip()
         about = [

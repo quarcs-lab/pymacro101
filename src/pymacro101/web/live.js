@@ -226,7 +226,7 @@
         } else {
           const goes = (a, b) => (Math.abs(b - a) < 0.0005 * Math.max(1, Math.abs(a)) ? "stays at " + show(b)
             : this.state.named ? "is " + show(b) + " instead of " + show(a) : (b > a ? "rises" : "falls") + " from " + show(a) + " to " + show(b));
-          said.push("With " + join(inputs.map((i) => i.letter + " = " + show(now[i.letter]) + " instead of " + show(start[i.letter]))) + ", "
+          said.push("With " + join(inputs.map((i) => i.said ? i.said[now[i.letter]] : i.letter + " = " + show(now[i.letter]) + " instead of " + show(start[i.letter]))) + ", "
             + join(tell.length ? tell : outcomes.map((o) => o.plain + " " + goes(o.start, o.now))) + ".");
         }
       }
@@ -317,6 +317,15 @@
 
     for (const c of page.sliders) {
       const row = make("div", { className: "row " + (c.kind || "") }, byId("sliders"));
+      if (c.switch) {                                                               // yes or no: a box to tick
+        row.classList.add("switch");
+        const tick = make("input", { type: "checkbox", id: "s-" + c.letter }, row), name = make("label", { htmlFor: "s-" + c.letter }, row);
+        make("b", { textContent: c.letter }, name);
+        if (c.words) make("span", { textContent: " " + c.words }, name);
+        tick.addEventListener("change", () => { state.now[c.letter] = tick.checked ? 1 : 0; pick(); later(); });
+        rows.push({ update() { tick.checked = state.now[c.letter] === 1; row.classList.toggle("moved", scene.moved([c.letter]).length > 0); } });
+        continue;
+      }
       const label = make("label", { htmlFor: "s-" + c.letter }, row);
       make("b", { textContent: c.letter }, label);
       if (c.words) make("span", { textContent: " " + c.words }, label);

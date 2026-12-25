@@ -1,0 +1,511 @@
+"""Models of a whole island: the parts of spending, money and prices, trend and cycle, and the economy as a whole."""
+
+from __future__ import annotations
+
+from pymacro101._draw import Drawing
+from pymacro101._equations import ALWAYS
+from pymacro101._live import Graph, calc, if_positive, level, when, words
+from pymacro101._look import BLUE, GAP, GRAY, INK, SHIFT, axis
+from pymacro101._model import Model
+from pymacro101._say import compared, goes, minus, output, tenth, total
+from pymacro101.models._make import fast
+
+CLEAR = "rgba(0,0,0,0)"
+
+
+def bars(d: Drawing, names: list[str], bases: list, heights: list, colors: list[str], start=(), panel="") -> None:
+    """Bars with their numbers, and the bars of the start as empty gray frames."""
+    base = {"type": "bar", "x": names, "width": 0.62, "cliponaxis": False, "xaxis": "x" + panel, "yaxis": "y" + panel}
+    if start:
+        frame = {"color": CLEAR, "line": {"color": GRAY, "width": 1.6}}
+        d.data.append(
+            base
+            | {"base": start[0], "y": start[1], "width": 0.72, "marker": frame, "hoverinfo": "skip"}
+            | {"visible": when("any", True, False)}
+        )
+    d.data.append(
+        base
+        | {"base": bases, "y": heights, "marker": {"color": colors}}
+        | {"hovertemplate": "%{x}: %{customdata}<extra></extra>", "customdata": heights}
+        | {"text": [words(h) for h in heights], "textposition": "outside", "textfont": {"color": INK}}
+    )
+    d.layout["barmode"] = "overlay"
+
+
+class Accounts(Model):
+    """GDP as the sum of spending: people, firms, the government, and the rest of the world."""
+
+    keywords = ("C", "I", "G", "exports", "imports", "P")
+    example = "Y = C + I + G + NX"
+    meaning = {
+        "C": "what people buy",
+        "I": "what firms and families invest",
+        "G": "what the government buys",
+        "exports": "goods sold to other countries",
+        "imports": "goods bought from other countries",
+        "P": "price level",
+        "NX": "exports minus imports",
+        "Y": "GDP",
+        "nominal GDP": "GDP in the prices of the year",
+    }
+    rows = ["NX = exports − imports", "Y = C + I + G + NX", "nominal GDP = P × Y"]
+    axes = (("C", "Y"),)
+    reach = {"C": (0.0, 120.0), "I": (0.0, 60.0), "G": (0.0, 60.0), "exports": (0.0, 60.0), "imports": (0.0, 60.0)} | {
+        "P": (0.0, 3.0)
+    }
+    graphs = {"parts": "_draw_parts", "prices": "_draw_prices"}
+    speak = "level"
+    limits = dict.fromkeys(("C", "I", "G", "exports", "imports"), (0, None, "Nobody can spend less than nothing."))
+
+    def _draw_parts(self) -> Graph:
+        """Each part of spending stands on the parts before it, and imports go down again."""
+        d = Drawing(self)
+        d.shift = ["C", "I", "G", "exports", "imports"]
+        names = ["people, C", "firms, I", "government, G", "exports", "imports", "GDP, Y"]
+        sums = ["0 × C", "C", "C + I", "C + I + G", "C + I + G + exports", "0 × C"]
+        parts = ["C", "I", "G", "exports", "−imports", "Y"]
+        old = [[d.start(s) for s in sums], [d.start(p) for p in parts]]
+        new = [[d.now(s) for s in sums], [d.now(p) for p in parts]]
+        bars(d, names, *new, [BLUE] * 4 + [GAP, INK], old)
+        top = calc("most", d.now("C + I + G + exports"), d.start("C + I + G + exports"))
+        d.layout["xaxis"] = axis("", showgrid=False, zeroline=False)
+        d.layout["yaxis"] = axis(
+            "Spending", range=[0, level(1.15 * d.number("C + I + G + exports"), calc("*", top, 1.08))]
+        )
+        d.layout["margin"] = d.layout["margin"] | {"r": 24}
+        same = calc("-", 0.005, calc("size", calc("-", d.now("Y"), d.start("Y"))))
+        notes = [
+            {
+                "moved": ["imports"],
+                "text": if_positive(
+                    same,
+                    "Imports are already inside the other parts, and nobody on the island made them. So GDP stays the same.",
+                    when(
+                        ["C", "I", "G"],
+                        "",
+                        "But who buys these imports? They are also a part of C, I, or G, so move one of these too.",
+                    ),
+                ),
+            }
+        ]
+        still = "A bakery buys an oven from another country: move I to 25 and imports to 23. Does GDP rise?"
+        story = d.story([], d.shift, still, notes, tell=[goes(d, "GDP", d.now("Y"), d.start("Y"))])
+        return d.finish(
+            words("Who buys what ", d.place(), " makes?"),
+            story,
+            d.sliders(d.shift),
+            d.equation("Y"),
+            "Y = C + I + G + NX",
+        )
+
+    def _predicted(self, y, guess, first):
+        return self._own(self._draw_parts(), first, "GDP, Y", guess, y, guess) if y == "Y" else None
+
+    def _draw_prices(self) -> Graph:
+        """The same goods, counted in the prices of the start and in the prices of now."""
+        self._need("prices", "nominal GDP")
+        d = Drawing(self)
+        d.shift = ["P", "C", "I", "G", "exports", "imports"]
+        names = ["real GDP, Y", "nominal GDP, P × Y"]
+        old = [[0, 0], [d.start("Y"), d.start("nominal GDP")]]
+        bars(d, names, [0, 0], [d.now("Y"), d.now("nominal GDP")], [INK, BLUE], old)
+        top = calc("most", d.now("Y"), d.now("nominal GDP"))
+        d.layout["xaxis"] = axis("", showgrid=False, zeroline=False)
+        d.layout["yaxis"] = axis("GDP", range=[0, level(1.3 * d.number("Y"), calc("*", top, 1.12))])
+        d.layout["margin"] = d.layout["margin"] | {"r": 24}
+        tell = [
+            goes(d, "nominal GDP", d.now("nominal GDP"), d.start("nominal GDP")),
+            goes(d, "real GDP", d.now("Y"), d.start("Y")),
+        ]
+        notes = [
+            {"moved": ["P"], "text": when(["C"], "", "The island makes the same goods, and only the prices change.")}
+        ]
+        still = "All prices double: move P to 2. Does the island make more goods? Then bring P back and move C."
+        story = d.story([], d.shift, still, notes, tell=tell)
+        return d.finish(
+            words("More goods or higher prices in ", d.place(), "?"),
+            story,
+            d.sliders(["P", "C"]),
+            d.equation("nominal GDP"),
+            "nominal GDP = P × Y",
+        )
+
+
+def accounts(
+    C: float = 60,
+    I: float = 20,  # noqa: E741
+    G: float = 18,
+    exports: float = 20,
+    imports: float = 18,
+    P: float = 1,
+    name: str = "Islandia",
+) -> Accounts:
+    """GDP and its parts: pm.accounts().plot()
+
+    pm.accounts().change(I=25, imports=23).plot()    an oven from another country
+    pm.accounts().plot("prices")                     more goods, or only higher prices?
+
+    C, I, G: what people, firms, and the government buy
+    exports, imports: goods sold to other countries, and bought from them
+    P: the price level. 1 is the level of the start.
+    """
+    return fast(Accounts, name, {"C": C, "I": I, "G": G, "exports": exports, "imports": imports, "P": P})
+
+
+class Money(Model):
+    """Money, output, and prices over the years: M V = P Y."""
+
+    keywords = ("money growth", "output growth", "V", "M", "Y")
+    arguments = {"money growth": "money", "output growth": "output"}
+    positive = ("V", "M", "Y")
+    example = "P = M V / Y"
+    meaning = {
+        "M": "amount of money",
+        "V": "how often a coin changes hands in a year",
+        "Y": "output",
+        "money growth": "growth of money, percent a year",
+        "output growth": "growth of output, percent a year",
+        "P": "price level",
+        "π": "inflation",
+        "ΔM": "new money in one year",
+        "ΔY": "new output in one year",
+    }
+    rows = [
+        "P = M V / Y",
+        "ΔM = money growth / 100 × M",
+        "ΔY = output growth / 100 × Y",
+        "π = 100 × (1 + money growth / 100) / (1 + output growth / 100) − 100",
+    ]
+    axes = (("money growth", "π"), ("M", "P"))
+    reach = {"money growth": (-5.0, 25.0), "output growth": (-5.0, 10.0), "V": (1.0, 8.0)}
+    limits = dict.fromkeys(("money growth", "output growth"), (-50, 1000, "It is a growth rate in percent a year."))
+    graphs = {"path": "_draw_path"}
+    speak = "level"
+    years = 10
+
+    def _index(self, d: Drawing) -> tuple[list[str], list]:
+        names = ["M", "Y", "P"]
+        first = [repr(d.value_of(d.start(i))) for i in names]
+        return [f"100 × {i} / {x}" for i, x in zip(names, first, strict=True)], names
+
+    def _draw_path(self) -> Graph:
+        """Money, output, and prices. All of them start at 100."""
+        d = Drawing(self)
+        d.shift = ["money growth", "output growth", "V"]
+        sources, _ = self._index(d)
+        said = ("money", "output", "prices")
+        d.meaning |= dict(zip(sources, said, strict=True))
+        d.time(sources, self.years, label="Year 0 = 100", colors=(SHIFT, BLUE, INK))
+        ends = [calc("last", d.years(self.years, s)) for s in sources]
+        notes = d.layout["annotations"][-3:]
+        up = calc("side", ends[0], ends[1])  # the three names keep a distance, also when two lines end together
+        shifts = [calc("*", up, 7), calc("*", up, -7), calc("*", calc("side", calc("*", ends[2], 2), calc("+", ends[0], ends[1])), 5)]  # fmt: skip
+        for note, name, shift in zip(notes, said, shifts, strict=True):
+            note |= {"text": name, "yshift": shift}
+        d.layout["margin"]["r"] = 70
+        rate = calc("*", calc("-", calc("/", d.now("P", year=1), d.now("P", year=0)), 1), 100)
+        still_prices = calc("-", 0.05, calc("size", rate))
+        tell = [
+            if_positive(
+                still_prices,
+                "prices stand still",
+                if_positive(
+                    rate,
+                    words("prices rise by ", tenth(rate), " percent a year"),
+                    words("prices fall by ", tenth(minus(rate)), " percent a year"),
+                ),
+            )
+        ]
+        first = when("any", "", words("Money grows by ", d.now("money growth"), " percent a year, and output by ", d.now("output growth"), " percent. So prices rise by ", tenth(rate), " percent a year."))  # fmt: skip
+        notes = [
+            {
+                "moved": ["money growth", "output growth"],
+                "text": if_positive(
+                    still_prices, "The island makes as much new money as it needs for its new goods.", ""
+                ),
+            },
+            {"moved": ["V"], "text": "With another V, prices jump once. After that they grow as before."},
+        ]
+        still = "Which growth of money keeps prices still? Move it until the black line is flat."
+        story = d.story([], d.shift, still, notes, first, tell)
+        return d.finish(
+            words("Money and prices in ", d.place()),
+            story,
+            d.sliders(d.shift),
+            [],
+            "M V = P Y, so P = M V / Y",
+            ratio="offer",
+        )
+
+    def _predicted(self, y, guess, first):
+        if y != "π":
+            return None
+        prices = 100 * self["P"] / (self._before or self)["P"] * (1 + (guess or 0) / 100) ** self.years
+        return self._own(self._draw_path(), first, self.years, prices, y, guess)
+
+
+def money(
+    money: float = 10, output: float = 3, V: float = 4, M: float = 100, Y: float = 200, name: str = "Islandia"
+) -> Money:
+    """Money, output, and prices: pm.money().plot()
+
+    pm.money(money=10, output=3).predict(π=7)    what do prices do?
+
+    money: growth of the amount of money, in percent a year
+    output: growth of output, in percent a year
+    V: how often a coin changes hands in a year
+    M, Y: the amount of money and output in year 0
+    """
+    return fast(Money, name, {"money growth": money, "output growth": output, "V": V, "M": M, "Y": Y})
+
+
+class Cycle(Model):
+    """Output around its trend, and the unemployment rate."""
+
+    keywords = ("x", "years of x", "g", "u*", "potential Y")
+    arguments = {"years of x": "years", "potential Y": "start", "u*": "rest"}
+    positive = ("potential Y",)
+    waits = {"years of x": "x"}
+    whole = ("years of x",)
+    limits = {"x": (-60, 60, "It is a distance from the trend in percent.")}
+    example = "Y = potential Y × (1 + x / 100)"
+    meaning = {
+        "potential Y": "potential output, the trend",
+        "g": "growth of the trend, percent a year",
+        "x": "output gap from year 1",
+        "years of x": "years that the gap lasts",
+        "u*": "unemployment rate at rest",
+        "Δpotential Y": "growth of the trend in one year",
+        "Y": "output",
+        "u": "unemployment rate",
+    }
+    rows = ["Δpotential Y = g / 100 × potential Y", "Y = potential Y × (1 + x / 100)", "u = u* − x / 2"]
+    axes = (("x", "u"), ("x", "Y"))
+    reach = {"x": (-8.0, 8.0), "years of x": (1.0, 8.0), "g": (-1.0, 6.0), "u*": (0.0, 12.0)}
+    graphs = {"path": "_draw_path"}
+    speak = "level"
+    years = 12
+    when = 1
+
+    def _plan(self) -> dict:
+        last = "years of x" if "years of x" in self._numbers else 1
+        return {"x": {"first": 1, "last": last, "rest": 0.0}} if "x" in self._numbers else {}
+
+    def _draw_path(self) -> Graph:
+        """Output and its trend, beside the unemployment rate."""
+        d = Drawing(self, plan=self._plan())
+        d.shift = [i for i in self.keywords if i in self._numbers and i != "potential Y"]
+        out, trend = d.years(self.years, "Y"), d.years(self.years, "potential Y")
+        d.data.append(
+            {
+                "type": "bar",
+                "x": list(range(self.years + 1)),
+                "base": trend,
+                "y": d.years(self.years, "Y − potential Y"),
+                "width": 0.5,
+                "marker": {"color": GAP, "opacity": 0.55},
+                "customdata": d.years(self.years, "x"),
+                "hovertemplate": "year %{x}<br>output gap: %{customdata:.3~g} percent<extra></extra>",
+            }
+        )
+        d.time(["potential Y", "Y"], self.years, colors=(INK, BLUE), label="Output, Y")
+        d.layout["annotations"] = []
+        d.note(self.years, calc("last", trend), "trend", INK, xanchor="right", yanchor="top", yshift=-14, xshift=-6)
+        d.note(1, d.now("Y", year=1), "output", BLUE, xanchor="center", yanchor=if_positive(d.now("x"), "bottom", "top"), yshift=if_positive(d.now("x"), 6, -6))  # fmt: skip
+        lowest, highest = (
+            calc("least", calc("min", out), calc("min", trend)),
+            calc("most", calc("max", out), calc("max", trend)),
+        )
+        first_year = d.number("potential Y")
+        low = calc("least", 0.92 * first_year, calc("*", lowest, 0.98))
+        d.layout["yaxis"]["range"] = [low, level(1.32 * first_year, calc("*", highest, 1.02))]
+        d.time(["u"], self.years, panel="2", rest=d.now("u*"))
+        d.layout["yaxis2"]["title"]["text"] = "Unemployment rate, u (percent)"
+        d.two_panels()
+        d.layout["margin"] = d.layout["margin"] | {"r": 20}
+        rate = {"now": d.now("u", year=1), "start": d.start("u", year=1)}
+        change = calc("-", d.now("Y", year=1), d.now("Y", year=0))
+        notes = [
+            {
+                "moved": ["x", "g"],
+                "text": if_positive(
+                    minus(d.now("x")),
+                    if_positive(
+                        change,
+                        "Output still grows in year 1, but it is below its trend.",
+                        "Output falls in year 1, and that is a recession.",
+                    ),
+                    "",
+                ),
+            }
+        ]
+        first = words("In year 1, ", output(d, d.now("x", year=1)), ".")
+        still = (
+            "Look at both graphs in the bad years. Then move x: can output grow in a year when it is below its trend?"
+        )
+        tell = [goes(d, "the unemployment rate in year 1", rate["now"], rate["start"], " percent")]
+        story = d.story([], d.shift, still, notes, first, tell)
+        return d.finish(
+            words("The trend, and good and bad years in ", d.place()),
+            story,
+            d.sliders(d.shift),
+            [],
+            "x = 100 × (Y − potential Y) / potential Y &nbsp; and &nbsp; u = u* − x / 2",
+        )
+
+
+def cycle(
+    x: float = -4, years: int = 3, g: float = 2, rest: float = 5, start: float = 100, name: str = "Islandia"
+) -> Cycle:
+    """Output, its trend, and unemployment: pm.cycle().plot()
+
+    pm.cycle(x=3, years=2).plot()    two good years
+
+    x: the output gap from year 1, in percent
+    years: how many years the gap lasts
+    g: growth of the trend, in percent a year
+    rest: the unemployment rate when the gap is zero
+    start: potential output in year 0
+    """
+    return fast(Cycle, name, {"x": x, "years of x": years, "g": g, "u*": rest, "potential Y": start})
+
+
+class Economy(Model):
+    """The long run and the short run in one model: saving moves the trend, and shocks move output around it."""
+
+    keywords = ("e", "a", "years of a", "s", "A", "m", "target", "d", "k", "b", "v", "past π")
+    arguments = {"past π": "start", "years of a": "years"}
+    parts = ("s", "d")
+    positive = ("A", "k")
+    waits = {"years of a": "a"}
+    whole = ("years of a",)
+    example = "y = potential y × (1 + x / 100)"
+    meaning = {
+        "e": "price shock in year 1",
+        "a": "demand shock from year 1",
+        "years of a": "years that the demand shock lasts",
+        "s": "saving rate",
+        "A": "productivity",
+        "d": "share of tools that wear out",
+        "k": "tools per person",
+        "m": "how strongly the central bank answers",
+        "v": "how strongly inflation answers to the gap",
+        "b": "interest sensitivity",
+        "target": "inflation target",
+        "past π": "inflation of last year",
+        "potential y": "potential income per person",
+        "x": "output gap",
+        "π": "inflation",
+        "y": "income per person",
+        "Δk": "new tools minus worn tools, per year",
+    }
+    rows = [
+        "potential y = A k^(1/3)",
+        "x = a − b m (π − target)",
+        "π = past π + v x + e",
+        "y = potential y × (1 + x / 100)",
+        "Δk = s y − d k",
+    ]
+    axes = (("s", "y"), ("e", "π"))
+    reach = {"s": (0.02, 0.6), "A": (1.0, 4.0), "e": (-4.0, 4.0), "a": (-4.0, 4.0), "years of a": (1.0, 8.0)} | {
+        "m": (0.0, 2.5),
+        "target": (0.0, 6.0),
+    }
+    graphs = {"path": "_draw_path"}
+    speak = "level"
+    years = 40
+    when = "rest"
+
+    def _plan(self) -> dict:
+        last = "years of a" if "years of a" in self._numbers else 1
+        old = (self._before or self)._numbers.get("target", 0.0)
+        plan = {
+            "target": {"first": 1, "last": ALWAYS, "rest": old},
+            "a": {"first": 1, "last": last, "rest": 0.0},
+            "e": {"first": 1, "last": 1, "rest": 0.0},
+        }
+        return {i: p for i, p in plan.items() if i in self._numbers}
+
+    def _predicted(self, y, guess, first):
+        return (
+            self._own(self._draw_path(), first, None, None, y, None) if y in ("y", "π", "x") and guess is None else None
+        )
+
+    def _draw_path(self) -> Graph:
+        """Income and its trend, beside inflation and the output gap."""
+        d = Drawing(self, plan=self._plan())
+        d.shift = [i for i in ("e", "a", "years of a", "s", "A", "m", "target") if i in self._numbers]
+        n = self.years
+        d.time(["potential y", "y"], n, colors=(INK, BLUE), label="Income per person, y")
+        d.layout["annotations"] = []
+        paths = [d.years(n, i, start=old) for i in ("y", "potential y") for old in (True, ())]
+        at = d.value_of(d.start("potential y", year=0))
+        low, high = paths[0], paths[0]
+        lows, highs = [calc("min", p) for p in paths], [calc("max", p) for p in paths]
+        low, high = lows[0], highs[0]
+        for one, two in zip(lows[1:], highs[1:], strict=True):
+            low, high = calc("least", low, one), calc("most", high, two)
+        d.layout["yaxis"]["range"] = [
+            calc("least", 0.93 * at, calc("*", low, 0.98)),
+            level(1.06 * at, calc("*", high, 1.02)),
+        ]
+        end, trend = calc("last", d.years(n, "y")), calc("last", d.years(n, "potential y"))
+        d.note(n, trend, "income and its trend", BLUE, xanchor="right", yanchor="bottom", yshift=8, xshift=-4)
+        d.time(["π", "x"], n, panel="2", colors=(INK, GAP), label="Inflation π and gap x (percent)")
+        d.two_panels()
+        d.layout["margin"] = d.layout["margin"] | {"r": 28}
+        old_end = calc("last", d.years(n, "y", start=True))
+        gaps = d.years(n, "x")
+        rest = calc("-", 0.05, calc("size", calc("*", calc("-", calc("/", end, old_end), 1), 100)))
+        notes = [
+            {"moved": ["e", "a", "years of a", "target"], "text": total(d, gaps, n)},
+            {
+                "moved": ["e", "a", "target"],
+                "text": if_positive(rest, "The shock passes, and the trend stays.", ""),
+            },
+            {"moved": ["s", "A"], "text": if_positive(rest, "", "This change stays, because it moves the trend.")},
+        ]
+        still = "Fuel becomes expensive: move e to 3. Go back to the start, and move s to 0.3. Which change passes, and which one stays?"
+        tell = [compared(f"income after {n} years", end, old_end)]
+        story = d.story([], d.shift, still, notes, tell=tell)
+        return d.finish(
+            words("The whole economy of ", d.place()),
+            story,
+            d.sliders(d.shift),
+            [],
+            "potential y = A k^(1/3) &nbsp; and &nbsp; y = potential y × (1 + x / 100)",
+        )
+
+
+def economy(
+    e: float = 0,
+    a: float = 0,
+    years: int = 1,
+    s: float = 0.2,
+    A: float = 2,
+    m: float = 0.5,
+    target: float = 2,
+    d: float = 0.1,
+    k: float = 8,
+    b: float = 2,
+    v: float = 0.5,
+    start: float = 2,
+    name: str = "Islandia",
+) -> Economy:
+    """The whole economy: pm.saving and pm.shocks together.
+
+    pm.economy().plot()
+    pm.economy(e=3).plot()                a price shock
+    pm.economy().change(s=0.3).plot()     people save more
+
+    e, a, years: a price shock, a demand shock, and how long the demand shock lasts
+    s, A, d, k: saving rate, productivity, share of tools that wear out, and tools per person
+    m, target: how strongly the central bank answers, and its inflation target
+    b, v: how strongly spending and inflation answer
+    start: inflation in year 0
+    """
+    from pymacro101.models.shortrun import _calm
+
+    numbers = {"e": 0, "a": 0, "years of a": years, "s": s, "A": A, "m": m, "target": target}
+    numbers |= {"d": d, "k": k, "b": b, "v": v, "past π": start}
+    return _calm(fast(Economy, name, numbers), e=e, a=a)

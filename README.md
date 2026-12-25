@@ -15,9 +15,10 @@ Every model comes in two forms that give the same numbers and the same graphs:
 - **Learn:** write the numbers and the equations in normal mathematics, and see each step.
 - **Simulate:** get the results in one line.
 
-Two notebooks open in Google Colab, with nothing to install on your computer:
+Three notebooks open in Google Colab, with nothing to install on your computer:
 
 - [What happens if ...?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/move-an-economy.ipynb) Ten economies that you can move, from growth to public debt.
+- [Money, trade, and the whole economy](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/money-trade-and-the-world.ipynb) Six more economies: GDP, money, good and bad years, trade, the currency, and all together.
 - [Why are some countries richer than others?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-production-model.ipynb) One lesson about the production model, with data for 148 countries.
 
 This is an early version, so names can still change.
@@ -35,6 +36,12 @@ This is an early version, so names can still change.
 - `pm.policy()`: the interest rate of the central bank meets the curve of spending. The rate stops at zero, and `premium=2` adds the extra interest that worried banks ask.
 - `pm.inflation()`: inflation, the output gap, and price shocks
 - `pm.shocks()`: demand and supply together, year by year, with **Play**
+- `pm.accounts()`: the parts of GDP, and real or nominal GDP
+- `pm.money()`: the growth of money, output, and prices
+- `pm.cycle()`: output around its trend, and the unemployment rate
+- `pm.trade()`: two countries, two goods, and why both can win
+- `pm.currency()`: the currency, the border, and the interest rate abroad. Two boxes to tick show what a country can choose.
+- `pm.economy()`: saving and shocks in one model, so that the long run and the short run meet
 
 `help(pm.saving)` shows the numbers that a model takes. Interest rates, inflation, and gaps are in percent, so 2 is 2 percent. Shares are parts of one, so a saving rate of 0.2 is 20 percent.
 
@@ -73,7 +80,7 @@ islandia.change("y = A k^(1/2)").check()  # compare your own equation with the l
 islandia.python()  # the same calculation in Python
 ```
 
-The same works for `pm.learn.saving`, `ideas`, `jobs`, `debt`, `spending`, `policy`, `inflation`, and `shocks`. `help(pm.learn.shocks)` shows the equations to type.
+The same works for `pm.learn.saving`, `ideas`, `jobs`, `debt`, `spending`, `policy`, `inflation`, `shocks`, `accounts`, `money`, `cycle`, `trade`, `currency`, and `economy`. `help(pm.learn.shocks)` shows the equations to type.
 
 `pm.learn.model` does the same for a model of your own, with any letters. It gets its sliders from the numbers that you type:
 

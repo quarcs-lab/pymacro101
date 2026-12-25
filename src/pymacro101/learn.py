@@ -19,12 +19,31 @@ from collections.abc import Callable
 
 from pymacro101 import _equations as eq
 from pymacro101._model import Model
+from pymacro101.models import island as _island
 from pymacro101.models import jobs as _jobs
 from pymacro101.models import longrun as _long
 from pymacro101.models import production as _production
 from pymacro101.models import shortrun as _short
+from pymacro101.models import world as _world
 
-__all__ = ["debt", "ideas", "inflation", "jobs", "model", "policy", "production", "saving", "shocks", "spending"]
+__all__ = [
+    "accounts",
+    "currency",
+    "cycle",
+    "debt",
+    "economy",
+    "ideas",
+    "inflation",
+    "jobs",
+    "model",
+    "money",
+    "policy",
+    "production",
+    "saving",
+    "shocks",
+    "spending",
+    "trade",
+]
 
 
 def __dir__() -> list[str]:
@@ -165,3 +184,86 @@ def shocks(text: str, name: str = "Islandia") -> Model:
     ''').plot()
     """
     return _typed(_short.Shocks, text, name, _short.shocks)
+
+
+def accounts(text: str, name: str = "Islandia") -> Model:
+    """GDP and its parts, written by you.
+
+    pm.learn.accounts('''
+        C = 60, I = 20, G = 18, exports = 20, imports = 18
+        NX = exports - imports
+        Y = C + I + G + NX
+    ''').plot()
+    """
+    return _typed(_island.Accounts, text, name, _island.accounts)
+
+
+def money(text: str, name: str = "Islandia") -> Model:
+    """Money and prices, written by you. P = ? asks for the price level.
+
+    pm.learn.money('''
+        M = 100, V = 4, Y = 200, P = ?
+        M V = P Y
+        money growth = 10, output growth = 3
+        ΔM = money growth / 100 × M
+        ΔY = output growth / 100 × Y
+    ''').plot()
+    """
+    return _typed(_island.Money, text, name, _island.money)
+
+
+def cycle(text: str, name: str = "Islandia") -> Model:
+    """Output, its trend, and unemployment, written by you.
+
+    pm.learn.cycle('''
+        potential Y = 100, g = 2, x = -4, u* = 5
+        Y = potential Y × (1 + x / 100)
+        u = u* - x / 2
+        Δpotential Y = g / 100 × potential Y
+    ''').plot()
+    """
+    return _typed(_island.Cycle, text, name, _island.cycle)
+
+
+def economy(text: str, name: str = "Islandia") -> Model:
+    """The long run and the short run together, written by you.
+
+    pm.learn.economy('''
+        A = 2, s = 0.2, d = 0.1, k = 8
+        b = 2, m = 1/2, v = 1/2, target = 2, past π = 2, a = 0, e = 0
+        potential y = A k^(1/3)
+        x = a - b m (π - target)
+        π = past π + v x + e
+        y = potential y × (1 + x / 100)
+        Δk = s y - d k
+    ''').plot()
+    """
+    return _typed(_island.Economy, text, name, _island.economy)
+
+
+def trade(text: str, name: str = "Islandia") -> Model:
+    """Two countries and two goods, written by you.
+
+    pm.learn.trade('''
+        a = 4, c = 1, A = 6, C = 3, p = 3
+        price here = a / c
+        price there = A / C
+    ''').plot()
+    """
+    return _typed(_world.Trade, text, name, _world.trade)
+
+
+def currency(text: str, name: str = "Islandia") -> Model:
+    """The currency and interest rates abroad, written by you. fixed and free are 1 for yes and 0 for no.
+
+    pm.learn.currency('''
+        P = 2, foreign P = 200, foreign i = 4, own i = 4, fixed = 1, free = 1
+        a = 0, b = 3, r = 2, π = 2, c = 5
+        normal E = foreign P / P
+        i = own i + fixed × free × (foreign i - own i)
+        E = normal E × (1 + (1 - fixed) × free × c × (i - foreign i) / 100)
+        R = i - π
+        x = a - b (R - r)
+    ''').plot()
+    """
+    return _typed(_world.Currency, text, name, _world.currency)

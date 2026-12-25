@@ -48,6 +48,12 @@ def all_graphs() -> dict:
         "inflation": pm.inflation(start=6, x=-2, years=4),
         "shocks": pm.shocks(e=3),
         "demand shock": pm.shocks(a=2, years=4),
+        "accounts": pm.accounts().change(I=25, imports=23),
+        "money": pm.money(),
+        "cycle": pm.cycle(),
+        "economy": pm.economy(e=3).change(s=0.3),
+        "trade": pm.trade(),
+        "currency": pm.currency().change(foreign=5),
     }
     graphs |= {f"{name} {g}": m.plot(g) for name, m in hits.items() for g in m.graphs}
     return graphs

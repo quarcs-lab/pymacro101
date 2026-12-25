@@ -8,6 +8,7 @@ import pymacro101 as pm
 from pymacro101._live import Graph
 
 MODELS = ("growth", "saving", "ideas", "jobs", "labor", "debt", "spending", "policy", "inflation", "shocks")
+MODELS += ("accounts", "money", "cycle", "economy", "trade", "currency")
 
 
 def end(model, letter, years, plan=None):
@@ -100,6 +101,8 @@ def test_a_shock_starts_from_a_calm_island():
 
 
 TYPED = {
+    "cycle": "g = 2, x = -4, years of x = 3, u* = 5, potential Y = 100\nY = potential Y × (1 + x / 100)\nu = u* - x / 2\nΔpotential Y = g / 100 × potential Y",
+    "economy": "A = 2, s = 0.2, d = 0.1, k = 8, b = 2, m = 1/2, v = 1/2, target = 2, past π = 2, a = 0, e = 0\npotential y = A k^(1/3)\nx = a - b m (π - target)\nπ = past π + v x + e\ny = potential y × (1 + x / 100)\nΔk = s y - d k",
     "saving": "A = 2, s = 0.2, d = 0.1, k = 8 \n y = A k^(1/3) \n Δk = s y - d k",
     "ideas": "share = 0.05, z = 0.2, n = 0.01, L = 1000, A = 1000 \n ΔA = z × share × L \n ΔL = n L \n y = A^(1/3) (1 - share)",
     "debt": "debt = 0.6, deficit = 0.01, i = 0.03, g = 0.05 \n Δdebt = (i - g) × debt + deficit",
@@ -269,12 +272,14 @@ def test_every_slider_changes_the_picture(name):
     graph = getattr(pm, name)().plot()
     # with a shock in the economy, no slider is without an effect
     for i in ("e", "x", "a"):
-        if any(s["letter"] == i for s in graph._picture.sliders):
+        if name != "trade" and any(s["letter"] == i for s in graph._picture.sliders):
             graph = moved(graph, i, 2)
     if name == "policy":
         graph = moved(graph, "i", 6)
     if name == "spending":
         graph = moved(graph, "R", 4)
+    if name == "currency":  # with an open border and a fixed currency, the island has no rate of its own
+        graph = moved(moved(graph, "own i", 3), "fixed", 0)
     for slider in graph._picture.sliders:
         letter, now = slider["letter"], graph._state.now[slider["letter"]]
         for value in (slider["values"][0], slider["values"][-1]):
@@ -319,3 +324,93 @@ def test_years_are_whole_numbers():
 def test_an_arrow_without_a_length_is_hidden():
     arrows = [t for t in moved(pm.spending().plot(), "b", 4).figure.data if t.marker.symbol == "arrow"]
     assert arrows and not any(t.visible for t in arrows)
+
+
+def test_accounts_count_what_the_island_makes():
+    island = pm.accounts()
+    oven = island.change(I=25, imports=23)
+    assert island["Y"] == oven["Y"] == 100 and "GDP stays at 100" in oven.plot().text
+    assert island.change(C=65)["Y"] == 105
+    twice = island.change(P=2)
+    assert (twice["nominal GDP"], twice["Y"]) == (200, 100)
+    assert "only the prices change" in twice.plot("prices").text
+
+
+def test_money_and_prices():
+    island = pm.money(money=10, output=3)
+    assert island["P"] == 2 and island["π"] == near(6.796, 0.001)
+    path = island.simulate(years=1).table["P"]
+    assert path[1] / path[0] == near(1.06796, 0.00001)
+    assert "prices stand still" in pm.money().change(money=3).plot().text
+    typed = pm.learn.money("M = 100, V = 4, Y = 200, P = ?\nM V = P Y\nmoney growth = 10, output growth = 3")
+    assert typed["P"] == near(2) and typed.check().good
+    assert (
+        not pm.learn.money("M = 100, V = 4, Y = 200, P = ?\nM V = P Y^2\nmoney growth = 10, output growth = 3")
+        .check()
+        .good
+    )
+
+
+def test_the_cycle():
+    year = pm.cycle(x=-2)
+    assert (year["Y"], year["u"]) == (98, 6)
+    table = pm.cycle(x=-4, years=3, g=2).simulate(years=5).table
+    assert list(table["u"]) == [5, 7, 7, 7, 5, 5] and table["potential Y"][5] == near(110.41, 0.01)
+    assert "Output still grows" in pm.cycle().change(x=-1).plot().text
+    assert "recession" in pm.cycle().change(x=-5).plot().text
+
+
+def test_trade_helps_both():
+    two = pm.trade()
+    assert (two["price here"], two["price there"]) == (4, 2)
+    world = two.change(n=2, m=1)
+    assert (world["extra apples"], world["extra computers"]) == (2, 1)
+    assert "2 more apples and 1 more computer." in world.plot("workers").text
+    graph = two.plot()
+    for p, words in ((2.5, "both have more"), (3.9, "both have more"), (4.5, "wants to make apples"), (1.5, "wants to make computers")):  # fmt: skip
+        assert words in moved(graph, "p", p).text
+    assert "trade brings nothing" in moved(graph, "c", 2).text
+
+
+def test_a_country_can_choose_two_of_three():
+    island = pm.currency().change(foreign=5)
+    assert (island["i"], island["x"], island["E"]) == (5, -3, 100)
+    flexible = pm.currency(fixed=False).change(foreign=5)
+    assert (flexible["i"], flexible["x"], flexible["E"]) == (4, 0, 95)
+    closed = pm.currency(free=False).change(foreign=5)
+    assert (closed["i"], closed["x"], closed["E"]) == (4, 0, 100)
+    assert pm.currency(prices=4)["normal E"] == 50
+    assert "a flexible currency" in pm.currency().change(fixed=False).plot().text
+    with pytest.raises(ValueError, match="True or False"):
+        pm.currency(fixed=2)
+
+
+def test_the_whole_economy_joins_two_models():
+    shock = pm.economy(e=3).simulate(years=10).table
+    alone = pm.shocks(e=3).simulate(years=10).table
+    assert list(shock["x"]) == pytest.approx(list(alone["x"])) and list(shock["π"]) == pytest.approx(list(alone["π"]))
+    saver = pm.economy().change(s=0.3)
+    assert end(saver, "y", 400) == near(4.9, 0.01) == pm.saving(s=0.3)["y*"]
+    assert "The shock passes" in pm.economy().change(e=3).plot().text
+    assert "This change stays" in saver.plot().text
+
+
+def test_a_change_is_told_with_its_meaning():
+    assert "produces 2 percent less than normal" in repr(pm.policy().change(a=-2))
+    assert "at rest rises from 4 to 4.9" in repr(pm.saving().change(s=0.3))
+    with pytest.raises(ValueError, match="after=20"):
+        pm.saving().predict(s=0.3, y=6, year=20)
+
+
+def test_a_graph_asks_for_a_missing_line():
+    typed = pm.learn.accounts(
+        "C = 60, I = 20, G = 18, exports = 20, imports = 18\nNX = exports - imports\nY = C + I + G + NX"
+    )
+    assert typed.check().good and typed.plot().figure
+    with pytest.raises(ValueError, match="nominal GDP = P"):
+        typed.plot("prices")
+
+
+def test_a_curve_without_an_end_keeps_its_picture():
+    for graph in (pm.currency().plot("prices"), pm.currency().predict("prices = 4", "normal E = 200")):
+        assert graph.figure.layout.yaxis.range[1] < 400

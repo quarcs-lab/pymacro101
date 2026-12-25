@@ -14,7 +14,7 @@ from collections.abc import Callable
 import pandas as pd
 
 from pymacro101 import _equations as eq
-from pymacro101._draw import Drawing
+from pymacro101._draw import Drawing, diamond
 from pymacro101._live import Engine, Graph, calc, if_positive, said, words
 from pymacro101._look import GUESS
 from pymacro101._words import capital, clean, show, suggest, typed
@@ -110,10 +110,13 @@ class Model:
     axes: tuple[tuple[str, str], ...] = ()  # the usual graph for each letter: ("k", "y") draws y against k
     reach: dict[str, float | tuple[float, float]] = {}  # how far a slider goes: 3 times the start, or (0, 1)
     speak = "times"  # "twice the income", or "level": "inflation is 3 instead of 2"
+    rows: list[str] = []  # the equations of the short form
     only_positive = False
+    positive: tuple[str, ...] = ()  # these numbers have to be larger than zero
     parts: tuple[str, ...] = ()  # the numbers that are a part of a whole, so they stay between −1 and 1
     limits: dict[str, tuple] = {}  # the lowest and the highest value of a letter, and the reason
     whole: tuple[str, ...] = ()  # numbers without decimals, such as a number of years
+    switches: dict[str, tuple[str, str]] = {}  # letters that are 0 or 1, and the words for both
     waits: dict[str, str] = {}  # a slider that does nothing while another letter is zero
     keywords: tuple[str, ...] = ()  # the numbers that the short form also has
     arguments: dict[str, str] = {}  # their names in the short form, when they differ
@@ -194,6 +197,8 @@ class Model:
             raise ValueError(
                 f"{what} is a part of a whole. For {show(number)} percent, write {letter}={show(number / 100)}."
             )
+        if letter in self.switches and number not in (0, 1):
+            raise ValueError(f"{what} is a switch, so it is True or False.")
         if letter in self.limits:
             low, high, why = self.limits[letter]
             if (low is not None and number < low) or (high is not None and number > high):
@@ -211,8 +216,17 @@ class Model:
             table["value"] = [self[i] for i in letters]
         else:
             table["start"], table["now"] = [before[i] for i in letters], [self[i] for i in letters]
-            text = self._sentence()
+            text = self._main_sentence() or self._sentence()
         return Result(self.name, table, self.plot, text)
+
+    def _main_sentence(self) -> str:
+        """A model with time, or with rates in percent, says what the change means, as its main graph does."""
+        if not self.graphs or (self.speak != "level" and not eq.moves(self._lines)):
+            return ""
+        try:
+            return self.plot().text
+        except ValueError:  # an equation of the student that the graph cannot draw
+            return ""
 
     def _sentence(self) -> str:
         """The change in words: with 8 times the tools per person, Islandia has twice the income per person."""
@@ -333,6 +347,9 @@ class Model:
                     'Write a prediction as a line with =, for example .predict("k = 64", "y = 32") or .predict("k = 64", "y = up").'
                 )
             numbers[found[1]] = _guess(found[2])
+        for i in ("year", "when", "month", "at", "in"):
+            if i in numbers and i not in self._values:
+                raise ValueError(f"Write the moment of a prediction with after=, for example after={show(numbers[i])}.")
         if after is None and self.time + "s" in numbers and self.time + "s" not in self.arguments.values():
             after = numbers.pop(self.time + "s")
         numbers = self._own_names(numbers)
@@ -372,7 +389,7 @@ class Model:
         graph = d.path(y, last, self.time, first=first, still="", also=[number] if number is not None else [])
         graph._picture.story |= {"outcomes": [], "notes": []}
         if number is not None:
-            d.dot(min(year, last), number, "your prediction", "bottom left", GUESS, f"your prediction<br>{y} = {show(number)}", symbol="diamond")  # fmt: skip
+            d.dot(min(year, last), number, "your prediction", "bottom left" if year > last / 3 else "bottom right", GUESS, f"your prediction<br>{y} = {show(number)}", symbol="diamond")  # fmt: skip
         return graph
 
     def _moment(self, y: str, after: int | str | None) -> tuple[int | None, str]:
@@ -406,6 +423,20 @@ class Model:
 
     def _changeable(self) -> tuple[str, ...]:
         return self.inputs
+
+    def _need(self, graph: str, *letters: str) -> None:
+        """A student can leave out a line. Then a graph that needs it says so."""
+        for i in letters:
+            if i not in self._values:
+                row = next((r for r in self.rows if r.startswith(i + " =")), i)
+                raise ValueError(f"The graph {graph!r} needs one more line in your model, such as  {row}")
+
+    def _own(self, graph: Graph, first: object, x: object, y: object, letter: str, guess: float | None) -> Graph:
+        """A prediction inside the main graph of the model."""
+        graph._picture.story |= {"first": first, "still": "", "tell": [], "notes": []}
+        if guess is not None:
+            graph._picture.data.append(diamond(x, y, letter, guess) | {"textposition": "middle left"})
+        return graph
 
     def _drawing(self, x: str, y: str, **more) -> Drawing:
         return Drawing(self, **more)
@@ -577,18 +608,23 @@ class Model:
                 )
                 continue
             good = False
+            mine_too = "your model" if x.is_open else f"your equation {eq.text(x)}"
             library = eq.text(theirs[x.name]) if x.name in theirs else x.name
             if here:
                 other, mine, right = away
-                changed = [i for i in fast.inputs if other[i] != fast[i] and i in eq.letters_in(x.right)][:2]
+                changed = [
+                    i
+                    for i in fast.inputs
+                    if other[i] != fast[i] and i in (self._numbers if x.is_open else eq.letters_in(x.right))
+                ][:2]
                 with_ = " and ".join(f"{i} = {show(other[i])}" for i in changed) or "other numbers"
                 rows += [
                     f"≠ {x.name} = {show(self._values[x.name])} is right here, but only for these numbers.",
-                    f"   With {with_}, your equation {eq.text(x)} gives {show(mine)}, and {library} gives {show(right)}.",
+                    f"   With {with_}, {mine_too} gives {show(mine)}, and {library} gives {show(right)}.",
                 ]
             else:
                 rows += [
-                    f"≠ Your equation {eq.text(x)} gives {x.name} = {show(self._values[x.name])}.",
+                    f"≠ {capital(mine_too)} gives {x.name} = {show(self._values[x.name])}.",
                     f"   The library uses {library}, which gives {x.name} = {show(fast[x.name])}.",
                 ]
             if graph is None:
@@ -607,10 +643,16 @@ class Model:
         here, away = True, None
         for n, other in enumerate(others):
             known = self._numbers | other._values
-            if eq.letters_in(x.right) - set(known):  # a letter that only the student uses
+            if not x.is_open and eq.letters_in(x.right) - set(known):  # a letter that only the student uses
                 known = self._values
             try:
-                mine, right = eq.calculate(x.right, known), other[x.name]
+                if x.is_open:  # P = ? has no equation of its own, so the other lines find it
+                    mine = eq.solve(self._lines, {i: other._values.get(i, v) for i, v in self._numbers.items()})[0][
+                        x.name
+                    ]
+                else:
+                    mine = eq.calculate(x.right, known)
+                right = other[x.name]
             except (ValueError, ZeroDivisionError, OverflowError):
                 continue
             if abs(mine - right) > 1e-7 * max(1, abs(right)):
@@ -623,7 +665,7 @@ class Model:
         mine, theirs = copy.copy(self), copy.copy(fast)
         rows = [eq.text(x) for x in self._lines if x.is_number]
         for m, name in ((mine, "your equation"), (theirs, "the library")):
-            m._read("\n".join(rows + [_row(x) for x in m._lines if not x.is_number and x.name]))
+            m._read("\n".join(rows + [_row(x) for x in m._lines if not x.is_number]))
             m.name = m.place = name
             m._before = None
         try:
@@ -717,6 +759,7 @@ class _Free:
     """A prediction may be any number."""
 
     only_positive = False
+    switches: dict[str, tuple] = {}
     parts = ()
     limits: dict[str, tuple] = {}
 

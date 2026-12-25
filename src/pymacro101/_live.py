@@ -364,7 +364,12 @@ class Scene:
             told.append(f"With {gives}, {the(self.state.name)} has {brings}{than}{s.get('late', '')}.")
         elif outcomes or tell:
             gives = join(
-                [f"{i['letter']} = {said(now[i['letter']])} instead of {said(start[i['letter']])}" for i in inputs]
+                [
+                    i["said"][int(now[i["letter"]])]
+                    if "said" in i
+                    else f"{i['letter']} = {said(now[i['letter']])} instead of {said(start[i['letter']])}"
+                    for i in inputs
+                ]
             )
             brings = join(tell or [f"{o['plain']} {self._goes(o['start'], o['now'])}" for o in outcomes])
             told.append(f"With {gives}, {brings}.")

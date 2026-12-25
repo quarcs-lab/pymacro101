@@ -15,6 +15,8 @@ from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
 FOLDER = Path(__file__).resolve().parents[1] / "notebooks"
 INSTALL = "%pip install -q git+https://github.com/quarcs-lab/pymacro101\n\nimport pymacro101 as pm"
 
+AGAIN = "Did you run an older version of this notebook today? Then choose **Runtime** and **Restart session and run all** once, so that Colab loads the new library."
+
 
 def badge(name: str) -> str:
     return (
@@ -32,6 +34,7 @@ You will answer this question with a small model of an island, and then with dat
 
 You need no Python for this. Press the ▶ button at the left of each gray cell, from top to bottom. The graphs have sliders, so move them. When a cell asks for a prediction, change the number first and then run the cell. A wrong prediction is useful, because it shows you where the model surprises you.""",
     ("python", INSTALL),
+    AGAIN,
     """## 1. Meet the island
 
 Every person on Islandia works with some tools: hammers, ovens, computers. One line opens the island.
@@ -137,6 +140,7 @@ You need no Python for this. Press the ▶ button at the left of each gray cell,
 
 The graphs need the internet once, to load the drawing library. After that, the sliders work inside your browser.""",
     ("python", INSTALL),
+    AGAIN,
     """# Many years
 
 ## 1. Is one percent a small difference?
@@ -272,6 +276,7 @@ This notebook has six more economies that you can move. They show what a country
 
 You need no Python for this. Press the ▶ button at the left of each gray cell, from top to bottom. When a cell asks for a prediction, change it first and then run the cell.""",
     ("python", INSTALL),
+    AGAIN,
     """## 1. Does buying from abroad make a country richer or poorer?
 
 GDP is the value of everything that the island makes in a year. Here it is 100.

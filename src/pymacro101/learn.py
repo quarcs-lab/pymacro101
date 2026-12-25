@@ -109,13 +109,21 @@ def ideas(text: str, name: str = "Islandia") -> Model:
     """The model of ideas, written by you.
 
     pm.learn.ideas('''
-        share = 0.05, z = 0.2, n = 0.01, L = 1000, A = 1000
+        share = 0.05, z = 0.5, n = 0.02, L = 100, A = 125
         ΔA = z × share × L
         ΔL = n L
         y = A^(1/3) (1 - share)
     ''').plot()
+
+    Two more lines describe the path of steady growth. `.check()` knows them too:
+
+        A* = z × share × L / n
+        y* = (A*)^(1/3) (1 - share)
     """
-    return _typed(_long.Ideas, text, name, _long.ideas)
+    made = _typed(_long.Ideas, text, name, _long.ideas)
+    if {"A*", "y*"} & set(made._values):
+        made._fast = lambda numbers, simple=made._fast: simple(numbers)._with_path()
+    return made
 
 
 def debt(text: str, name: str = "Islandia") -> Model:

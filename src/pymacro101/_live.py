@@ -315,7 +315,10 @@ class Scene:
         a, do = self.resolve(r["a"]), r["do"]
         if "b" not in r:
             return [ONE[do](x) for x in a] if isinstance(a, list) and do in ("round", "log2", "size") else ONE[do](a)
-        b, f = self.resolve(r["b"]), TWO[do]
+        b = self.resolve(r["b"])
+        if do == "where":  # the place in b where the list a has its highest value
+            return b[a.index(ONE["max"](a))]
+        f = TWO[do]
         if isinstance(a, list):
             return [f(x, b[i] if isinstance(b, list) else b) for i, x in enumerate(a)]
         return [f(a, y) for y in b] if isinstance(b, list) else f(a, b)

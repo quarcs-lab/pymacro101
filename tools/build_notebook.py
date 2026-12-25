@@ -238,6 +238,162 @@ You can skip this part. It shows that the library hides nothing. This command wr
 ]
 
 
+IDEAS = [
+    f"""# Can growth go on for ever?
+
+{badge("try-the-model-of-ideas")}
+
+New tools make an island richer, but this growth ends one day, because tools wear out. An idea does not wear out, and everybody can use it at the same time. You will find out what this changes, first on an island with 100 people, and then with data for 79 countries.
+
+You need no Python for this. Press the ▶ button at the left of each gray cell, from top to bottom. Read the question first, say your answer aloud, and then move a slider. A wrong prediction is useful, because it shows you where the model surprises you.""",
+    ("python", INSTALL),
+    AGAIN,
+    """## 1. What if five people stop working and start to think?
+
+On Islandia, 100 people make goods, and each one has an income of 5. They use 125 ideas from their parents and grandparents. Nobody looks for new ones.
+
+Now five people become researchers. A researcher makes no goods, and finds one new idea in two years.
+
+**Predict:** is income in the first year higher or lower than 5? And after 100 years?
+
+**Try this:** move **share** from 0 to 0.05. It is the part of the people who do research.""",
+    ("python", "pm.ideas(share=0, z=0.5, n=0.02, L=100, A=125).plot()"),
+    """**What happened?** Income falls to 4.75 at once, because only 95 people make goods for all 100. But each new idea helps everybody. After 8 years income is higher than without researchers, and after 100 years it is 84 percent higher. Look at the right end of the line too: it does not become flat.""",
+    """## 2. Write the model yourself
+
+Three rules are enough: one for new ideas, one for new people, and one for income. Write them in normal mathematics. A space or × means "times", ^ means "to the power of", and Δ means "change".
+
+**Predict:** five researchers find half an idea each. How many ideas does the island have one year later?""",
+    (
+        "python",
+        'islandia = pm.learn.ideas("""\n    share = 0.05              # part of the people who do research\n    z = 0.5                   # ideas that one researcher finds in a year\n    n = 0.02                  # growth of the number of people\n    L = 100                   # people in year 0\n    A = 125                   # ideas in year 0\n    ΔA = z × share × L        # new ideas\n    ΔL = n L                  # new people\n    y = A^(1/3) (1 - share)   # income per person\n""")\n\nislandia.steps()',
+    ),
+    """The island has 127.5 ideas after one year. Here are the next years:""",
+    ("python", "islandia.simulate(years=5)"),
+    """**What happened?** Read the column ΔA from top to bottom. The island finds more new ideas every year, because it has more people, and so more researchers. The model of saving is different: there, the number of new tools minus worn tools goes to zero in the end.""",
+    """## 3. Does this growth ever stop?
+
+`pm.ideas()` without any numbers opens the same island: 100 people, 125 ideas, and a share of 0.05.
+
+**Try this:** tick **Ratio scale** below the graph. On this scale, equal steps up are equal percentages. Is the line straight, or does it bend?""",
+    ("python", "pm.ideas().plot()"),
+    """**What happened?** The line is straight, so income grows by the same percentage every year: 0.66 percent. This is slow, but it doubles income in about 106 years.
+
+Now put two islands side by side. The first one lost most of its tools in a storm and saves for new ones. The second one looks for new ideas.
+
+**Predict:** which island grows faster in the first year? And which one after 60 years?""",
+    ("python", "pm.ideas(z=0.5, n=0.02, L=100, A=125).compare(pm.saving(k=1)).plot()"),
+    """**What happened?** The island that saves grows by 9.1 percent in the first year, but only by 0.04 percent a year after 60 years. The island with ideas grows by 0.66 percent all the time. After about 105 years, its income has grown more than the income of the other island.
+
+**Your task:** what keeps this growth alive? In the next graph, the number of people stays at 100, so there are always five researchers. The dashed line is the island from before.
+
+**Predict:** does growth stay the same, or does it fade? Then run the cell, and tick **Ratio scale**.""",
+    ("python", "pm.ideas().change(n=0).plot()"),
+    """**What happened?** The line bends, so growth becomes slower: 0.33 percent a year after 50 years, and 0.22 percent after 100 years. The researchers still find 2.5 ideas every year. But the island already knows more and more ideas, so 2.5 new ones are a smaller and smaller part. In this model, growth goes on only while the number of researchers grows.""",
+    """## 4. What do new ideas do to an island that saves?
+
+Productivity A comes from ideas. If ideas help with the power 1/3, then 8 ideas give a productivity of 2, 27 ideas give 3, and 64 ideas give 4.
+
+**Predict:** this island saves and rests at an income of 4. Productivity doubles from 2 to 4. Does income at rest double too?
+
+**Try this:** move **A** to 3, and then to 4. Watch the point where the two lines cross.""",
+    ("python", "pm.saving().plot()"),
+    """**What happened?** Income at rest rises from 4 to 7.35, and then to 11.31. This is much more than twice as much. With better ideas, people earn more, so they save more and build more tools too. Ideas move the resting point, and tools add to the gain.""",
+    """## 5. Two ways to more ideas
+
+Back to the island that lives from ideas alone. It can send more people to do research, or it can help each researcher to find more.
+
+**Predict:** the share of researchers doubles from 5 to 10 percent. Is income in the first year "up", "down", or the "same"? Write your word in the cell.""",
+    ("python", 'pm.ideas().predict(share=0.1, y="up", after=1)'),
+    """**Try this:** in the next graph, move **share** from 0.05 to 0.1. Read the sentence under the title. Then press **Back to the start**, and move **z** from 0.5 to 1. Each researcher now finds twice as many ideas. What is different in the first year?""",
+    ("python", "pm.ideas(z=0.5, n=0.02, L=100, A=125).plot()"),
+    """**What happened?** Both ways bring twice as many new ideas.
+
+- With more researchers, income falls by 5.3 percent today. It is lower for 10 years, and 16.5 percent higher after 100 years.
+- With better researchers, nobody stops making goods, so nothing is lost today. After 100 years income is 23 percent higher.
+
+In both cases growth is faster for a long time, but not for ever. Switch the ratio scale on: at the right end, the two lines run almost side by side again. So more research lifts the path, and in the very long run growth is the same as before.""",
+    """## 6. How many people should do research?
+
+With no researchers, no new ideas come. With only researchers, nobody makes goods. The best share is somewhere between them.
+
+**Predict:** which share gives the highest income in the long run? Write your number down first.
+
+**Try this:** move **share**. The black point is income this year. The blue point is income after a long time with this share.""",
+    ("python", 'pm.ideas().plot("share")'),
+    """**What happened?** In the long run, a share of 0.25 is the best one. Income is then 35 percent higher than with a share of 0.05. But this year it would be 21 percent lower, and it would take 16 years to pass the old path.
+
+This is not advice for a real country, because the numbers of the island are chosen to be easy. The best share comes from one number: how strongly ideas help production.
+
+**Your task:** move **power** to 0.5. Where is the best share now? Try the rule power / (1 + power).
+
+**A question without a right answer:** the people of today pay, and the people of later years gain. Would you vote for more researchers?""",
+    """## 7. Who pays for a new idea?
+
+A company wants to find a new medicine. The search costs 60, and it costs this only once. After that, each box costs 2.
+
+**Predict:** what does one box cost if the company makes 20 boxes and has to pay for the search too? And with 60 boxes?""",
+    (
+        "python",
+        'inventor = pm.learn.model("""\n    search = 60                      # cost of finding the medicine, once\n    copy = 2                         # cost of making one box\n    boxes = 20                       # number of boxes\n    cost = copy + search / boxes     # full cost of one box\n""", name="The inventor")\n\ninventor.plot(x="boxes", y=["cost", "copy"])',
+    ),
+    """**What happened?** One box costs 5 with 20 boxes, and only 3 with 60 boxes, because all boxes share the cost of one idea.
+
+But the blue curve never reaches the black line. The black line is the cost of another company that only copies the medicine. This company can ask for a price of 2, and then the inventor never gets the 60 back. So why should anybody search? Countries have several answers: patents, public money for research, prizes, or secrets. Each one has a cost of its own.""",
+    """## 8. Did growth stop in a rich country?
+
+The United States was already one of the richest countries 100 years ago. If growth had to fade, its line would become flat.
+
+**Try this:** tick **Ratio scale**. Then move **growth** until the dashed line meets the line of the United States in 2022.""",
+    ("python", 'pm.growth(country="United States", other="Japan").plot()'),
+    """**What happened?** With steady growth of 1.7 percent a year, the dashed line stays close to the United States for 150 years. There were very bad years, such as the 1930s, but the line came back. Since 2000 growth was slower, about 1.1 percent a year, and nobody knows yet if this will last.
+
+Japan looks different. It grew by 5.9 percent a year from 1950 to 1990, and by 0.8 percent a year after that. This looks more like the model of saving: fast growth far below the own path, and slow growth close to it.
+
+**Your task:** choose two other countries. Change the names in the cell, and run it again.""",
+    """## 9. Do countries with more researchers grow faster?
+
+The model says two things. More researchers lift the *level* of income. But they do not change its *growth* in the long run.
+
+Each point is a real country. The horizontal axis counts the researchers for each 1,000 people.
+
+**Predict:** does the line on the left side go up, go down, or stay flat? And the line on the right side?""",
+    ("python", 'pm.ideas().plot("world", country="South Korea")'),
+    """**What happened?** Countries with more researchers are much richer, but they did not grow faster. The 20 countries with the most researchers grew by 1.5 percent a year since 2000, and the other 59 countries by 3.1 percent.
+
+This fits the model, but it is not a proof:
+
+- Rich countries can pay for more researchers. So income may bring researchers, and not only the other way round.
+- Poorer countries can grow fast because they catch up, and because they can use ideas from the whole world.
+- 22 years are a short time for a model of the long run.
+
+**Your task:** find your own country in the list. How many researchers does it have for each 1,000 people? On our island there are 50.
+
+You can also see the numbers in a table:""",
+    ("python", 'pm.data("researchers").sort_values("researchers", ascending=False).head(10)'),
+    """## 10. Your own experiment
+
+1. The number of people grows by 1 percent a year, and not by 2 percent. Is income after 100 years higher or lower than 9.19? Use `pm.ideas(n=0.01).plot()`, and compare with Section 3.
+2. Ideas become harder to find, and each researcher finds only one idea in four years. What changes today, after 100 years, and in the very long run? Use the slider for **z**.
+3. Write one question of your own that a slider can answer. Predict, move, and explain the result in two sentences.""",
+    """## 11. Extra: the same years in plain Python
+
+You can skip this part. It shows that the library hides nothing. This command writes the Python program of the island:""",
+    ("python", "pm.ideas().python(years=100)"),
+    """The heart of the program is a loop that adds new ideas and new people, year after year. Here it is with a graph on a ratio scale:""",
+    (
+        "python",
+        'import plotly.graph_objects as go\n\nshare, z, n = 0.05, 0.5, 0.02\npeople, ideas = 100, 125\nyears, incomes = [], []\n\nfor year in range(101):\n    years.append(year)\n    incomes.append(ideas ** (1 / 3) * (1 - share))\n    ideas = ideas + z * share * people\n    people = people + n * people\n\nfig = go.Figure()\nfig.add_scatter(x=years, y=incomes, mode="lines")\nfig.update_layout(\n    title="Income per person in Islandia, on a ratio scale",\n    xaxis_title="Year",\n    yaxis_title="Income per person, y",\n    yaxis_type="log",\n    template="plotly_white",\n)\nfig',
+    ),
+    """All three ways give the same income after 100 years:""",
+    (
+        "python",
+        'print("your equations:", islandia.simulate(years=100).table["y"].iloc[-1].round(6))\nprint("one line:      ", pm.ideas().simulate(years=100).table["y"].iloc[-1].round(6))\nprint("plain Python:  ", round(incomes[-1], 6))',
+    ),
+    "The number of researchers comes from the World Development Indicators of the World Bank (series SP.POP.SCIE.RD.P6, from the UNESCO Institute for Statistics, CC BY 4.0). Somebody who does research for half of the time counts as half a researcher. The income of countries comes from the Maddison Project Database 2023 (Bolt and van Zanden 2025, CC BY 4.0). It is in dollars of 2022, without the differences in prices between countries.",
+]
+
+
 MOVE = [
     f"""# What happens if ...?
 
@@ -617,6 +773,7 @@ Nobody can see a trend. Economists have to choose how much it may bend.
 NOTEBOOKS = {
     "try-the-production-model": PRODUCTION,
     "try-the-model-of-saving": SAVING,
+    "try-the-model-of-ideas": IDEAS,
     "move-an-economy": MOVE,
     "money-trade-and-the-world": WORLD,
     "models-and-real-countries": REAL,

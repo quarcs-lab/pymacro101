@@ -97,7 +97,7 @@ def test_growth_that_fades_and_growth_that_goes_on():
     result = pm.ideas().compare(pm.saving(k=1))
     end = result.table.loc[150]
     assert end["growth, saving"] == pytest.approx(0, abs=0.001)
-    assert end["growth, ideas"] == pytest.approx(100 * (1.01 ** (1 / 3) - 1), abs=0.001)
+    assert end["growth, ideas"] == pytest.approx(100 * (1.02 ** (1 / 3) - 1), abs=0.001)
     assert end["income, saving"] == pytest.approx(200, abs=0.1)
     assert pm.saving(k=1).compare(pm.ideas()).table.equals(result.table)
     typed = pm.learn.saving("A = 2, s = 0.2, d = 0.1, k = 1 \n y = A k^(1/3) \n Δk = s y - d k")

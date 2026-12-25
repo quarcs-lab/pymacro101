@@ -37,7 +37,7 @@ def test_saving():
 def test_ideas():
     now, more = pm.ideas(), pm.ideas(share=0.1)
     assert more["y"] / now["y"] - 1 == near(-0.053, 0.0005)
-    assert end(more, "y", 19) < end(now, "y", 19) and end(more, "y", 21) > end(now, "y", 21)
+    assert end(more, "y", 9) < end(now, "y", 9) and end(more, "y", 10) > end(now, "y", 10)
     assert end(more, "y", 900) / end(now, "y", 900) == near(1.19, 0.01)
 
 
@@ -104,7 +104,7 @@ TYPED = {
     "cycle": "g = 2, x = -4, years of x = 3, u* = 5, potential Y = 100\nY = potential Y × (1 + x / 100)\nu = u* - x / 2\nΔpotential Y = g / 100 × potential Y",
     "economy": "A = 2, s = 0.2, d = 0.1, k = 8, b = 2, m = 1/2, v = 1/2, target = 2, past π = 2, a = 0, e = 0\npotential y = A k^(1/3)\nx = a - b m (π - target)\nπ = past π + v x + e\ny = potential y × (1 + x / 100)\nΔk = s y - d k",
     "saving": "A = 2, s = 0.2, d = 0.1, k = 8 \n y = A k^(1/3) \n Δk = s y - d k",
-    "ideas": "share = 0.05, z = 0.2, n = 0.01, L = 1000, A = 1000 \n ΔA = z × share × L \n ΔL = n L \n y = A^(1/3) (1 - share)",
+    "ideas": "share = 0.05, z = 0.5, n = 0.02, L = 100, A = 125 \n ΔA = z × share × L \n ΔL = n L \n y = A^(1/3) (1 - share)",
     "debt": "debt = 0.6, deficit = 0.01, i = 0.03, g = 0.05 \n Δdebt = (i - g) × debt + deficit",
     "jobs": "s = 0.01, f = 0.19, u = 10 \n Δu = s (100 - u) - f u",
     "spending": "a = 0, b = 2, R = 2, r = 2 \n x = a - b (R - r)",

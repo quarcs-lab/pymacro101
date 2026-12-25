@@ -59,7 +59,7 @@ class TwoWays(Model):
     """An island that saves for tools, beside an island that looks for ideas."""
 
     speak = "level"
-    reach = {"s": (0.02, 0.8), "share": (0.0, 0.5), "z": (0.0, 0.6), "n": (0.0, 0.03)}
+    reach = {"s": (0.02, 0.8), "share": (0.0, 0.5), "z": (0.0, 2.0), "n": (0.0, 0.03)}
     parts = ("share", "n", "s", "d")
     years = 150
 

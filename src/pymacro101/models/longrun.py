@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import copy
+
 from pymacro101 import _equations as eq
 from pymacro101._draw import Drawing, diamond
-from pymacro101._live import CLOCK, Graph, calc, if_positive, level, when, words
+from pymacro101._live import CLOCK, Graph, calc, if_positive, level, pick, when, words
 from pymacro101._look import BLUE, GAP, GRAY, INK, QUIET, axis
 from pymacro101._model import Model, Result
 from pymacro101._say import compared, goes, percent, tenth
 from pymacro101.models._make import fast
-from pymacro101.models.countries import RealGrowth, growth_world, real_growth, saving_world
-from pymacro101.models.together import two_ways
+from pymacro101.models.countries import RealGrowth, growth_world, ideas_world, real_growth, saving_world
+from pymacro101.models.together import rename, two_ways
 
 
 class Growth(Model):
@@ -302,11 +304,13 @@ class Ideas(Model):
         "ΔA": "new ideas per year",
         "ΔL": "new people per year",
         "y": "income per person",
+        "A*": "number of ideas on the path of steady growth",
+        "y*": "income per person on the path of steady growth",
     }
     rows = ["researchers = share × L", "ΔA = z × researchers", "ΔL = n × L", "y = A^power × (1 − share)"]
     axes = (("share", "y"),)
-    reach = {"share": (0.0, 0.5), "z": (0.0, 0.6), "n": (0.0, 0.03), "power": (0.1, 1.0)}
-    graphs = {"path": "_draw_path"}
+    reach = {"share": (0.0, 0.5), "z": (0.0, 2.0), "n": (0.0, 0.03), "power": (0.1, 1.0)}
+    graphs = {"path": "_draw_path", "share": "_draw_share", "world": "_draw_world"}
     years = 100
     when = 100
 
@@ -320,22 +324,17 @@ class Ideas(Model):
         """Income over the years, beside the path of the start."""
         d = Drawing(self)
         old, new = d.years(self.years, "y", start=True), d.years(self.years, "y")
-        behind = calc("-", self.years + 1, calc("sum", calc("above", new, old)))  # years with less income than before
-        late = calc("-", calc("-", self.years + 1, behind), 0.5)
-        notes = [
-            {
-                "moved": ["share"],
-                "text": if_positive(
-                    calc("-", behind, 0.5),
-                    if_positive(
-                        late,
-                        words("The new path is lower for ", behind, " years, and then it is higher."),
-                        "The new path stays lower.",
-                    ),
-                    "",
-                ),
-            }
-        ]
+        low, high = calc("sum", calc("above", old, new)), calc("sum", calc("above", new, old))
+
+        def first_and_then(years: dict, other: dict, word: str, later: str) -> dict:
+            """How long the new path is on the side where it begins. It crosses the old path once at most."""
+            turn = words(f"The new path is {word} for ", years, if_positive(calc("-", years, 1), " years", " year"), f", and then it is {later}.")  # fmt: skip
+            return if_positive(calc("-", other, 0.5), turn, f"The new path stays {word}.")
+
+        falls = calc("-", pick(0, old), pick(0, new))
+        rises = calc("-", pick(0, new), pick(0, old))
+        text = if_positive(calc("-", falls, 1e-9), first_and_then(low, high, "lower", "higher"), if_positive(calc("-", rises, 1e-9), first_and_then(high, low, "higher", "lower"), ""))  # fmt: skip
+        notes = [{"moved": ["share"], "text": text}]
         tell = [
             compared("income today", d.now("y"), d.start("y")),
             compared(f"income after {self.years} years", calc("last", new), calc("last", old)),
@@ -345,26 +344,107 @@ class Ideas(Model):
         graph._picture.sliders = [s for s in graph._picture.sliders if s["letter"] not in ("L", "A", "power")]
         return graph
 
+    def _with_path(self) -> Ideas:
+        """The same model with two more lines: ideas and income on the path of steady growth."""
+        if {"A*", "y*"} <= set(self._values):
+            return self
+        self._need("share", "ΔA", "ΔL", "y")
+        if self._numbers.get("n", 0) <= 0:
+            raise ValueError("This graph needs a number of people that grows, so n has to be larger than zero. With n = 0, no path of steady growth exists.")  # fmt: skip
+        found, income = (next(x for x in self._lines if x.name == i).right for i in ("ΔA", "y"))
+        if "A" in Drawing(self).needs("ΔA"):
+            raise ValueError(
+                "This graph needs new ideas that do not depend on the old ones, such as ΔA = z × share × L."
+            )
+        made = copy.copy(self)
+        star = eq.text(eq.Two("/", found, eq.Name("n")))
+        made._read("\n".join([self._text(), f"A* = {star}", f"y* = {eq.text(rename(income, {'A': 'A*'}))}"]))
+        made._before = self._before._with_path() if self._before is not None else None
+        return made
+
+    def _draw_share(self) -> Graph:
+        """Income for every share of researchers: this year, and after a long time with this share."""
+        made = self._with_path()
+        d = Drawing(made)
+        letters = [i for i in ("share", "z", "n", "power") if i in made._numbers]
+        d.shift = [i for i in letters if i != "share"] + ["equation"]
+        d.needs("share", "y", "y*")
+        xs = d.sweep("share", 0, 1, "share", 200)
+        today, later, old = (d.sweep("share", 0, 1, i, 200, **more) for i, more in (("y", {}), ("y*", {}), ("y*", {"start": True})))  # fmt: skip
+        fine = d.sweep("share", 0, 1, "y*", 1000, even=True)
+        best, top = calc("where", fine, d.sweep("share", 0, 1, "share", 1000, even=True)), calc("max", fine)
+        hover = "share = %{x:.3~g}<br>income "
+        d.line(xs, old, GRAY, f"<b>start</b><br>{hover}in the long run: %{{y:.3~g}}", dash="dash", visible=when(d.shift, True, False))  # fmt: skip
+        d.line(xs, today, INK, f"{hover}this year: %{{y:.3~g}}", width=2)
+        d.line(xs, later, BLUE, f"{hover}in the long run: %{{y:.3~g}}")
+        d.line([best, best], [0, top], INK, width=1.4, dash="dot")
+        d.dot(best, top, hover=words("the highest income in the long run<br>share = ", best, "<br>income = ", top), hollow=True)  # fmt: skip
+        # the number of the best share appears after the first move, so that students can find it
+        d.note(
+            best,
+            0,
+            when(letters, words("best: share = ", best), ""),
+            yanchor="bottom",
+            yshift=3,
+            xanchor="left",
+            xshift=5,
+        )
+        for y, color, name in (("y", INK, "this year"), ("y*", BLUE, "in the long run")):
+            d.dot(d.now("share"), d.now(y), color=color, hover=words("share = ", d.now("share"), f"<br>income {name} = ", d.now(y)))  # fmt: skip
+        for at, line, color, name in ((0.55, "y", INK, "this year"), (0.7, "y*", BLUE, "in the long run")):
+            d.note(at, d.now(line, at={"share": at}), name, color, xanchor="left", yanchor="bottom", xshift=4, yshift=2)
+        d.layout["xaxis"] = axis(d.axis("share"), range=[0, 1])
+        d.layout["yaxis"] = axis("Income per person", range=d.range([d.sweep("share", 0, 1, "y", start=True), old], [today, later], 1.12))  # fmt: skip
+        d.layout["margin"] |= {"r": 20}
+        near = calc("-", 0.0051, calc("size", calc("-", d.now("share"), best)))
+        notes = [
+            {"moved": ["share"], "text": if_positive(near, "No other share gives more income in the long run.", "")},
+        ]
+        if "power" in letters:
+            notes.append({"moved": ["power"], "text": "The best share depends on how strongly ideas help production."})
+        tell = [
+            compared("income this year", d.now("y"), d.start("y")),
+            compared("income in the long run", d.now("y*"), d.start("y*")),
+        ]
+        still = "Which share gives the highest income this year, and which one in the long run? Move share, and watch both points."
+        sliders = d.sliders(letters, ("share",))
+        for s in sliders:
+            if s["letter"] == "n":  # without more people, no path of steady growth exists
+                s["values"], s["least"] = [v for v in s["values"] if v > 0], 0.0001
+        return d.finish(
+            words("How many researchers? Income per person in ", d.place()),
+            d.story([], letters, still, notes, None, tell),
+            sliders,
+            [*d.equation("A*"), *d.equation("y*")],
+            "in the long run: the island has had this share of researchers for a long time",
+        )
+
+    def _draw_world(self, country: str = "South Korea") -> Graph:
+        """Researchers, income, and growth in real countries."""
+        return ideas_world(country)
+
 
 def ideas(
     share: float = 0.05,
-    z: float = 0.2,
-    n: float = 0.01,
+    z: float = 0.5,
+    n: float = 0.02,
     power: float = 1 / 3,
-    L: float = 1000,
-    A: float = 1000,
+    L: float = 100,
+    A: float = 125,
     name: str = "Islandia",
 ) -> Ideas:
     """The model of ideas: more researchers mean less income today, and faster new ideas.
 
-    pm.ideas().plot()
+    pm.ideas().plot()                           what happens when more people do research?
+    pm.ideas().plot("share")                    how many people should do research?
+    pm.ideas().plot("world")                    did real countries with more researchers grow faster?
     pm.ideas().compare(pm.saving(k=1)).plot()   growth that goes on, beside growth that fades
 
     share: share of people who do research
     z: ideas found by one researcher in a year
-    n: growth of the number of people, such as 0.01 for 1 percent a year
+    n: growth of the number of people, such as 0.02 for 2 percent a year
     power: how strongly ideas help production
-    L, A: the number of people and of ideas in year 0
+    L, A: the number of people and of ideas in year 0. With the usual numbers, growth is steady from the start.
     """
     return fast(Ideas, name, {"share": share, "z": z, "n": n, "power": power, "L": L, "A": A})
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from pymacro101._data import BANK, MADDISON, PAPERS, PENN, average_growth, country_name, data, full_years
+from pymacro101._data import BANK, MADDISON, PAPERS, PENN, RESEARCH, average_growth, country_name, data, full_years
 from pymacro101._draw import Drawing
 from pymacro101._live import CLOCK, NAME, THE_NAME, Graph, calc, if_positive, level, pick, words
 from pymacro101._look import ALONG, BLUE, GAP, GRAY, INK, axis
@@ -386,17 +386,20 @@ def _money_axis(title: str) -> dict:
     return axis(title, range=[8.9, 17.8], tickvals=[float(np.log2(t)) for t in ticks], ticktext=[f"${t:,}" for t in ticks], zeroline=False)  # fmt: skip
 
 
-def _named_points(d: Drawing, xs: dict, ys: dict, names: list[str], told: list, hover: str, mine: dict) -> None:
+def _named_points(
+    d: Drawing, xs: dict, ys: dict, names: list[str], told: list, hover: str, mine: dict, panel: str = ""
+) -> None:
     dots = {"color": [ALONG if d.model.founders and i in FOUNDERS else GRAY for i in names], "size": 8, "opacity": 0.75}
     dots["line"] = {"color": "white", "width": 1}
     d.data.append(
         {"type": "scatter", "mode": "markers", "x": xs, "y": ys, "text": names, "customdata": told, "marker": dots}
         | {"hovertemplate": f"<b>%{{text}}</b><br>{hover}<extra></extra>"}
+        | ({"xaxis": "x" + panel, "yaxis": "y" + panel} if panel else {})
     )
     x, y = pick(d.now("me"), xs), pick(d.now("me"), ys)
-    d.dot(x, y, "", "top center", BLUE, mine, cliponaxis=True)
+    d.dot(x, y, "", "top center", BLUE, mine, panel, cliponaxis=True)
     d.data[-1]["marker"]["size"] = 13
-    d.note(x, y, words("<b>", NAME, "</b>"), BLUE, yanchor="bottom", yshift=9)
+    d.note(x, y, words("<b>", NAME, "</b>"), BLUE, panel, yanchor="bottom", yshift=9)
 
 
 def growth_world(country: str) -> Graph:
@@ -493,6 +496,44 @@ def saving_world(country: str) -> Graph:
         places=places,
         clock={"last": last - FIRST, "zero": FIRST, "unit": "from", "pace": 300},
         height=500,
+    )
+
+
+def ideas_world(country: str) -> Graph:
+    """Researchers for each 1,000 people, beside income and beside its growth."""
+    t = data("researchers")
+    names = list(t.country)
+    me = _find(country, names, "researchers")
+    _, d, places = _cloud(me, names, {}, 0)
+    xs = d.table("x", [round(v, 2) for v in t.researchers])
+    money, speed = d.table("income", t.income.astype(int).tolist()), d.table("growth", [round(v, 2) for v in t.growth])
+    ends = [0, 10]
+    for y, panel in ((np.log2(t.income), ""), (t.growth, "2")):
+        rule = np.polyfit(t.researchers, y, 1)
+        d.line(ends, [round(float(np.polyval(rule, e)), 3) for e in ends], INK, panel=panel, width=2)
+    x, now, grew = (pick(d.now("me"), i) for i in (xs, money, speed))
+    start = "researchers for each 1,000 people: %{x:.1f}<br>"
+    mine = words("<b>", NAME, "</b><br>researchers for each 1,000 people: ", tenth(x), "<br>")
+    _named_points(d, xs, calc("log2", money), names, money, f"{start}income in 2022: $%{{customdata:,}}", words(mine, "income in 2022: $", now))  # fmt: skip
+    _named_points(d, xs, speed, names, money, f"{start}growth: %{{y:.1f}} percent a year", words(mine, "growth: ", tenth(grew), " percent a year"), "2")  # fmt: skip
+    ticks = [2000, 8000, 32000, 128000]
+    d.layout["xaxis"] = axis("Researchers for each 1,000 people", range=ends)
+    d.layout["yaxis"] = axis("Income per person in 2022", range=[10.5, 17.3], tickvals=[float(np.log2(i)) for i in ticks], ticktext=[f"${i:,}" for i in ticks], zeroline=False)  # fmt: skip
+    d.layout["xaxis2"] = axis("Researchers for each 1,000 people", range=ends, anchor="y2")
+    d.layout["yaxis2"] = axis("Growth since 2000 (percent a year)", range=[-5, 9], anchor="x2")
+    d.two_panels()
+    d.layout["margin"] |= {"r": 20}
+    first = words("In 2021, ", THE_NAME, " had ", tenth(x), " researchers for each 1,000 people. In 2022, its income per person was $", now, ". Since 2000, it ", _moves(grew), ".")  # fmt: skip
+    still = "Look at the left side: are countries with more researchers richer? Then look at the right side: did they grow faster?"  # fmt: skip
+    d.source = f"Countries with at least one million people and complete data. Data: {RESEARCH}; {MADDISON}. {PAPERS}"
+    return d.finish(
+        f"Researchers, income, and growth in {len(names)} countries",
+        d.story([], [], still, [], first),
+        [],
+        [],
+        "the model: the share of researchers changes the level of income, and not its growth in the long run",
+        places=places,
+        height=470,
     )
 
 

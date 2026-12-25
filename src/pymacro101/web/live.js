@@ -181,6 +181,7 @@
           const a = this.resolve(r.a);
           if (!("b" in r)) return Array.isArray(a) && (r.do === "round" || r.do === "log2" || r.do === "size") ? a.map(ONE[r.do]) : ONE[r.do](a);
           const b = this.resolve(r.b), f = TWO[r.do];
+          if (r.do === "where") return b[a.indexOf(ONE.max(a))]; // the place in b where the list a has its highest value
           if (Array.isArray(a)) return a.map((x, i) => f(x, Array.isArray(b) ? b[i] : b));
           return Array.isArray(b) ? b.map((y) => f(a, y)) : f(a, b);
         }

@@ -1,7 +1,15 @@
 # Changes
 
-## Next
+## 0.9.0
 
+- `pm.ideas().plot("share")` shows income this year and in the long run for every share of researchers. The number of the best share appears after the first move, so that students can look for it.
+- `pm.ideas().plot("world")` and `pm.data("researchers")`: researchers, income, and growth in 79 real countries
+- `pm.ideas()` begins with 100 people and 125 ideas, z = 0.5, and n = 0.02. Growth is then steady from the first year. Before, it began with 1,000 people and 1,000 ideas. A command that names its numbers gives the same results as before.
+- The slider for z goes up to 2
+- `pm.learn.ideas` also reads two lines for the path of steady growth: `A* = z × share × L / n` and `y* = (A*)^(1/3) (1 - share)`
+- A new notebook, "Can growth go on for ever?", is a lesson about the model of ideas
+- Repaired: when fewer people do research, the text now says that income is higher first and lower later. Before, it had the order wrong.
+- Repaired: a graph with several curves, such as `y=["cost", "copy"]`, no longer becomes flat when one curve has no end near zero
 - The notebook "Why are some countries richer than others?" begins with a new question: more tools, or more people?
 - A new notebook, "Can a poor island catch up?", is a lesson about the model of saving
 - Tests keep the commands that stand in print, and their results

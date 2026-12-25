@@ -552,7 +552,13 @@ class Drawing:
             olds.append(old)
             news.append(new)
         self.layout["xaxis"] = axis(self.axis(x), range=[low, high])
-        self.layout["yaxis"] = axis("", range=self.range(olds, news))
+        height, y0 = self.range(olds, news), max(self.start_values(s) for s in sources)
+        if x0 > 0 and y0 > 0 and any(not math.isfinite(self.value_of(self.now(s, at={x: 0}))) for s in sources):
+            tallest = 0  # a curve such as 200 / P has no end near zero, so the axis shows the part around the start
+            for s in sources:
+                tallest = calc("most", tallest, self.now(s))
+            height = [0, level(3 * y0, calc("*", tallest, 1.15))]
+        self.layout["yaxis"] = axis("", range=height)
         self.layout["margin"]["r"] = max(64, 20 + 8 * max(len(s) for s in sources))
         still = "Move a slider, and see which curve moves."
         names = [

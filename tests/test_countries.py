@@ -12,7 +12,7 @@ from pymacro101.models.countries import BENDS, trend_of
 def test_every_table_loads_and_names_its_source():
     for name in pm.data().index:
         table = pm.data(name)
-        assert len(table) > 100
+        assert len(table) > 70
         assert "CC BY 4.0" in table.attrs["source"]
     changed = pm.data("money")
     changed["inflation"] = 0

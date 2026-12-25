@@ -69,6 +69,12 @@ def all_graphs() -> dict:
     }
     graphs |= {f"{name} {g}": m.plot(g) for name, m in hits.items() if name != "typed" for g in m.graphs}
     graphs |= {"typed": hits["typed"].plot(), "more money": pm.money().change(M=200).plot()}
+    ideas = pm.learn.ideas(
+        "share = 0, z = 1, n = 0.01, L = 9, A = 8 \n ΔA = z share L \n ΔL = n L \n y = A^(1/2) (1 - share)"
+    )
+    graphs |= {"typed share": ideas.plot("share"), "typed share later": ideas.change(share=0.3).plot("share")}
+    prices = pm.learn.model("one = 60, copy = 2, boxes = 20 \n cost = copy + one / boxes")
+    graphs |= {"no end near zero": prices.plot(x="boxes", y=["cost", "copy"])}
     graphs |= {"two ways": pm.ideas().compare(pm.saving(k=1)).plot()}
     return graphs
 

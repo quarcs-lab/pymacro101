@@ -128,6 +128,109 @@ def test_the_program_of_saving():
     assert names["k"] == pytest.approx(pm.saving(k=1).simulate(years=50).table["k"].iloc[-1])
 
 
+IDEAS = """
+    share = 0.05              # share of researchers
+    z = 0.5                   # new ideas of one researcher
+    n = 0.02                  # growth of the number of people
+    L = 100, A = 125          # people and ideas in year 0
+    ΔA = z × share × L        # new ideas
+    ΔL = n L                  # new people
+    y = A^(1/3) (1 - share)   # income per person
+"""
+ISLAND = {"z": 0.5, "n": 0.02, "L": 100, "A": 125}
+
+
+def test_the_typed_model_of_ideas():
+    island = pm.learn.ideas(IDEAS)
+    assert repr(island.simulate(years=5)).splitlines() == [
+        "Islandia, 5 years",
+        "        L       A    ΔA    ΔL     y",
+        "0     100     125   2.5     2  4.75",
+        "1     102   127.5  2.55  2.04  4.78",
+        "2  104.04  130.05   2.6  2.08  4.81",
+        "3  106.12  132.65  2.65  2.12  4.84",
+        "4  108.24   135.3  2.71  2.16  4.88",
+        "5  110.41  138.01  2.76  2.21  4.91",
+    ]
+    assert island.check().good
+
+
+def test_the_graphs_of_ideas():
+    calm = pm.ideas(share=0, **ISLAND)
+    assert calm.plot().title == "Income per person in Islandia"
+    text = calm.change(share=0.05).plot().text
+    assert "income today is 5 percent lower and income after 100 years is 83.8 percent higher" in text
+    assert "lower for 8 years, and then it is higher" in text
+    now = pm.ideas(**ISLAND)
+    sliders = {s["letter"]: s["values"] for s in now.plot()._picture.sliders}
+    assert list(sliders) == ["share", "z", "n"]
+    assert {0, 0.05, 0.1} <= set(sliders["share"]) and {0.25, 0.5, 1} <= set(sliders["z"]) and 0 in sliders["n"]
+    more = now.change(share=0.1).plot().text
+    assert "16.5 percent higher" in more and "lower for 10 years, and then it is higher" in more
+    assert "23 percent higher" in now.change(z=1).plot().text
+    assert "17.1 percent lower" in now.change(z=0.25).plot().text
+    assert pm.ideas(z=0.5, n=0.01, L=100, A=125).simulate(years=100).table["y"][100] == pytest.approx(7.79, abs=0.005)
+
+
+def test_the_start_numbers_of_ideas():
+    """Printed programs leave out the share and the power, and the short form leaves out everything."""
+    assert pm.ideas()._numbers == pm.ideas(share=0.05, power=1 / 3, **ISLAND)._numbers
+
+
+def test_growth_from_saving_and_from_ideas():
+    table = pm.ideas(**ISLAND).compare(pm.saving(k=1)).table
+    first, last = table.loc[1], table.loc[60]
+    assert [round(first[f"growth, {i}"], 2) for i in ("saving", "ideas")] == [9.14, 0.66]
+    assert [round(last[f"growth, {i}"], 2) for i in ("saving", "ideas")] == [0.04, 0.66]
+
+
+def test_two_real_countries():
+    graph = pm.growth(country="United States", other="Japan").plot()
+    assert "This is 12.2 times as much" in graph.text and [s["letter"] for s in graph._picture.sliders] == ["growth"]
+
+
+def test_the_best_share_of_researchers():
+    graph = pm.ideas().change(share=0.25).plot("share")
+    assert "income this year is 21.1 percent lower and income in the long run is 35 percent higher" in graph.text
+    assert "No other share gives more income" in graph.text
+    assert "No other share" not in pm.ideas().change(share=0.24).plot("share").text
+    assert "best: share = 0.333" in str(pm.ideas().change(power=0.5).plot("share").figure)
+    assert "best: share" not in str(pm.ideas().plot("share").figure)  # students look for it first
+    typed = pm.learn.ideas(IDEAS)
+    assert typed.change(share=0.25).plot("share").text == graph.text
+    path = IDEAS + "    A* = z share L / n \n y* = (1 - share) (z share L / n)^(1/3)"
+    assert pm.learn.ideas(path).check().good
+    with pytest.raises(ValueError, match="n has to be larger than zero"):
+        pm.ideas(n=0).plot("share")
+
+
+def test_the_numbers_of_ideas():
+    """The numbers that a notebook or a printed page says about these graphs."""
+
+    def path(**numbers):
+        return pm.ideas(**numbers).simulate(years=120).table["y"]
+
+    now, alone, more = path(), path(n=0), path(share=0.25)
+    assert [round(100 * (alone[t + 1] / alone[t] - 1), 2) for t in (50, 100)] == [0.33, 0.22]
+    assert (round(now[100], 2), now[105] / now[0] < 2 < now[106] / now[0]) == (9.19, True)
+    assert more[15] < now[15] and more[16] > now[16]
+    both = pm.ideas().compare(pm.saving(k=1)).table
+    assert [bool(both["income, ideas"][t] > both["income, saving"][t]) for t in (103, 106)] == [False, True]
+    assert [round(pm.saving(A=a)["y*"], 2) for a in (2, 3, 4)] == [4, 7.35, 11.31]
+
+
+def test_researchers_in_real_countries():
+    t = pm.data("researchers").set_index("country")
+    top = t.nlargest(20, "researchers")
+    assert (len(t), t.researchers.idxmax()) == (79, "South Korea")
+    assert [round(x.growth.mean(), 1) for x in (top, t.drop(top.index))] == [1.5, 3.1]
+    assert [round(t.growth[c], 1) for c in ("Viet Nam", "China", "South Korea", "Bolivia")] == [5.0, 6.6, 2.7, 2.0]
+    graph = pm.ideas().plot("world")
+    assert graph.title == "Researchers, income, and growth in 79 countries"
+    assert "South Korea had 9.1 researchers for each 1,000 people" in graph.text
+    assert "the United States had 4.9 researchers" in pm.ideas().plot("world", country="USA").text
+
+
 PRINTED = {
     "try-the-production-model": [
         'pm.production(A=2, K=8, L=8).plot("output")',
@@ -146,6 +249,16 @@ PRINTED = {
         'pm.saving().plot("rest")',
         'pm.saving().plot("world")',
         "pm.saving(k=1).python(years=50)",
+    ],
+    "try-the-model-of-ideas": [
+        "pm.ideas(share=0, z=0.5, n=0.02, L=100, A=125).plot()",
+        "pm.learn.ideas(",
+        "islandia.simulate(years=5)",
+        "pm.ideas(z=0.5, n=0.02, L=100, A=125).compare(pm.saving(k=1)).plot()",
+        "pm.ideas(z=0.5, n=0.02, L=100, A=125).plot()",
+        'pm.ideas().plot("share")',
+        'pm.growth(country="United States", other="Japan").plot()',
+        'pm.ideas().plot("world"',
     ],
 }
 

@@ -4,7 +4,7 @@
     python tools/build_data.py path/to/macro102-site/data
 
 The files there come from the Penn World Table 11.0, from the World Development Indicators of the World Bank, and from
-the Maddison Project Database 2023.
+the Maddison Project Database 2023. The file researchers.csv comes from the World Bank, and datasets/README.md describes it.
 """
 
 import sys

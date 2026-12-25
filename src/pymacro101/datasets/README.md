@@ -1,6 +1,6 @@
 # Data
 
-The three files were made with `tools/build_data.py` from the public data files of https://github.com/quarcs-lab/macro102-site, which come from the three databases below. The MIT license of pymacro101 covers the code. The data keep their own licenses.
+The first three files were made with `tools/build_data.py` from the public data files of https://github.com/quarcs-lab/macro102-site, which come from the three databases below. The last file comes from the World Bank. The MIT license of pymacro101 covers the code. The data keep their own licenses.
 
 ## penn_110.csv
 
@@ -34,6 +34,17 @@ The three files were made with `tools/build_data.py` from the public data files 
 - **What it holds:** 166 countries, 1870 to 2022. Many countries begin in 1950, and some years before 1950 are missing.
 - `income` (`gdppc`): income (GDP) per person in US dollars of 2022. It can compare countries within one year, and it can follow one country over the years.
 - **Changes:** the original numbers are in dollars of 2011. This file multiplies them by 1.2902, the rise of the prices of US output from 2011 to 2022. It leaves out the population, the years before 1870, and three former states (the Soviet Union, Yugoslavia, and Czechoslovakia), and it uses short names for some countries.
+
+## researchers.csv
+
+- **Source:** World Bank, World Development Indicators, series SP.POP.SCIE.RD.P6, "Researchers in R&D (per million people)", https://data.worldbank.org/indicator/SP.POP.SCIE.RD.P6. The World Bank takes it from the UNESCO Institute for Statistics. Update of November 11, 2026, read on December 26, 2026.
+- **License:** Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/. The page of the series says so.
+- **What it holds:** 83 countries with a number for 2021. Many poor countries have none, so these countries are not a picture of the whole world.
+- `per_million`: researchers for each million people. A person who does research for half of the time counts as half a researcher.
+- `pop_millions`: population in 2022, from the Maddison Project Database 2023 (see above)
+- **Changes:** this file rounds the numbers to one decimal and uses short names for some countries.
+
+`pm.data("researchers")` joins this file with the income of the Maddison Project Database. It keeps the 79 countries with at least one million people, and it counts researchers for each 1,000 people.
 
 ## Notes
 

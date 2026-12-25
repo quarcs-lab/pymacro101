@@ -15,6 +15,8 @@ LEFT_OUT = {"VEN": "very high inflation broke its price data"}
 
 PENN = "Penn World Table 11.0 (Feenstra, Inklaar, and Timmer 2015), CC BY 4.0"
 BANK = "World Development Indicators, World Bank, CC BY 4.0"
+MADDISON = "Maddison Project Database 2023 (Bolt and van Zanden 2025), CC BY 4.0"
+PAPERS = "The original papers for each country are in the source sheet of the database: doi.org/10.34894/INZBF2"
 
 
 @lru_cache
@@ -75,6 +77,11 @@ def _currency() -> pd.DataFrame:
     return _by_country(d)
 
 
+@lru_cache
+def _income() -> pd.DataFrame:
+    return _by_country(_file("maddison_2023.csv")[["country", "iso3", "year", "income"]])
+
+
 def _by_country(d: pd.DataFrame) -> pd.DataFrame:
     return d.rename(columns={"iso3": "code"}).sort_values(["country", "year"]).reset_index(drop=True)
 
@@ -92,6 +99,11 @@ TABLES: dict[str, tuple[str, str, Callable[[], pd.DataFrame]]] = {
         "price of one US dollar and inflation in percent, by country and year",
         f"{PENN}; {BANK}",
         _currency,
+    ),
+    "income": (
+        "income per person in dollars of 2022, by country and year, 1870 to 2022",
+        f"{MADDISON}. {PAPERS}",
+        _income,
     ),
     "penn": ("the first database behind these tables: 185 countries, 1970 to 2023", PENN, _penn),
     "world bank": ("the second database behind these tables: 208 countries, 1980 to 2024", BANK, _bank),

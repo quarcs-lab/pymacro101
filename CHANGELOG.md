@@ -1,5 +1,13 @@
 # Changes
 
+## 0.7.0
+
+- Income of 166 countries since 1870, from the Maddison Project Database 2023: `pm.data("income")`
+- `pm.growth(country="South Korea", other="Ghana")`: find the steady growth that brings a country to its income of today
+- `pm.growth().plot("world")`: who became rich since 1950, and who stayed poor?
+- `pm.saving().plot("world")`: do poor countries catch up?
+- The notebook with real countries has three new questions. It also says more carefully how weak the link between money and prices is in a single year.
+
 ## 0.6.0
 
 - Real countries for five more models: `pm.accounts(country="Bolivia")`, `pm.cycle(country="Japan")`, and `.plot("world")` for `money`, `trade`, and `currency`

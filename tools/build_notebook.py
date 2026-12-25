@@ -384,21 +384,54 @@ REAL = [
 
 {badge("models-and-real-countries")}
 
-A model is a small story about a large world. In this notebook you check five of these stories with real numbers. Every graph has a list of countries, so look for your own.
+A model is a small story about a large world. In this notebook you check seven of these stories with real numbers. Every graph has a list of countries, so look for your own.
 
 You need no Python for this. Press the ▶ button at the left of each gray cell, from top to bottom. Answer each question aloud before you move something.
 
-The numbers come from the World Development Indicators of the World Bank and from the Penn World Table 11.0. Both allow everybody to use them, with credit to the source.""",
+The numbers come from three databases: the Maddison Project Database 2023, the World Development Indicators of the World Bank, and the Penn World Table 11.0. All of them allow everybody to use them, with credit to the source.""",
     ("python", INSTALL),
     AGAIN,
-    """## 1. Who buys what a country makes?
+    """## 1. Who became rich?
+
+Each point is a country. From left to right you see its income in 1950, and from bottom to top its income in a later year. Each step on an axis is four times as much income.
+
+**Predict:** will the rich countries of 1950 also be the rich countries of 2022? Which countries will surprise you?
+
+Press **Play**, and follow South Korea.""",
+    ("python", 'pm.growth().plot("world", country="South Korea")'),
+    """**What happened?** Most countries have much more income than in 1950, but some have less. A few poor countries became rich, and many others stayed poor.
+
+**Your task:** find your own country with the list. Did it move up more or less than its neighbors in the picture?""",
+    """## 2. How fast is fast?
+
+In the middle of the 1950s, people in South Korea had less income than people in Ghana. The dashed line shows an economy that starts like South Korea in 1870 and grows by the same percentage every year.
+
+**Predict:** which steady growth brings South Korea from its first income to its income of 2022: 3, 6, or 9 percent a year? Move **growth** until you find it.
+
+**Try this:** tick **Ratio scale**. Steady growth is a straight line now. When was South Korea faster than its average?""",
+    ("python", 'pm.growth(country="South Korea", other="Ghana").plot()'),
+    """**What happened?** Fifty times the income needs only 2.6 percent a year, because it lasted 152 years. A small percentage is a very large change after a long time.
+
+But the growth was not steady. Most of it came after 1960, and those years were much faster than the average.""",
+    """## 3. Do poor countries catch up?
+
+The model of saving says: a country far below its own resting point grows fast, and it slows down when it comes closer.
+
+**Predict:** did the poor countries of 1950 grow faster than the rich ones?
+
+Look at all points first. Then look only at the orange points. These are the 20 countries that founded the OECD, a club of mostly rich countries.""",
+    ("python", 'pm.saving().plot("world", country="Japan")'),
+    """**What happened?** Among the founders of the OECD, the poorer countries grew faster and came closer to the richer ones. Among all countries, there is almost no such rule.
+
+This does not break the model. The model does not say that all countries go to the same income. Each country goes to its *own* resting point, which depends on its saving and its productivity. Countries with similar resting points catch up with each other, and the others do not have to.""",
+    """## 4. Who buys what a country makes?
 
 These are the parts of the GDP of Bolivia. All numbers are in percent of GDP, so together they are close to 100.
 
 **Predict:** which part is the largest in every country? Then go to three other countries with the list, and look for one that sells more to other countries than it buys from them.""",
     ("python", 'pm.accounts(country="Bolivia").plot()'),
     """**What happened?** What people buy is the largest part almost everywhere. The other parts differ a lot. In Singapore, exports are larger than the whole GDP. This is possible because many goods arrive from other countries, get a small change, and leave again. The imports take them out.""",
-    """## 2. Who sells more than it buys?
+    """## 5. Who sells more than it buys?
 
 Each point is a country. A country above the line sells more to the others than it buys from them.
 
@@ -407,7 +440,7 @@ Each point is a country. A country above the line sells more to the others than 
 **Try this:** press **Play**. Does your country cross the line?""",
     ("python", 'pm.trade().plot("world", country="Japan")'),
     """**What happened?** A large country finds most goods at home, so it trades a smaller part of its GDP. Many countries stay below the line for years. They pay with borrowed money, or with money that people send home from abroad.""",
-    """## 3. Do prices follow money?
+    """## 6. Do prices follow money?
 
 The model says: inflation is the growth of money minus the growth of output. This is the black line. In the first graph, each point shows only one year.
 
@@ -415,17 +448,17 @@ The model says: inflation is the growth of money minus the growth of output. Thi
 
 Press **Play**, and read how far the countries are from the line.""",
     ("python", 'pm.money().plot("world", country="Bolivia")'),
-    """**What happened?** In one year, the growth of money says little about inflation. Over ten or more years, the countries with fast money are also the countries with fast prices.
+    """**What happened?** In a single year, the growth of money usually says little about inflation. Over many years, the countries with fast money are also the countries with fast prices.
 
 But look again after 30 years. Most points are *below* the line, so prices rose less than the model says. When people hold more money for each good that they buy, V falls. The model keeps V still.""",
-    """## 4. What happens to a currency when prices rise?
+    """## 7. What happens to a currency when prices rise?
 
 When prices at home rise faster than in the United States, the model says that a dollar becomes more expensive by the same percentage.
 
 **Predict:** is this true in one year? And over 30 years?""",
     ("python", 'pm.currency().plot("world", country="Mexico")'),
     """**What happened?** In one year, a currency can go anywhere. Over 30 years, almost all countries are close to the line. This model is a good guide for the long run and a bad guide for next year.""",
-    """## 5. When were the bad years?
+    """## 8. When were the bad years?
 
 The blue line is the output of Japan. The black line is its trend, and the bars show the distance between the two.
 

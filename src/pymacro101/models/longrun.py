@@ -9,6 +9,7 @@ from pymacro101._look import BLUE, GAP, GRAY, INK, QUIET, axis
 from pymacro101._model import Model
 from pymacro101._say import compared, goes, percent, tenth
 from pymacro101.models._make import fast
+from pymacro101.models.countries import RealGrowth, growth_world, real_growth, saving_world
 
 
 class Growth(Model):
@@ -29,13 +30,17 @@ class Growth(Model):
     rows = ["y1 = 100", "Δy1 = first / 100 × y1", "Δy2 = second / 100 × y2", "gap = y2 / y1"]
     axes = (("first", "y1"),)
     reach = {"first": (-1.0, 8.0), "second": (-1.0, 8.0), "y2": (20.0, 200.0)}
-    graphs = {"path": "_draw_path"}
+    graphs = {"path": "_draw_path", "world": "_draw_world"}
     speak = "level"
     years = 60
 
     @property
     def when(self) -> int:  # a prediction about two islands is about the last year of the graph
         return self.years
+
+    def _draw_world(self, country: str = "South Korea") -> Graph:
+        """Income of real countries in 1950 and later."""
+        return growth_world(country)
 
     def _predicted(self, y, guess, first):
         if y != "gap":
@@ -69,13 +74,28 @@ class Growth(Model):
         return d.finish("Two islands, two growth rates", story, d.sliders(d.shift), [], "", ratio="offer")
 
 
-def growth(first: float = 1, second: float = 3, start: float = 100, years: int = 60) -> Growth:
+def growth(
+    first: float = 1,
+    second: float = 3,
+    start: float = 100,
+    years: int = 60,
+    country: str | None = None,
+    other: str | None = None,
+) -> Growth | RealGrowth:
     """Two islands that grow at different rates: pm.growth(1, 3).plot()
+
+    pm.growth(country="South Korea", other="Ghana").plot()   two real countries since 1870
+    pm.growth().plot("world", country="Japan")               who became rich since 1950?
 
     first, second: the growth of each island, in percent a year
     start: the income of the second island in year 0. The first island has 100.
     years: how many years the graph shows
+    country, other: real countries. You look for the steady growth that brings the first one to its income of today.
     """
+    if country is not None or other is not None:
+        if (first, second, start, years) != (1, 3, 100, 60) or country is None:
+            raise ValueError('Real countries come alone: pm.growth(country="South Korea", other="Ghana").')
+        return real_growth(country, other)
     made = fast(Growth, "The two islands", {"first": first, "second": second, "y2": start})
     made.years = int(years)
     return made
@@ -102,9 +122,13 @@ class Saving(Model):
     rows = ["y = A k^(1/3)", "Δk = s y − d k", "k* = (s A / d)^(3/2)", "y* = A × (k*)^(1/3)", "c* = (1 − s) × y*"]
     axes = (("k", "y"), ("s", "y*"), ("s", "k*"))
     reach = {"s": (0.02, 0.8), "d": (0.02, 0.3), "k": 3.0}
-    graphs = {"diagram": "_draw_diagram", "path": "_draw_path", "rest": "_draw_rest"}
+    graphs = {"diagram": "_draw_diagram", "path": "_draw_path", "rest": "_draw_rest", "world": "_draw_world"}
     years = 60
     when = "rest"
+
+    def _draw_world(self, country: str = "Japan") -> Graph:
+        """The first income of real countries, and their growth."""
+        return saving_world(country)
 
     def _parts(self) -> tuple[str, str]:
         """What adds tools, and what takes them away: s y and d k."""
@@ -242,6 +266,7 @@ def saving(A: float = 2, s: float = 0.2, d: float = 0.1, k: float = 8, name: str
     pm.saving(k=1).plot()              the way back after a storm
     pm.saving().change(s=0.3).plot()   people save more
     pm.saving().plot("rest")           which saving rate is the best one?
+    pm.saving().plot("world")          do poor countries catch up?
 
     A: productivity
     s: saving rate, such as 0.2 for 20 percent of income

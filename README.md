@@ -19,7 +19,7 @@ Four notebooks open in Google Colab, with nothing to install on your computer:
 
 - [What happens if ...?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/move-an-economy.ipynb) Ten economies that you can move, from growth to public debt.
 - [Money, trade, and the whole economy](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/money-trade-and-the-world.ipynb) Six more economies: GDP, money, good and bad years, trade, the currency, and all together.
-- [Do the models work in real countries?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/models-and-real-countries.ipynb) Five models beside the data of the World Bank and the Penn World Table.
+- [Do the models work in real countries?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/models-and-real-countries.ipynb) Seven models beside the data of three public databases.
 - [Why are some countries richer than others?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-production-model.ipynb) One lesson about the production model, with data for 148 countries.
 
 This is an early version, so names can still change.
@@ -141,6 +141,7 @@ usa = pm.production(country="United States")
 usa.compare("Poland", "Brazil", "India").plot()
 usa.plot("world")
 
+pm.growth(country="South Korea", other="Ghana").plot()  # income since 1870
 pm.accounts(country="Bolivia").plot()  # the parts of GDP
 pm.cycle(country="Japan").plot()  # good and bad years, with a trend that you can bend
 pm.cycle(output=[100, 103, 107, 104, 105, 110]).plot()  # the same with your own numbers
@@ -191,9 +192,10 @@ These commands draw model graphs of the book [Data Science and Macroeconomic Mod
 
 ## Data
 
-`pm.data()` lists the tables, and each one loads as a pandas table, for example `pm.data("production")` or `pm.data("money")`. They come from two databases, and both have the license CC BY 4.0:
+`pm.data()` lists the tables, and each one loads as a pandas table, for example `pm.data("production")` or `pm.data("money")`. They come from three databases, and all of them have the license CC BY 4.0:
 
 - [Penn World Table 11.0](https://doi.org/10.34894/FABVLR) (Feenstra, Inklaar and Timmer 2015): output, capital, population, and exchange rates
+- [Maddison Project Database 2023](https://doi.org/10.34894/INZBF2) (Bolt and van Zanden 2025): income per person since 1870. When you show it in a graph, its authors ask you to cite the original papers for each country too. Its source sheet lists them.
 - [World Development Indicators](https://databank.worldbank.org/source/world-development-indicators) of the World Bank: the parts of GDP, trade, money, and inflation
 
 The [notes on the data](src/pymacro101/datasets/README.md) say what each number measures and list the changes.

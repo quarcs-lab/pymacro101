@@ -1,6 +1,6 @@
 # Data
 
-Both files were made with `tools/build_data.py` from the public data files of https://github.com/quarcs-lab/macro102-site, which come from the two databases below. The MIT license of pymacro101 covers the code. The data keep their own licenses.
+The three files were made with `tools/build_data.py` from the public data files of https://github.com/quarcs-lab/macro102-site, which come from the three databases below. The MIT license of pymacro101 covers the code. The data keep their own licenses.
 
 ## penn_110.csv
 
@@ -25,6 +25,17 @@ Both files were made with `tools/build_data.py` from the public data files of ht
 - `inflation` (FP.CPI.TOTL.ZG): change of consumer prices, percent a year
 - `money_growth` (FM.LBL.BMNY.ZG): change of broad money, percent a year. The World Bank takes it, and inflation, from the International Monetary Fund.
 - **Changes:** this file keeps seven series, rounds them to two decimals, and uses short names for some countries.
+
+## maddison_2023.csv
+
+- **Source:** Maddison Project Database, version 2023, by Jutta Bolt and Jan Luiten van Zanden, https://doi.org/10.34894/INZBF2. It is described in Bolt, Jutta and Jan Luiten van Zanden (2025), "Maddison-style estimates of the evolution of the world economy: A new 2023 update", Journal of Economic Surveys, 39(2), 631-671.
+- **License:** Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
+- **Please cite the original papers too.** The authors ask everybody who shows these data in a graph, or who uses fewer than twelve countries, to cite the papers behind each country. The source sheet of the database lists them.
+- **What it holds:** 166 countries, 1870 to 2022. Many countries begin in 1950, and some years before 1950 are missing.
+- `income` (`gdppc`): income (GDP) per person in US dollars of 2022. It can compare countries within one year, and it can follow one country over the years.
+- **Changes:** the original numbers are in dollars of 2011. This file multiplies them by 1.2902, the rise of the prices of US output from 2011 to 2022. It leaves out the population, the years before 1870, and three former states (the Soviet Union, Yugoslavia, and Czechoslovakia), and it uses short names for some countries.
+
+## Notes
 
 In some countries the five parts of GDP come from different sources and miss 100 percent. `pm.accounts(country=...)` uses only years in which the parts add up to 100, give or take half a percent.
 

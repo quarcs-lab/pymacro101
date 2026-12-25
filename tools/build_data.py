@@ -3,7 +3,8 @@
     git clone https://github.com/quarcs-lab/macro102-site
     python tools/build_data.py path/to/macro102-site/data
 
-The files there come from the Penn World Table 11.0 and from the World Development Indicators of the World Bank.
+The files there come from the Penn World Table 11.0, from the World Development Indicators of the World Bank, and from
+the Maddison Project Database 2023.
 """
 
 import sys
@@ -50,11 +51,23 @@ def world_bank(source: Path, names: pd.Series) -> pd.DataFrame:
     return table.sort_values(at).round(2)
 
 
+def maddison(source: Path, names: pd.Series) -> pd.DataFrame:
+    """Income per person since 1870. Former states stay out, because their parts are in the table."""
+    d = pd.read_csv(source / "ch03" / "maddison_world.csv")
+    d = d[~d.iso3.isin(["SUN", "YUG", "CSK"])]
+    d["country"] = d.iso3.map(names).fillna(d.country).replace({"D.P.R. of Korea": "North Korea"})
+    return d[["iso3", "country", "year", "gdppc"]].rename(columns={"gdppc": "income"}).sort_values(["iso3", "year"])
+
+
 if __name__ == "__main__":
     source = Path(sys.argv[1])
     first = penn(source)
     first.to_csv(HERE / "penn_110.csv", index=False)
-    second = world_bank(source, first.drop_duplicates("iso3").set_index("iso3").country)
+    names = first.drop_duplicates("iso3").set_index("iso3").country
+    second = world_bank(source, names)
     second.to_csv(HERE / "world_bank.csv", index=False)
     print(len(first), first.isna().sum().to_dict())
     print(len(second), second.iso3.nunique(), second.isna().sum().to_dict())
+    third = maddison(source, names)
+    third.to_csv(HERE / "maddison_2023.csv", index=False)
+    print(len(third), third.iso3.nunique(), third.isna().sum().to_dict())

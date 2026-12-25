@@ -56,6 +56,8 @@ def all_graphs() -> dict:
         "typed": pm.learn.money("M = 100, V = 4, Y = 200 \n M V = P Y \n P = ?"),
         "real cycle": pm.cycle(country="Japan"),
         "trade": pm.trade(),
+        "real growth": pm.growth(country="Bolivia"),
+        "two real countries": pm.growth(country="South Korea", other="Ghana").change(growth=3),
         "currency": pm.currency().change(foreign=5),
     }
     graphs |= {f"{name} {g}": m.plot(g) for name, m in hits.items() if name != "typed" for g in m.graphs}

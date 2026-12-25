@@ -42,6 +42,13 @@ def test_the_parts_of_gdp_add_up():
         (lambda: pm.cycle(country="Japan").predict(bend=3), "only the trend can change"),
         (lambda: pm.cycle(country="Japan", x=3), "come alone"),
         (lambda: pm.cycle(output=[1, 2]), "at least five years"),
+        (lambda: pm.growth(country="Jpan"), "Did you mean 'Japan'"),
+        (lambda: pm.growth(country="Japan", other="Japan"), "Both countries are Japan"),
+        (lambda: pm.growth(other="Japan"), "come alone"),
+        (lambda: pm.growth(country="Japan", first=3), "come alone"),
+        (lambda: pm.growth(country="Japan").simulate(growth=[1, 2]), "only the steady growth can change"),
+        (lambda: pm.growth(country="Japan").change(me=3), "Only the steady growth"),
+        (lambda: pm.saving().plot("world", country="Ukraine"), "leaves it out"),
         (lambda: pm.data("mony"), "Did you mean 'money'"),
     ],
 )
@@ -112,3 +119,44 @@ def test_a_message_names_what_a_student_can_type():
 def test_a_part_of_a_model_has_a_graph():
     money = pm.learn.money("M = 100, V = 4, Y = 200 \n M V = P Y \n P = ?")
     assert money.predict("M = 200", "P = 4").text.startswith("Your prediction is right")
+
+
+def test_in_a_single_year_the_link_between_money_and_prices_is_usually_weak():
+    """The notebook says "usually", because a few years are different."""
+    money, prices = full_years("money", ("money_growth", "inflation"), 1994, 2023)
+    link = [money.loc[t].rank().corr(prices.loc[t].rank()) for t in money.index]
+    assert np.median(link) < 0.4
+    assert max(link) == pytest.approx(0.81, abs=0.01)
+    assert min(link) == pytest.approx(0.22, abs=0.01)
+
+
+def test_steady_growth_finds_the_average_of_a_country():
+    income = pm.data("income").query("country == 'South Korea'").set_index("year").income
+    assert (income[1870], income[2022]) == (1058, 53311)
+    average = 100 * ((income[2022] / income[1870]) ** (1 / 152) - 1)
+    assert average == pytest.approx(2.6, abs=0.05)
+    korea = pm.growth(country="South Korea", other="Ghana")
+    assert "South Korea" in repr(korea.change("growth = 3"))
+    assert "You found it" in korea.change(growth=2.6).plot().text
+    assert "too little" in korea.change(growth=1.5).plot().text
+    assert "too much" in korea.change(growth=5).plot().text
+    assert korea.table.loc["1955", "income"] < korea.table.loc["1955", "Ghana"]
+    assert korea.table.loc["2022", "income"] > 9 * korea.table.loc["2022", "Ghana"]
+    assert korea.change(growth=2.6).table["steady growth"].iloc[-1] == pytest.approx(1058 * 1.026**152)
+
+
+def test_only_similar_countries_catch_up():
+    """The notebook says so, and this is the evidence for every first year of the graph."""
+    from pymacro101.models.countries import FOUNDERS
+
+    (income,) = full_years("income", ("income",), 1950, 2022)
+    assert income.shape == (73, 142)
+    assert set(FOUNDERS) <= set(income.columns)
+    for year in range(1950, 2003):
+        growth = 100 * ((income.loc[2022] / income.loc[year]) ** (1 / (2022 - year)) - 1)
+        first = np.log2(income.loc[year])
+        assert growth.between(-6, 9).all()  # every country stays in the picture
+        assert np.polyfit(first[FOUNDERS], growth[FOUNDERS], 1)[0] < -0.4
+        assert abs(np.polyfit(first, growth, 1)[0]) < 0.15
+    assert income.min().min() > 2**8.9
+    assert income.max().max() < 2**17.8

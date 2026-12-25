@@ -5,10 +5,10 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from pymacro101._data import BANK, PENN, average_growth, country_name, data, full_years
+from pymacro101._data import BANK, MADDISON, PAPERS, PENN, average_growth, country_name, data, full_years
 from pymacro101._draw import Drawing
 from pymacro101._live import CLOCK, NAME, THE_NAME, Graph, calc, if_positive, level, pick, words
-from pymacro101._look import BLUE, GAP, GRAY, INK, axis
+from pymacro101._look import ALONG, BLUE, GAP, GRAY, INK, axis
 from pymacro101._model import Model, Result
 from pymacro101._say import goes, minus, tenth
 from pymacro101._words import clean, the
@@ -24,6 +24,7 @@ class World(Model):
     """A cloud of countries. `me` is the number of the country with a name, and it has no slider."""
 
     speak = "level"
+    founders = False  # True shows the founders of the OECD in their own color
     meaning = {"me": "the country with a name", "output growth": "growth of output, percent a year"}
     limits = {"output growth": (-50, 1000, "It is a growth rate in percent a year.")}
     reach = {"output growth": (-2.0, 10.0)}
@@ -365,6 +366,236 @@ class RealCycle(Model):
             "x = 100 × (Y − potential Y) / potential Y, and the trend stands for potential Y",
             ratio="offer",
         )
+
+
+# Income over a long time ---------------------------------------------------------------------------------
+
+END = 2022  # the last year of the Maddison Project Database
+FIRST = 1950  # most countries have data for every year since then
+LONG = f"{SAMPLE} from {FIRST} to {END}. Data: {MADDISON}. {PAPERS}"
+FOUNDERS = [
+    "Austria", "Belgium", "Canada", "Denmark", "France", "Germany", "Greece", "Iceland", "Ireland", "Italy",
+    "Luxembourg", "Netherlands", "Norway", "Portugal", "Spain", "Sweden", "Switzerland", "Turkey", "United Kingdom",
+    "United States",
+]  # fmt: skip
+
+
+def _money_axis(title: str) -> dict:
+    """Each step doubles income twice. The points carry the logarithm, so that names can stand beside them."""
+    ticks = [500 * 4**i for i in range(5)]
+    return axis(title, range=[8.9, 17.8], tickvals=[float(np.log2(t)) for t in ticks], ticktext=[f"${t:,}" for t in ticks], zeroline=False)  # fmt: skip
+
+
+def _named_points(d: Drawing, xs: dict, ys: dict, names: list[str], told: list, hover: str, mine: dict) -> None:
+    dots = {"color": [ALONG if d.model.founders and i in FOUNDERS else GRAY for i in names], "size": 8, "opacity": 0.75}
+    dots["line"] = {"color": "white", "width": 1}
+    d.data.append(
+        {"type": "scatter", "mode": "markers", "x": xs, "y": ys, "text": names, "customdata": told, "marker": dots}
+        | {"hovertemplate": f"<b>%{{text}}</b><br>{hover}<extra></extra>"}
+    )
+    x, y = pick(d.now("me"), xs), pick(d.now("me"), ys)
+    d.dot(x, y, "", "top center", BLUE, mine, cliponaxis=True)
+    d.data[-1]["marker"]["size"] = 13
+    d.note(x, y, words("<b>", NAME, "</b>"), BLUE, yanchor="bottom", yshift=9)
+
+
+def growth_world(country: str) -> Graph:
+    """Income per person in 1950 and in a later year, for each country."""
+    (income,) = full_years("income", ("income",), FIRST, END)
+    names = list(income.columns)
+    me = _find(country, names, "income")
+    model, d, places = _cloud(me, names, {}, 0)
+    table = d.table("income", income.astype(int).to_numpy().tolist())
+    old, new = pick(0, table), pick(CLOCK, table)
+    ends = [8.9, 17.8]
+    for times, name in ((1, "as in 1950"), (4, "4 times"), (16, "16 times")):
+        up = float(np.log2(times))
+        d.line(ends, [e + up for e in ends], INK, width=2 if times == 1 else 1, dash=None if times == 1 else "dot")
+        at = 17.6 if times == 1 else 17.4 - up
+        d.note(at, at + up, name, INK, xanchor="right", yanchor="top" if times == 1 else "bottom")
+    then, now = pick(d.now("me"), old), pick(d.now("me"), new)
+    year = pick(CLOCK, [str(t) for t in income.index])
+    _named_points(
+        d, calc("log2", old), calc("log2", new), names, new, "income: $%{customdata:,}",
+        words("<b>", NAME, "</b><br>income in 1950: $", then, "<br>income in ", year, ": $", now),
+    )  # fmt: skip
+    d.layout["xaxis"] = _money_axis("Income per person in 1950")
+    d.layout["yaxis"] = _money_axis("Income per person in the year of the slider")
+    d.layout["margin"] |= {"r": 24}
+    poorer, many = calc("sum", calc("above", old, new)), calc("sum", calc("above", new, calc("*", old, 4)))
+    less = words(poorer, if_positive(calc("size", calc("-", poorer, 1)), " have", " has"), " less.")
+    later = words("In ", year, ", income per person in ", THE_NAME, " was $", now, ". In 1950 it was $", then, ". ", many, " of ", len(names), " countries have more than 4 times the income of 1950, and ", less)  # fmt: skip
+    first = if_positive(CLOCK, later, words("In 1950, income per person in ", THE_NAME, " was $", then, "."))
+    still = if_positive(CLOCK, "", "Are the rich countries of 1950 also the rich ones of today? Press Play, and follow one country.")  # fmt: skip
+    d.source = LONG
+    return d.finish(
+        "Who became rich, and who stayed poor?",
+        d.story([], [], still, [], first),
+        [],
+        [],
+        "each step on an axis is 4 times as much income",
+        places=places,
+        clock={"last": END - FIRST, "zero": FIRST, "unit": "", "pace": 160},
+        height=500,
+    )
+
+
+def saving_world(country: str) -> Graph:
+    """Do poor countries grow faster? The first income of each country, and its growth from then on."""
+    (income,) = full_years("income", ("income",), FIRST, END)
+    names, last = list(income.columns), END - 20  # the shortest time is 20 years
+    me = _find(country, names, "income")
+    model, d, places = _cloud(me, names, {}, 0)
+    model.founders = True
+    starts = income.loc[FIRST:last]
+    rates = [100 * ((income.loc[END] / row) ** (1 / (END - t)) - 1) for t, row in starts.iterrows()]
+    table, speeds = d.table("income", starts.astype(int).to_numpy().tolist()), d.table("growth", _lists(rates))
+    old, speed = pick(CLOCK, table), pick(CLOCK, speeds)
+    x = calc("log2", old)
+    slopes = {}
+    for who, color, name in ((names, INK, f"all {len(names)} countries"), (FOUNDERS, ALONG, "OECD founders")):
+        logs = [np.log2(row[who]) for _, row in starts.iterrows()]
+        fits = [np.polyfit(a, r[who], 1) for a, r in zip(logs, rates, strict=True)]
+        ends = [(8.9, 17.8) if who is names else (float(a.min()), float(a.max())) for a in logs]
+        lines = [[round(float(np.polyval(f, e)), 3) for e in end] for f, end in zip(fits, ends, strict=True)]
+        d.line(pick(CLOCK, [[round(e, 3) for e in end] for end in ends]), pick(CLOCK, lines), color, width=2.4)
+        side = {"xanchor": "right", "x": 17.7, "y": pick(CLOCK, [li[1] for li in lines])}
+        if who is not names:
+            side = {"xanchor": "right", "x": pick(CLOCK, [end[0] for end in ends]), "y": pick(CLOCK, [li[0] for li in lines]), "xshift": -4}  # fmt: skip
+        d.note(side.pop("x"), side.pop("y"), name, color, yanchor="bottom", **side)
+        slopes[name] = pick(CLOCK, [round(-float(f[0]), 2) for f in fits])
+    mine = pick(d.now("me"), old), pick(d.now("me"), speed)
+    year = pick(CLOCK, [str(t) for t in starts.index])
+    _named_points(
+        d, x, speed, names, old, "first income: $%{customdata:,}<br>growth: %{y:.1f} percent a year",
+        words("<b>", NAME, "</b><br>income in ", year, ": $", mine[0], "<br>growth until 2022: ", tenth(mine[1]), " percent a year"),
+    )  # fmt: skip
+    d.layout["xaxis"] = _money_axis("Income per person in the first year")
+    d.layout["yaxis"] = axis("Growth until 2022 (percent a year)", range=[-6, 9])
+    d.layout["margin"] |= {"r": 24}
+    every, founders = slopes.values()
+
+    def faster(slope: dict) -> dict:
+        size = tenth(calc("size", slope))
+        return if_positive(calc("-", size, 0.05), words(size, " points ", if_positive(slope, "faster", "slower")), "at the same speed")  # fmt: skip
+
+    grew = words("From ", year, " to 2022, ", THE_NAME, " grew by ", tenth(mine[1]), " percent a year. ")
+    rule = words("Compare two countries, one with half the income of the other. Among the 20 founders of the OECD, the poorer one grew ", faster(founders), " on average. Among all ", len(names), " countries, it grew ", faster(every), ".")  # fmt: skip
+    still = "Did the poorer countries grow faster? Look at all points first, and then only at the orange ones. Then press Play to begin in a later year."  # fmt: skip
+    first = words(grew, if_positive(CLOCK, rule, still))
+    d.source = f"{LONG}. The OECD is a club of mostly rich countries, and 20 countries signed its first treaty in 1960"
+    return d.finish(
+        "Do poor countries catch up?",
+        d.story([], [], "", [], first),
+        [],
+        [],
+        "the model: a country far below its own resting point grows fast",
+        places=places,
+        clock={"last": last - FIRST, "zero": FIRST, "unit": "from", "pace": 300},
+        height=500,
+    )
+
+
+class RealGrowth(Model):
+    """Income of a real country over a long time, beside an economy with steady growth."""
+
+    meaning = {"growth": "steady growth, percent a year", "me": "the country"}
+    limits = {"growth": (-50, 100, "It is a growth rate in percent a year.")}
+    reach = {"growth": (-1.0, 6.0)}
+    graphs = {"path": "_draw_path"}
+    speak = "level"
+    example = "growth = 3"
+    country = ""  # the name in the data, also after a change of the name
+    other: str | None = None
+
+    def change(self, *lines: str, name: str | None = None, **new: float) -> RealGrowth:
+        if set(new) - {"growth"} or any(not line.replace(" ", "").startswith("growth=") for line in lines):
+            raise ValueError('Only the steady growth can change: .change(growth=3). For another country, write pm.growth(country="Japan").')  # fmt: skip
+        return super().change(*lines, name=name, **new)
+
+    @property
+    def table(self) -> pd.DataFrame:
+        """Income in each year with data, and income with steady growth from the first year on."""
+        d = data("income")
+        mine = d[d.country == self.country].set_index("year").income
+        steady = mine.iloc[0] * (1 + self["growth"] / 100) ** (mine.index - mine.index[0])
+        table = pd.DataFrame({"income": mine, "steady growth": steady})
+        if self.other:
+            table[self.other] = d[d.country == self.other].set_index("year").income
+        table.index = pd.Index([str(i) for i in table.index], name="year")
+        return table
+
+    def solve(self) -> Result:
+        return Result(f"{self.name}: income per person in dollars of 2022", self.table.round(0), self.plot)
+
+    def _nothing(self, *_args, **_values):
+        raise ValueError("These are real numbers of the past, so only the steady growth can change: .change(growth=3), or the slider in .plot().")  # fmt: skip
+
+    predict = simulate = check = compare = equations = steps = python = _nothing
+
+    def _draw_path(self) -> Graph:
+        d = Drawing(self)
+        d.shift = ["growth"]
+        every = data("income").pivot(index="year", columns="country", values="income")
+        every = every[(every.index >= FIRST) | (every.index % 5 == 0)]  # every fifth year before 1950
+        names, years = list(every.columns), [int(t) for t in every.index]
+        full = [every[i].dropna() for i in names]
+        me = d.now("me")
+        rows = [[None if pd.isna(v) else int(v) for v in every[i]] for i in names]
+        begin, low, end = (
+            pick(me, [int(v) for v in x])
+            for x in ([s.index[0] for s in full], [s.iloc[0] for s in full], [s.iloc[-1] for s in full])
+        )
+        average = [100 * ((s.iloc[-1] / s.iloc[0]) ** (1 / (END - s.index[0])) - 1) for s in full]
+        if self.other:
+            theirs = every[self.other].dropna()
+            d.line([int(t) for t in theirs.index], [int(v) for v in theirs], GRAY, f"{self.other}, %{{x}}<br>$%{{y:,}}")
+            d.note(END, int(theirs.iloc[-1]), self.other, GRAY, xanchor="left", xshift=5)
+        d.line(years, pick(me, d.table("income", rows)), BLUE, words(NAME, ", %{x}<br>$%{y:,}"), connectgaps=True)
+        d.note(END, end, NAME, BLUE, xanchor="left", xshift=5)
+        span = calc("-", END, begin)
+        t = d.sweep("t", 0, span, "t", 60, even=True)
+        steady = calc("*", low, d.sweep("t", 0, span, "(1 + growth / 100)^t", 60, even=True))
+        d.line(calc("+", t, begin), steady, INK, "steady growth, %{x:.0f}<br>$%{y:,.0f}", width=2, dash="dash")
+        goal = calc("*", low, d.now("(1 + growth / 100)^t", at={"t": span}))
+        high = pick(me, [int(max(s.max(), every[self.other].max() if self.other else 0) * 1.1) for s in full])
+        d.layout["xaxis"] = axis("Year", range=[calc("-", begin, 2), END + 1] if not self.other else [calc("-", calc("least", begin, int(theirs.index[0])), 2), END + 1])  # fmt: skip
+        d.layout["yaxis"] = axis("Income per person (dollars of 2022)", range=[0, high])
+        d.layout["margin"] |= {"r": 110}
+        away = calc("size", calc("-", d.now("growth"), pick(me, [round(v, 1) for v in average])))
+        times = calc("/", end, low)
+        first = words("Income per person in ", THE_NAME, " was $", low, " in ", pick(me, [str(s.index[0]) for s in full]), " and $", end, " in 2022. This is ", tenth(times), " times as much.")  # fmt: skip
+        still = words("Which steady growth leads from the first year to the last one? Move growth.")
+        told = words(
+            "With steady growth of ", d.now("growth"), " percent a year, income in 2022 is $", calc("round", goal), "."
+        )
+        found = if_positive(calc("-", 0.05, away), " You found it: this is the average growth of the country. Which years were better, and which ones were worse?", if_positive(calc("-", goal, end), " This is too much.", " This is too little."))  # fmt: skip
+        story = d.story([], ["growth"], still, [{"moved": ["growth"], "text": words(told, found)}], first)
+        d.source = f"Before 1950, the graph shows every fifth year. Data: {MADDISON}. {PAPERS}"
+        here = [{"name": i, "the": the(i), "numbers": {"me": float(n)}} for n, i in enumerate(names) if i != self.other]
+        return d.finish(
+            words("Income in ", THE_NAME, f" and in {the(self.other)}" if self.other else "", " since ", pick(me, [str(s.index[0]) for s in full])),
+            story,
+            d.sliders(["growth"]),
+            [],
+            "income after t years = first income × (1 + growth / 100)<sup>t</sup>",
+            ratio="offer",
+            places={"label": "Find a country", "stays": True, "list": here},
+        )  # fmt: skip
+
+
+def real_growth(country: str, other: str | None = None) -> RealGrowth:
+    d = data("income")
+    every = d.drop_duplicates("country")
+    found = country_name(country, every.country, every.code, "income")
+    names = sorted(every.country)
+    made = fast(RealGrowth, found, {"growth": 2, "me": names.index(found)}, [])
+    made.country = found
+    if other is not None:
+        made.other = country_name(other, every.country, every.code, "income")
+        if made.other == found:
+            raise ValueError(f"Both countries are {the(found)}. Write another name for `other`.")
+    return made
 
 
 def _one(x: float) -> str:

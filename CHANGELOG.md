@@ -1,5 +1,13 @@
 # Changes
 
+## 0.9.1
+
+- The path of income in `pm.saving()` and `pm.ideas()` has room for twice the first income. The axis now often stays when a slider moves, so the graph before the move and the graph after it can be compared at a glance.
+- On a phone, the graph stays in its place when the sentence above it becomes longer
+- The notebooks say more carefully why growth from ideas goes on: everybody can use every idea, and the number of researchers grows. That ideas do not wear out is not the reason.
+- The notebook about ideas uses the short commands `pm.ideas().plot()` and `pm.ideas().compare(pm.saving(k=1)).plot()`
+- One spelling, "forever", in the graphs and the notebooks
+
 ## 0.9.0
 
 - `pm.ideas().plot("share")` shows income this year and in the long run for every share of researchers. The number of the best share appears after the first move, so that students can look for it.

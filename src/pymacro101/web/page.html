@@ -12,6 +12,7 @@
   #story { min-height: 44px; margin: 0 0 2px; }
   #equations { margin: 2px 0 10px; padding: 6px 10px; background: #f4f6f9; border-radius: 6px; font-size: 15px; overflow-x: auto; white-space: nowrap; }
   #equations:empty { display: none; }
+  @media (max-width: 430px) { #story { min-height: 88px !important; } }  /* four lines on a phone: the graph stays in its place */
   @media (max-width: 480px) { #equations { white-space: normal; font-size: 14px; } }
   #equations b { font-weight: 600; } #equations b.moved { color: #1d5fb4; }
   .scale { display: block; margin: 0 0 6px; color: #595959; cursor: pointer; }

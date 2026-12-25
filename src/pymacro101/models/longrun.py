@@ -235,7 +235,7 @@ class Saving(Model):
             if_positive(near, "so the island rests.", if_positive(calc("-", plus, minus), "so the number of tools grows.", "so the number of tools falls.")),
         )  # fmt: skip
         tell = [goes(d, "income per person at rest", self._rest(d, "y"), self._rest(d, "y", start=True))]
-        still = "Press Play. Then move s: does more saving bring growth for ever?"
+        still = "Press Play. Then move s: does more saving bring growth forever?"
         story = d.story([], letters, still, [], first, tell)
         return d.finish(
             words("Saving, wear, and rest in ", d.place()),
@@ -266,6 +266,7 @@ class Saving(Model):
             rest=self._rest(d, "y"),
             ratio="offer",
             still="Does income keep growing, or does it come to rest? Move s, and then k.",
+            room=d.twice_the_first("y", self.years),
         )
 
 
@@ -340,7 +341,10 @@ class Ideas(Model):
             compared(f"income after {self.years} years", calc("last", new), calc("last", old)),
         ]
         still = "Move share: more people look for new ideas, and fewer people make goods. What happens today, and what happens later?"
-        graph = d.path("y", self.years, ratio="offer", more=("n", "z", "share"), notes=notes, still=still, tell=tell)
+        room = d.twice_the_first("y", self.years)
+        graph = d.path(
+            "y", self.years, ratio="offer", more=("n", "z", "share"), notes=notes, still=still, tell=tell, room=room
+        )
         graph._picture.sliders = [s for s in graph._picture.sliders if s["letter"] not in ("L", "A", "power")]
         return graph
 

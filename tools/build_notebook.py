@@ -37,7 +37,7 @@ You need no Python for this. Press the ▶ button at the left of each gray cell,
     AGAIN,
     """## 1. More tools, or more people?
 
-A small workshop on the island of Islandia has 8 people and 8 tools: hammers, ovens, computers. Together they make 16 units of output a day.
+A small workshop on the island of Islandia has 8 people and 8 tools: hammers, ovens, computers. Together they make 16 units of output a year.
 
 **Predict:** the workshop gets 8 more tools. Does it make twice as much? And what if 8 more people come, but no new tools?
 
@@ -178,7 +178,7 @@ The graph came from two equations. Now you write them, in normal mathematics. A 
 
 Now there is no storm. Each person has 8 tools, and the island rests at an income of 4. Then people decide to save 30 percent of their income, and not 20 percent.
 
-**Predict:** does income now grow for ever? If not, where does it stop?
+**Predict:** does income now grow forever? If not, where does it stop?
 
 **Try this:** move **s** from 0.2 to 0.3. The dashed line shows the island without the change.""",
     ("python", 'pm.saving(k=8).plot("path")'),
@@ -239,11 +239,11 @@ You can skip this part. It shows that the library hides nothing. This command wr
 
 
 IDEAS = [
-    f"""# Can growth go on for ever?
+    f"""# Can growth go on forever?
 
 {badge("try-the-model-of-ideas")}
 
-New tools make an island richer, but this growth ends one day, because tools wear out. An idea does not wear out, and everybody can use it at the same time. You will find out what this changes, first on an island with 100 people, and then with data for 79 countries.
+New tools make an island richer, but this growth ends one day, because in the end all new tools only replace worn ones. An idea is different: everybody can use it at the same time. You will find out what this changes, first on an island with 100 people, and then with data for 79 countries.
 
 You need no Python for this. Press the ▶ button at the left of each gray cell, from top to bottom. Read the question first, say your answer aloud, and then move a slider. A wrong prediction is useful, because it shows you where the model surprises you.""",
     ("python", INSTALL),
@@ -282,14 +282,14 @@ Three rules are enough: one for new ideas, one for new people, and one for incom
 Now put two islands side by side. The first one lost most of its tools in a storm and saves for new ones. The second one looks for new ideas.
 
 **Predict:** which island grows faster in the first year? And which one after 60 years?""",
-    ("python", "pm.ideas(z=0.5, n=0.02, L=100, A=125).compare(pm.saving(k=1)).plot()"),
+    ("python", "pm.ideas().compare(pm.saving(k=1)).plot()"),
     """**What happened?** The island that saves grows by 9.1 percent in the first year, but only by 0.04 percent a year after 60 years. The island with ideas grows by 0.66 percent all the time. After about 105 years, its income has grown more than the income of the other island.
 
-**Your task:** what keeps this growth alive? In the next graph, the number of people stays at 100, so there are always five researchers. The dashed line is the island from before.
+**Your task:** what keeps this growth alive? One reason is that everybody can use every idea, so nobody has to share them out. But this is not enough. In the next graph, the number of people stays at 100, so there are always five researchers. The dashed line is the island from before.
 
 **Predict:** does growth stay the same, or does it fade? Then run the cell, and tick **Ratio scale**.""",
     ("python", "pm.ideas().change(n=0).plot()"),
-    """**What happened?** The line bends, so growth becomes slower: 0.33 percent a year after 50 years, and 0.22 percent after 100 years. The researchers still find 2.5 ideas every year. But the island already knows more and more ideas, so 2.5 new ones are a smaller and smaller part. In this model, growth goes on only while the number of researchers grows.""",
+    """**What happened?** The line bends, so growth becomes slower: 0.33 percent a year after 50 years, and 0.22 percent after 100 years. The researchers still find 2.5 ideas every year. But the island already knows more and more ideas, so 2.5 new ones are a smaller and smaller part. In this model, growth goes on only while the number of researchers grows. So lasting growth needs two things: ideas that everybody can use, and more and more people who look for them.""",
     """## 4. What do new ideas do to an island that saves?
 
 Productivity A comes from ideas. If ideas help with the power 1/3, then 8 ideas give a productivity of 2, 27 ideas give 3, and 64 ideas give 4.
@@ -306,13 +306,13 @@ Back to the island that lives from ideas alone. It can send more people to do re
 **Predict:** the share of researchers doubles from 5 to 10 percent. Is income in the first year "up", "down", or the "same"? Write your word in the cell.""",
     ("python", 'pm.ideas().predict(share=0.1, y="up", after=1)'),
     """**Try this:** in the next graph, move **share** from 0.05 to 0.1. Read the sentence under the title. Then press **Back to the start**, and move **z** from 0.5 to 1. Each researcher now finds twice as many ideas. What is different in the first year?""",
-    ("python", "pm.ideas(z=0.5, n=0.02, L=100, A=125).plot()"),
+    ("python", "pm.ideas().plot()"),
     """**What happened?** Both ways bring twice as many new ideas.
 
 - With more researchers, income falls by 5.3 percent today. It is lower for 10 years, and 16.5 percent higher after 100 years.
 - With better researchers, nobody stops making goods, so nothing is lost today. After 100 years income is 23 percent higher.
 
-In both cases growth is faster for a long time, but not for ever. Switch the ratio scale on: at the right end, the two lines run almost side by side again. So more research lifts the path, and in the very long run growth is the same as before.""",
+In both cases growth is faster for a long time, but not forever. Switch the ratio scale on: at the right end, the two lines run almost side by side again. So more research lifts the path, and in the very long run growth is the same as before.""",
     """## 6. How many people should do research?
 
 With no researchers, no new ideas come. With only researchers, nobody makes goods. The best share is somewhere between them.
@@ -442,12 +442,12 @@ Five percent of the people do research. Now it becomes ten percent. A researcher
     ("python", 'pm.ideas().predict(share=0.1, y="up", after=1)'),
     """And later? This graph shows 100 years. Move **share** too: can a country do too much research?""",
     ("python", "pm.ideas().change(share=0.1).plot()"),
-    """**What happened?** Income falls at once, and later the island passes its old path. Growth goes on, because everybody can use an idea at the same time.""",
+    """**What happened?** Income falls at once, and later the island passes its old path. Growth goes on, because everybody can use an idea at the same time, and because the number of researchers grows every year.""",
     """Now put two islands side by side. One lost most of its tools in a storm and saves for new ones. The other one looks for new ideas.
 
 **Predict:** which island is ahead after 20 years? And which one still grows after 150 years?""",
     ("python", "pm.ideas().compare(pm.saving(k=1)).plot()"),
-    """**What happened?** Saving brings fast growth that fades, because more and more new tools only replace old ones. Ideas do not wear out, and everybody can use them at the same time. This growth is slow, but it goes on.""",
+    """**What happened?** Saving brings fast growth that fades, because more and more new tools only replace worn ones. Growth from ideas is slow, but it goes on: everybody can use every idea, and the number of researchers grows with the number of people.""",
     """## 5. Why is the unemployment rate never zero?
 
 Each month, 1 percent of the workers lose their job, and 19 percent of the unemployed people find one.

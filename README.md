@@ -22,7 +22,7 @@ Six notebooks open in Google Colab, with nothing to install on your computer:
 - [Do the models work in real countries?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/models-and-real-countries.ipynb) Seven models beside the data of three public databases.
 - [Why are some countries richer than others?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-production-model.ipynb) One lesson about the production model, with data for 148 countries.
 - [Can a poor island catch up?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-model-of-saving.ipynb) One lesson about the model of saving, with data for 142 countries.
-- [Can growth go on for ever?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-model-of-ideas.ipynb) One lesson about the model of ideas, with data for 79 countries.
+- [Can growth go on forever?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-model-of-ideas.ipynb) One lesson about the model of ideas, with data for 79 countries.
 
 This is an early version, so names can still change.
 

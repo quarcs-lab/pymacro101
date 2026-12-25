@@ -271,7 +271,7 @@ class Money(Model):
             },
             {"moved": ["M"], "text": when(["Y"], "", "The island makes the same goods, so only the prices change.")},
             {"moved": ["Y"], "text": when(["M"], "", "The same money now has to buy a different number of goods.")},
-            {"moved": ["V"], "text": "Another V changes the prices once. It does not make them grow for ever."},
+            {"moved": ["V"], "text": "Another V changes the prices once. It does not make them grow forever."},
         ]
         still = "Which growth of money keeps prices still? Move it until the black line is flat."
         story = d.story([], d.shift, still, notes, first, tell)

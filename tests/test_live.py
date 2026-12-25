@@ -156,6 +156,19 @@ def test_the_start_stays_in_the_graph():
     assert len([t for t in calm.figure.data if t.visible is not False]) == 3
 
 
+@pytest.mark.parametrize(
+    "calm, moved, top",
+    [
+        (pm.ideas(share=0, z=0.5, n=0.02, L=100, A=125), {"share": 0.05}, 10),
+        (pm.saving(k=8), {"s": 0.3}, 8),
+    ],
+)
+def test_the_axis_stays_when_a_slider_moves(calm, moved, top):
+    """Two pictures of the same graph, before and after a move, have the same scale."""
+    before, after = (g.plot("path").figure.layout.yaxis.range for g in (calm, calm.change(**moved)))
+    assert before == after == (0, pytest.approx(top))
+
+
 def test_a_slider_stops_at_the_numbers_of_the_model():
     sliders = {s["letter"]: s["values"] for s in pm.production(A=2, k=8).plot()._picture.sliders}
     assert {2, 6} <= set(sliders["A"]) and {1, 8, 27, 64} <= set(sliders["k"])

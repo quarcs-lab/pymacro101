@@ -587,12 +587,13 @@ class Drawing:
         label=None,
         also=(),
         tell=(),
+        room=1.15,
     ) -> Graph:
         """One or more letters over the years: the path of the start, and the path of now."""
         ys = [y] if isinstance(y, str) else y
         letters = [i for i in self.now_numbers if i in {*self.needs(*ys), *more} and i not in self.planned]
         self.shift = [*letters, "equation"]
-        self.time(ys, years, unit, rest=rest, panel=panel, label=label, also=also)
+        self.time(ys, years, unit, rest=rest, panel=panel, label=label, also=also, room=room)
         y = ys[0]
         what = self.meaning.get(y) or y
         if still is None:
@@ -675,6 +676,14 @@ class Drawing:
         self.layout["yaxis" + panel] = axis(title, range=self.range(olds, [*news, *olds, *extra, *also], room)) | (
             {"anchor": "x" + panel} if panel else {}
         )
+
+    def twice_the_first(self, y: str, years: int) -> float:
+        """Room above a path for twice its first value, so that the axis often stays when a slider moves.
+
+        The graph before the move and the graph after it can then be compared at a glance.
+        """
+        path = _flat(self.value_of(self.years(years, y, start=True)))
+        return max(1.15, 2 * path[0] / max(path)) if path and path[0] > 0 else 1.15
 
     def two_panels(self) -> None:
         self.layout["xaxis"]["domain"], self.layout["xaxis2"]["domain"] = [0, 0.45], [0.58, 1]

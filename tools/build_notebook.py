@@ -178,6 +178,11 @@ Five percent of the people do research. Now it becomes ten percent. A researcher
     """And later? This graph shows 100 years. Move **share** too: can a country do too much research?""",
     ("python", "pm.ideas().change(share=0.1).plot()"),
     """**What happened?** Income falls at once, and later the island passes its old path. Growth goes on, because everybody can use an idea at the same time.""",
+    """Now put two islands side by side. One lost most of its tools in a storm and saves for new ones. The other one looks for new ideas.
+
+**Predict:** which island is ahead after 20 years? And which one still grows after 150 years?""",
+    ("python", "pm.ideas().compare(pm.saving(k=1)).plot()"),
+    """**What happened?** Saving brings fast growth that fades, because more and more new tools only replace old ones. Ideas do not wear out, and everybody can use them at the same time. This growth is slow, but it goes on.""",
     """## 5. Why is the unemployment rate never zero?
 
 Each month, 1 percent of the workers lose their job, and 19 percent of the unemployed people find one.
@@ -324,6 +329,17 @@ One worker of Mainland makes 6 apples or 3 computers. One worker of Islandia mak
 
 **Your task:** move workers to other jobs, until the world has more apples *and* more computers. Nobody works more.""",
     ("python", 'pm.trade().plot("workers")'),
+    """**Write it yourself:** the price of a computer is what a worker gives up to make one. Change the numbers, and see when a computer becomes cheap.""",
+    (
+        "python",
+        """worker = pm.learn.trade(\"\"\"
+    apples per worker = 4
+    computers per worker = 1
+    price of a computer = apples per worker / computers per worker
+\"\"\")
+
+worker.plot()""",
+    ),
     """## 6. What is a currency worth?
 
 The same basket of goods costs 2 coins on Islandia and 200 yen abroad. So one coin is worth 100 yen, and the basket costs the same everywhere.
@@ -351,6 +367,18 @@ Now saving, tools, inflation, and the central bank work together.
     ("python", 'pm.economy().predict(s=0.3, y="same", after=40)'),
     """**What happened?** Shocks pass. Saving and productivity move the trend, so their effect stays. Here you can try everything at once:""",
     ("python", "pm.economy().plot()"),
+    """## 9. Your turn: 20 years of surprises
+
+You are the central bank of Islandia. Each year brings news, or no news. Then you choose the real interest rate **R**: a high rate slows spending, and a low rate pushes it. Try to keep inflation near 2 percent and the output gap near 0. The gray line is a simple rule that never sleeps.
+
+**Predict:** after which kind of news can you keep inflation *and* output calm, both at the same time?""",
+    ("python", 'pm.economy(surprises=7).plot("game")'),
+    """**What happened?** When people suddenly buy more or less, the right rate cancels the whole surprise. When fuel becomes expensive, you have to choose: accept more inflation, or accept less output.
+
+**In class:** everybody who writes 7 gets the same 20 years, so you can compare your results. Another number brings another history.
+
+You can also play with a list of rates, one for each year. A year without a number keeps the last rate:""",
+    ("python", "pm.economy(surprises=7).simulate(R=[2, 2, 4, 4, 2, 3, 3, 2])"),
     """**Your last task:** choose a shock and a change that stays. Write down what you expect for income, inflation, and the output gap. Then move the sliders, and explain what surprised you.
 
 # Write a model yourself

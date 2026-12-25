@@ -6,10 +6,11 @@ from pymacro101 import _equations as eq
 from pymacro101._draw import Drawing, diamond
 from pymacro101._live import CLOCK, Graph, calc, if_positive, level, when, words
 from pymacro101._look import BLUE, GAP, GRAY, INK, QUIET, axis
-from pymacro101._model import Model
+from pymacro101._model import Model, Result
 from pymacro101._say import compared, goes, percent, tenth
 from pymacro101.models._make import fast
 from pymacro101.models.countries import RealGrowth, growth_world, real_growth, saving_world
+from pymacro101.models.together import two_ways
 
 
 class Growth(Model):
@@ -129,6 +130,12 @@ class Saving(Model):
     def _draw_world(self, country: str = "Japan") -> Graph:
         """The first income of real countries, and their growth."""
         return saving_world(country)
+
+    def compare(self, *others) -> Result:
+        """Several islands side by side. With pm.ideas(), the graph shows growth that fades and growth that goes on."""
+        if len(others) == 1 and isinstance(others[0], Ideas):
+            return two_ways(others[0], self)
+        return super().compare(*others)
 
     def _parts(self) -> tuple[str, str]:
         """What adds tools, and what takes them away: s y and d k."""
@@ -303,6 +310,12 @@ class Ideas(Model):
     years = 100
     when = 100
 
+    def compare(self, *others) -> Result:
+        """Several islands side by side. With pm.saving(k=1), the graph shows growth that fades and growth that goes on."""
+        if len(others) == 1 and isinstance(others[0], Saving):
+            return two_ways(self, others[0])
+        return super().compare(*others)
+
     def _draw_path(self) -> Graph:
         """Income over the years, beside the path of the start."""
         d = Drawing(self)
@@ -345,6 +358,7 @@ def ideas(
     """The model of ideas: more researchers mean less income today, and faster new ideas.
 
     pm.ideas().plot()
+    pm.ideas().compare(pm.saving(k=1)).plot()   growth that goes on, beside growth that fades
 
     share: share of people who do research
     z: ideas found by one researcher in a year

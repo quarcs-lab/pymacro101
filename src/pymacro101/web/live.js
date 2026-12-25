@@ -99,7 +99,8 @@
       const number = (x) => (typeof x === "string" ? numbers[x] : x);   // a shock can last "length" years
       for (let t = 0; t <= years; t++) {
         for (const [letter, p] of Object.entries(this.model.plan)) {
-          if (p.years) now[letter] = t in p.years ? p.years[t] : p.rest;
+          if (p.letters) now[letter] = t >= 1 && t <= p.letters.length ? numbers[p.letters[t - 1]] : p.rest;   // a decision each year
+          else if (p.years) now[letter] = t in p.years ? p.years[t] : p.rest;
           else now[letter] = t >= number(p.first) && t <= number(p.last) ? numbers[letter] : p.rest;
         }
         const v = this.run({ ...now });
@@ -379,12 +380,48 @@
       });
       rows.push({ update() { range.value = state.year; word.textContent = page.clock.unit + " " + (state.year + (page.clock.zero || 0)); } });
     }
+    if (page.game) {                                // one decision each year, and no way back
+      const g = page.game, row = make("div", { className: "row game" }, byId("sliders"));
+      const label = make("label", { htmlFor: "decision" }, row);
+      make("b", { textContent: g.letter }, label);
+      const word = make("span", {}, label);
+      const range = make("input", { type: "range", id: "decision", min: 0, max: g.values.length - 1, step: 1 }, row);
+      const box = make("input", { type: "text", inputMode: "decimal", className: "box" }, row);
+      const go = make("button", { type: "button", id: "go" }, byId("sliders"));
+      box.setAttribute("aria-label", g.words + ", type a number");
+      const least = g.values[0], most = g.values[g.values.length - 1];
+      const near = (x) => g.values.reduce((best, v, i) => (Math.abs(v - x) < Math.abs(g.values[best] - x) ? i : best), 0);
+      const set = (x) => { state.now[g.letters[state.year]] = x; range.value = near(x); box.value = show(x); };
+      const typed = () => {
+        if (state.year >= g.letters.length) return;
+        const x = Number(box.value.replace(/\u2212/g, "-").replace(/,/g, ""));
+        set(box.value.trim() && Number.isFinite(x) ? Math.min(most, Math.max(least, x)) : state.now[g.letters[state.year]]);
+      };
+      range.addEventListener("input", () => set(g.values[+range.value]));
+      box.addEventListener("change", typed);
+      box.addEventListener("keydown", (e) => { if (e.key === "Enter") { typed(); go.click(); } });
+      go.addEventListener("click", () => {
+        const last = state.now[g.letters[state.year]];
+        state.year += 1;
+        if (state.year < g.letters.length) state.now[g.letters[state.year]] = last;   // the next year begins with the rate of this year
+        later();
+      });
+      byId("reset").textContent = "Play again";
+      rows.push({ update() {
+        const over = state.year >= g.letters.length;
+        row.hidden = go.hidden = over;
+        if (over) return;
+        word.textContent = " " + g.words;
+        go.textContent = "Decide for year " + (state.year + 1);
+        set(state.now[g.letters[state.year]]);
+      } });
+    }
     byId("reset").addEventListener("click", () => {
       Object.assign(state, first, { now: { ...(first.named ? first.now : first.start) } });
       if (list) list.value = "";
       later();
     });
-    if (!page.sliders.length && !page.clock && !page.places) byId("reset").hidden = true;
+    if (!page.sliders.length && !page.clock && !page.places && !page.game) byId("reset").hidden = true;
     draw();
     window.addEventListener("resize", later);
     window.addEventListener("load", fit);

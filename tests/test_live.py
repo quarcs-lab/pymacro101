@@ -18,6 +18,10 @@ def page_of(graph) -> dict:
     return json.loads(re.search(r'id="page">(.*?)</script>', graph.page(), re.S)[1])
 
 
+WORKER = """apples per worker = 4, computers per worker = 1
+price of a computer = apples per worker / computers per worker"""
+
+
 def all_graphs() -> dict:
     one, whole = pm.production(A=2, k=8), pm.production(A=2, K=800, L=100)
     usa, mainland = pm.production(country="United States"), pm.production(A=6, k=64, name="Mainland")
@@ -52,6 +56,9 @@ def all_graphs() -> dict:
         "money": pm.money(),
         "cycle": pm.cycle(),
         "economy": pm.economy(e=3).change(s=0.3),
+        "surprises": pm.economy(surprises=7),
+        "worker": pm.learn.trade(WORKER),
+        "worker who trades": pm.learn.trade(WORKER + "\nworld price = 3").change(world_price=5),
         "bolivia": pm.accounts(country="Bolivia"),
         "typed": pm.learn.money("M = 100, V = 4, Y = 200 \n M V = P Y \n P = ?"),
         "real cycle": pm.cycle(country="Japan"),
@@ -62,6 +69,7 @@ def all_graphs() -> dict:
     }
     graphs |= {f"{name} {g}": m.plot(g) for name, m in hits.items() if name != "typed" for g in m.graphs}
     graphs |= {"typed": hits["typed"].plot(), "more money": pm.money().change(M=200).plot()}
+    graphs |= {"two ways": pm.ideas().compare(pm.saving(k=1)).plot()}
     return graphs
 
 
@@ -105,6 +113,9 @@ def test_the_browser_draws_the_same_picture():
             year = max(clock.get("first", 0), [0, 1, 5][n % 3]) if clock else None
             if list_ and list_.get("stays"):
                 now = now | list_["list"][7 * n]["numbers"]
+            if (turns := graph._picture.game) is not None:
+                now = {i: random.Random(n + len(i)).choice(turns["values"]) for i in turns["letters"]}
+                year = [1, 20, 9][n % 3]
             jobs.append({"page": page, "now": now, "year": year})
             year = graph._state.year if year is None else year
             state = type(graph._state)(**{**graph._state.__dict__, "now": graph._state.now | now, "year": year})

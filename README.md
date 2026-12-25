@@ -44,6 +44,10 @@ This is an early version, so names can still change.
 - `pm.currency()`: the currency, the border, and the interest rate abroad. Two boxes to tick show what a country can choose.
 - `pm.economy()`: saving and shocks in one model, so that the long run and the short run meet
 
+**Play:** `pm.economy(surprises=7).plot("game")` makes you the central bank for 20 years. News arrives each year, you choose the interest rate, and a simple rule plays beside you. The same number always brings the same surprises, so a class can play one game. `pm.economy(surprises=7).simulate(R=[2, 2, 4])` plays it with a list of rates.
+
+**Compare two ways to grow:** `pm.ideas().compare(pm.saving(k=1)).plot()` shows growth that goes on beside growth that fades.
+
 `help(pm.saving)` shows the numbers that a model takes. Interest rates, inflation, and gaps are in percent, so 2 is 2 percent. Shares are parts of one, so a saving rate of 0.2 is 20 percent.
 
 ## Install

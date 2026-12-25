@@ -163,7 +163,9 @@ class Engine:
 
         for t in range(years + 1):
             for letter, p in self.plan.items():
-                if "years" in p:
+                if "letters" in p:  # one number for each year, such as the decisions of a game
+                    now[letter] = numbers[p["letters"][t - 1]] if 1 <= t <= len(p["letters"]) else p["rest"]
+                elif "years" in p:
                     now[letter] = p["years"].get(str(t), p["rest"])
                 else:
                     now[letter] = numbers[letter] if number(p["first"]) <= t <= number(p["last"]) else p["rest"]
@@ -432,6 +434,7 @@ class Picture:
     clock: dict | None = None
     height: int = 380
     source: str = ""
+    game: dict | None = None  # one decision for each year
     ratio: str = ""  # "offer" shows a switch for a ratio scale, and "on" also starts with it
 
 
@@ -498,6 +501,7 @@ class Graph:
             "equations": p.equations,
             "places": p.places,
             "clock": p.clock,
+            "game": p.game,
             "height": p.height,
             "source": p.source,
             "ratio": p.ratio,
@@ -516,7 +520,7 @@ class Graph:
 
     def _repr_html_(self) -> str:
         p = self._picture
-        rows = len(p.sliders) + bool(p.places) + bool(p.clock)
+        rows = len(p.sliders) + bool(p.places) + bool(p.clock) + bool(p.game)
         height = p.height + 175 + 36 * rows + 26 * len(p.equations)
         return (
             f'<iframe srcdoc="{html.escape(self.page())}" title="{html.escape(self.title)}" '

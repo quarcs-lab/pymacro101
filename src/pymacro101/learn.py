@@ -225,7 +225,7 @@ def cycle(text: str, name: str = "Islandia") -> Model:
     return _typed(_island.Cycle, text, name, _island.cycle)
 
 
-def economy(text: str, name: str = "Islandia") -> Model:
+def economy(text: str, name: str = "Islandia", surprises: int | None = None) -> Model:
     """The long run and the short run together, written by you.
 
     pm.learn.economy('''
@@ -237,12 +237,20 @@ def economy(text: str, name: str = "Islandia") -> Model:
         y = potential y × (1 + x / 100)
         Δk = s y - d k
     ''').plot()
+
+    With surprises=7 after the text, .plot("game") makes you the central bank for 20 years.
     """
-    return _typed(_island.Economy, text, name, _island.economy)
+    return _island.with_surprises(_typed(_island.Economy, text, name, _island.economy), surprises)
 
 
 def trade(text: str, name: str = "Islandia") -> Model:
-    """Two countries and two goods, written by you.
+    """One worker and two goods, or two countries and two goods, written by you.
+
+    pm.learn.trade('''
+        apples per worker = 4
+        computers per worker = 1
+        price of a computer = apples per worker / computers per worker
+    ''').plot()
 
     pm.learn.trade('''
         a = 4, c = 1, A = 6, C = 3, p = 3
@@ -250,6 +258,8 @@ def trade(text: str, name: str = "Islandia") -> Model:
         price there = A / C
     ''').plot()
     """
+    if "per worker" in text:
+        return _typed(_world.Worker, text, name, _world.worker)
     return _typed(_world.Trade, text, name, _world.trade)
 
 

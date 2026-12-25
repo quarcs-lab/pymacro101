@@ -179,6 +179,77 @@ def _more(x: object, what: str) -> dict:
     )
 
 
+class Worker(Model):
+    """One worker, who can make apples or computers. The price of a computer is what it costs in apples."""
+
+    keywords = ("apples per worker", "computers per worker", "world price")
+    positive = ("apples per worker", "computers per worker", "world price")
+    only_positive = True
+    example = "price of a computer = apples per worker / computers per worker"
+    meaning = {
+        "apples per worker": "in one day",
+        "computers per worker": "in one day",
+        "price of a computer": "number of apples that people give up for one computer",
+        "world price": "apples for one computer in other countries",
+    }
+    rows = [example]
+    axes = (("apples per worker", "price of a computer"),)
+    reach = {"apples per worker": (0.5, 10.0), "computers per worker": (0.5, 5.0), "world price": (0.5, 8.0)}
+    graphs = {"worker": "_draw_worker"}
+    speak = "level"
+
+    def _draw_worker(self) -> Graph:
+        """What one worker can have: alone, and with trade."""
+        self._need("worker", "price of a computer")
+        a, c, world = "apples per worker", "computers per worker", "world price"
+        for i in (a, c):
+            if i not in self._numbers:
+                raise ValueError(f"The graph needs the number {i} in your model.")
+        d = Drawing(self)
+        trades = world in self._numbers
+        d.shift = [i for i in (world, a, c) if i in self._numbers]
+        apples, computers, price = d.now(a), d.now(c), d.now("price of a computer")
+        best_a, best_c = apples, computers
+        if trades:  # a worker makes the good that is worth more abroad, and buys the other one
+            p = d.now(world)
+            best_a, best_c = (
+                calc("most", apples, calc("*", computers, p)),
+                calc("most", computers, calc("/", apples, p)),
+            )
+            d.line([best_a, 0], [0, best_c], BLUE, "with trade<br>apples: %{x:.3~g}<br>computers: %{y:.3~g}")
+            d.note(0, best_c, "with trade", BLUE, xanchor="left", yanchor="bottom", xshift=10)
+        old = [d.start(a), 0], [0, d.start(c)]
+        d.line(*old, GRAY, dash="dash", width=2, visible=when([a, c], True, False))
+        d.line([apples, 0], [0, computers], INK, "alone<br>apples: %{x:.3~g}<br>computers: %{y:.3~g}")
+        d.note(apples, 0, "alone", INK, xanchor="right", yanchor="bottom", xshift=-10, yshift=4)
+        d.dot(apples, 0, color=INK, hover=words("only apples: ", apples))
+        d.dot(0, computers, color=INK, hover=words("only computers: ", computers))
+        d.layout["xaxis"] = axis("Apples", range=[0, level(5, calc("*", best_a, 1.1))])
+        d.layout["yaxis"] = axis("Computers", range=[0, level(2, calc("*", best_c, 1.15))])
+        d.layout["margin"] = d.layout["margin"] | {"r": 24}
+        one = words("One more computer costs ", price, " apples, because the same work makes ", apples, " apples or ", computers, if_positive(calc("size", calc("-", computers, 1)), " computers.", " computer."))  # fmt: skip
+        still = "Which number would make a computer cheaper here? Move a slider."
+        tell = [goes(d, "the price of a computer", price, d.start("price of a computer"), " apples")]
+        notes = []
+        if trades:
+            gap = calc("-", calc("size", calc("-", p, price)), 1e-6)
+            deal = if_positive(calc("-", p, price), "A computer is worth more abroad, so this worker makes computers and buys apples.", "A computer is cheaper abroad, so this worker makes apples and buys computers.")  # fmt: skip
+            notes = [
+                {"moved": d.shift, "text": if_positive(gap, deal, "Both prices are the same, so trade brings nothing.")}
+            ]
+            still = "Can this worker have more with trade? Move the world price."
+        story = d.story([], d.shift, still, notes, one, tell)
+        return d.finish(
+            words("What can one worker of ", d.place(), " have?"), story, d.sliders(d.shift), d.equation("price of a computer"), "the price is what people give up"
+        )  # fmt: skip
+
+
+def worker(**numbers: float) -> Worker:
+    """The library's own version of the model of one worker, to check the equations of a student."""
+    name = numbers.pop("name")
+    return fast(Worker, name, {"apples per worker": 4, "computers per worker": 1} | numbers)
+
+
 def trade(
     p: float = 3,
     a: float = 4,

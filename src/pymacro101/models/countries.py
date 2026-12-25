@@ -203,7 +203,7 @@ def trade_world(country: str) -> Graph:
     story = d.story([], [], still, [], first)
     d.source = f"{SAMPLE} from {FIRST_TRADE} to {LAST}. Data: {BANK}"
     return d.finish(
-        words("Who sells more than it buys?"),
+        f"Who sells more than it buys? {len(names)} countries",
         story,
         [],
         [],
@@ -429,7 +429,7 @@ def growth_world(country: str) -> Graph:
     still = if_positive(CLOCK, "", "Are the rich countries of 1950 also the rich ones of today? Press Play, and follow one country.")  # fmt: skip
     d.source = LONG
     return d.finish(
-        "Who became rich, and who stayed poor?",
+        f"Who became rich, and who stayed poor? {len(names)} countries",
         d.story([], [], still, [], first),
         [],
         [],
@@ -485,7 +485,7 @@ def saving_world(country: str) -> Graph:
     first = words(grew, if_positive(CLOCK, rule, still))
     d.source = f"{LONG}. The OECD is a club of mostly rich countries, and 20 countries signed its first treaty in 1960"
     return d.finish(
-        "Do poor countries catch up?",
+        f"Do poor countries catch up? {len(names)} countries",
         d.story([], [], "", [], first),
         [],
         [],

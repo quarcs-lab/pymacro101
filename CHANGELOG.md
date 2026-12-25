@@ -1,5 +1,13 @@
 # Changes
 
+## 0.8.0
+
+- A game: `pm.economy(surprises=7).plot("game")` brings 20 years of news, and you choose the interest rate each year beside a simple rule. `.simulate(R=[2, 2, 4])` plays it in Python, and `pm.learn.economy(..., surprises=7)` plays it with your own equations.
+- `pm.ideas().compare(pm.saving(k=1))` shows growth that goes on beside growth that fades
+- `pm.learn.trade` reads the price of a computer in words: `price of a computer = apples per worker / computers per worker`
+- Every graph of the world says how many countries it shows
+- `pm.learn.model(...).plot()` finds a first graph by itself
+
 ## 0.7.0
 
 - Income of 166 countries since 1870, from the Maddison Project Database 2023: `pm.data("income")`

@@ -317,7 +317,7 @@ class Model:
     def _own_names(self, numbers: dict[str, object]) -> dict[str, object]:
         """The short form writes inflation and years, and the model writes π and years of a."""
         short = {word: letter for letter, word in self.arguments.items() if letter in self._numbers}
-        short |= {letter.replace(" ", "_"): letter for letter in self._numbers if " " in letter}
+        short |= {letter.replace(" ", "_"): letter for letter in (*self._values, *self._numbers) if " " in letter}
         return {short.get(i, eq.GREEK.get(i, i)): v for i, v in numbers.items()}
 
     def _keyword(self, letter: str) -> str:
@@ -507,6 +507,13 @@ class Model:
                 if graph is not None or not (pair := self._typed_pair()):
                     raise
                 return Drawing(self).curve(*pair)
+        if (
+            x is None
+            and y is None
+            and not any(b in self._values for _, b in self.axes)
+            and (pair := self._typed_pair())
+        ):
+            return Drawing(self).curve(*pair)
         if y is None:
             y = next((b for a, b in self.axes if b in self._values and (x is None or a == x)), None)
         if y is None:

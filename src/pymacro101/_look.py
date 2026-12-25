@@ -9,6 +9,7 @@ import plotly.graph_objects as go
 BLUE, GRAY, INK, QUIET, GRID = "#1d5fb4", "#8f8f8f", "#191919", "#595959", "#e4e4e4"
 ALONG, SHIFT = "#d95f02", "#0f8a6d"  # a move along a curve, and a move of the whole curve
 GUESS = "#a03a8c"
+GAP = "#8a6d00"  # the distance between two curves, and the output gap
 FONT = "Inter, Arial, Helvetica, sans-serif"
 PRINT_WIDTH = 6.3 * 96  # inches of the page, in the pixels of Plotly
 

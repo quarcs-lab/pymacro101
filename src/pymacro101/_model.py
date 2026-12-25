@@ -15,8 +15,9 @@ import pandas as pd
 
 from pymacro101 import _equations as eq
 from pymacro101._draw import Drawing
-from pymacro101._live import Engine, Graph, said, words
-from pymacro101._words import capital, clean, show, suggest
+from pymacro101._live import Engine, Graph, calc, if_positive, said, words
+from pymacro101._look import GUESS
+from pymacro101._words import capital, clean, show, suggest, typed
 
 
 class Result:
@@ -111,12 +112,17 @@ class Model:
     speak = "times"  # "twice the income", or "level": "inflation is 3 instead of 2"
     only_positive = False
     parts: tuple[str, ...] = ()  # the numbers that are a part of a whole, so they stay between −1 and 1
+    limits: dict[str, tuple] = {}  # the lowest and the highest value of a letter, and the reason
+    whole: tuple[str, ...] = ()  # numbers without decimals, such as a number of years
+    waits: dict[str, str] = {}  # a slider that does nothing while another letter is zero
     keywords: tuple[str, ...] = ()  # the numbers that the short form also has
     arguments: dict[str, str] = {}  # their names in the short form, when they differ
     example = ""
     hidden: tuple[str, ...] = ()
     unit = ""  # stands after the name of an axis
     time = "year"
+    years = 50  # how far a graph over time goes
+    when: int | str | None = None  # the usual moment of a prediction: a year, "rest", or this year
     _before: Model | None = None
     _note = ""
     _two = False  # True when two different economies stand in one graph
@@ -161,12 +167,12 @@ class Model:
 
     def _text(self) -> str:
         """The model as a student types it, with the numbers of now."""
-        typed = eq.numbers_of(self._lines)
+        first = eq.numbers_of(self._lines)
         rows = []
         for x in self._lines:
             # a number that did not change stays as the student typed it, such as 1/3
-            same = x.name not in self._numbers or clean(typed[x.name]) == self._numbers[x.name]
-            row = eq.text(x) if same else f"{x.name} = {self._numbers[x.name]:.12g}"
+            same = x.name not in self._numbers or clean(first[x.name]) == self._numbers[x.name]
+            row = eq.text(x) if same else f"{x.name} = {typed(self._numbers[x.name])}"
             meaning = x.meaning or self.meaning.get(x.name or "", "")
             rows.append(row + (f"   # {meaning}" if meaning else ""))
         return "\n".join(rows)
@@ -188,6 +194,10 @@ class Model:
             raise ValueError(
                 f"{what} is a part of a whole. For {show(number)} percent, write {letter}={show(number / 100)}."
             )
+        if letter in self.limits:
+            low, high, why = self.limits[letter]
+            if (low is not None and number < low) or (high is not None and number > high):
+                raise ValueError(f"{what} cannot be {show(number)}. {why}")
         return clean(number)
 
     # See the model -----------------------------------------------------------------------------
@@ -252,7 +262,7 @@ class Model:
     def python(self, years: int = 50) -> Code:
         """The Python program that does the same calculation, without this library."""
         lines = eq.read(self._text())
-        return Code(eq.python(lines, eq.numbers_of(lines), lambda v: f"{clean(v):.12g}", years, self._plan()))
+        return Code(eq.python(lines, eq.numbers_of(lines), typed, years, self._plan()))
 
     # Try something --------------------------------------------------------------------------------
 
@@ -305,19 +315,31 @@ class Model:
             meaning = line.partition("#")[2].strip() or self.meaning[side]
             rows[here[0]] = f"{part.strip()}   # {meaning}" if meaning else part.strip()
 
-    def predict(self, *lines: str, **numbers: float) -> Graph:
+    def predict(self, *lines: str, after: int | str | None = None, **numbers: float | str) -> Graph:
         """Say first what you expect, and then see what the model finds.
 
-        islandia.predict(k=64, y=32)          with 64 tools per person, I expect an income of 32
-        islandia.predict("k = 64", "y = 32")  the same, as you write it
+        islandia.predict(k=64, y=32)              with 64 tools per person, I expect an income of 32
+        islandia.predict(k=64, y="up")            only a direction: "up", "down", or "same"
+        islandia.predict("k = 64", "y = 32")      the same, as you write it
+        island.predict(s=0.3, y=5, after=20)      in a model with time: after 20 years
+        island.predict(s=0.3, y=5, after="rest")  or when nothing changes any more
         """
         for line in lines:
-            found = re.fullmatch(r"\s*(.+?)\s*=\s*([-−]?[\d.]+)\s*", line if isinstance(line, str) else "")
+            found = re.fullmatch(
+                r"\s*(.+?)\s*(?:=|\bgoes\b|\bstays\b)\s*(.+?)\s*", line if isinstance(line, str) else ""
+            )
             if not found:
-                raise ValueError('Write a prediction with numbers, for example .predict("k = 64", "y = 32").')
-            numbers[found[1]] = float(found[2].replace("−", "-"))
+                raise ValueError(
+                    'Write a prediction as a line with =, for example .predict("k = 64", "y = 32") or .predict("k = 64", "y = up").'
+                )
+            numbers[found[1]] = _guess(found[2])
+        if after is None and self.time + "s" in numbers and self.time + "s" not in self.arguments.values():
+            after = numbers.pop(self.time + "s")
         numbers = self._own_names(numbers)
         guess = {i: v for i, v in numbers.items() if i not in self._changeable()}
+        if not guess:  # u and debt are numbers of the start and also results, so the last one is the prediction
+            stocks = [i for i in numbers if i in eq.moves(self._lines)]
+            guess = {stocks[-1]: numbers[stocks[-1]]} if stocks else {}
         new = {i: v for i, v in numbers.items() if i not in guess}
         wrong = [i for i in guess if i not in self._values]
         if wrong:
@@ -326,21 +348,61 @@ class Model:
             result = next((y for _, y in self.axes if y in self._values and y not in self._numbers), "y")
             first = next(iter(self.inputs), "A")
             raise ValueError(
-                f"Say what changes and one result that you expect, for example .predict({first}=3, {result}=10)."
+                f"Say what changes and one result that you expect, for example .predict({first}=3, {result}=10) "
+                f'or .predict({first}=3, {result}="up").'
             )
         y, value = next(iter(guess.items()))
-        value = Model._number(_Free(self.meaning), y, value)
-        after = self.change(**new) if new else self
-        x = after._across(y, list(new))
-        d = after._drawing(x, y)
-        found = after[y]
-        right = abs(found - value) <= 0.02 * max(abs(found), 1e-9)
-        first = (
-            words("Your prediction is right: ", f"{y} = {said(found)}.")
-            if right
-            else words(f"You predicted {y} = {said(value)}. The model finds ", f"{y} = {said(found)}.")
-        )
-        return d.curve(x, y, guess=value, first=first)
+        if isinstance(value, str) and value.lower() in DIRECTIONS:
+            value = DIRECTIONS[value.lower()]
+        elif isinstance(value, str):
+            raise ValueError(f'Predict {y} with a number, or with one of the words "up", "down", and "same".')
+        else:
+            value = Model._number(_Free(self.meaning), y, value)
+        then = self.change(**new) if new else self
+        year, when_words = then._moment(y, after)
+        d = Drawing(then, plan=then._plan()) if year is not None else then._drawing(then._across(y, list(new)), y)
+        first = _verdict(d, y, value, year, when_words)
+        number = None if isinstance(value, str) else value
+        special = then._predicted(y, number, first)
+        if special is not None:
+            return special
+        if year is None:
+            return d.curve(then._across(y, list(new)), y, guess=number, first=first)
+        last = then.years if year > 1000 else max(year, min(then.years, 2 * year if year > 1 else then.years))
+        graph = d.path(y, last, self.time, first=first, still="", also=[number] if number is not None else [])
+        graph._picture.story |= {"outcomes": [], "notes": []}
+        if number is not None:
+            d.dot(min(year, last), number, "your prediction", "bottom left", GUESS, f"your prediction<br>{y} = {show(number)}", symbol="diamond")  # fmt: skip
+        return graph
+
+    def _moment(self, y: str, after: int | str | None) -> tuple[int | None, str]:
+        """The year of a prediction, and its words. In a model with time, y can be low this year and high at rest."""
+        stocks = eq.moves(self._lines)
+        if not stocks:
+            if after is not None:
+                raise ValueError("This model has no time, so a prediction needs no year.")
+            return None, ""
+        if y.endswith("*"):
+            return None, ""
+        when_ = self.when if after is None else after
+        if when_ is None or when_ == 0:
+            return None, f" this {self.time}"
+        if isinstance(when_, str):
+            if when_ != "rest":
+                raise ValueError(f'Write after=20 for 20 {self.time}s, or after="rest" for the resting point.')
+            path = Engine(self._lines, self._numbers, self._plan()).path(self._numbers, LONG)
+            a, b = path[LONG - 200][y], path[LONG][y]
+            if not abs(b - a) <= 1e-4 * max(1, abs(b)):
+                raise ValueError(f"{y} does not come to rest in this model. Say a {self.time}, for example after=20.")
+            return LONG, " at rest"
+        if int(when_) != when_ or not 0 < when_ <= 1000:
+            raise ValueError(f"after= needs a number of {self.time}s, such as after=20.")
+        when_ = int(when_)
+        return when_, f" in {self.time} 1" if when_ == 1 else f" after {when_} {self.time}s"
+
+    def _predicted(self, y: str, guess: float | None, first: object) -> Graph | None:
+        """A model can show a prediction in its own main graph."""
+        return None
 
     def _changeable(self) -> tuple[str, ...]:
         return self.inputs
@@ -499,23 +561,36 @@ class Model:
         return graph
 
     def check(self) -> Check:
-        """Compare your equations with the model of the library, letter by letter."""
+        """Compare your equations with the model of the library, line by line and with many numbers."""
         if self._fast is None:
             raise ValueError("This is your own model, so the library has nothing to compare it with.")
         fast, rows, graph, good = self._fast(self._numbers), [], None, True
         theirs = {x.name: x for x in fast._lines if x.name}
+        others = [fast, *_neighbors(fast, self.inputs)]
         for x in self._lines:
             if x.is_number or not x.name or x.name not in fast._values:
                 continue
-            mine, right = self._values[x.name], fast[x.name]
-            if abs(mine - right) <= 1e-9 * max(1, abs(right)):
-                rows.append(f"✓ {x.name} = {show(mine)}. You and the library agree.")
+            here, away = self._agrees(x, others)
+            if here and away is None:
+                rows.append(
+                    f"✓ {x.name} = {show(self._values[x.name])}. Your equation is right, also with other numbers."
+                )
                 continue
             good = False
-            rows += [
-                f"≠ Your equation {eq.text(x)} gives {x.name} = {show(mine)}.",
-                f"   The library uses {eq.text(theirs[x.name])}, which gives {x.name} = {show(right)}.",
-            ]
+            library = eq.text(theirs[x.name]) if x.name in theirs else x.name
+            if here:
+                other, mine, right = away
+                changed = [i for i in fast.inputs if other[i] != fast[i] and i in eq.letters_in(x.right)][:2]
+                with_ = " and ".join(f"{i} = {show(other[i])}" for i in changed) or "other numbers"
+                rows += [
+                    f"≠ {x.name} = {show(self._values[x.name])} is right here, but only for these numbers.",
+                    f"   With {with_}, your equation {eq.text(x)} gives {show(mine)}, and {library} gives {show(right)}.",
+                ]
+            else:
+                rows += [
+                    f"≠ Your equation {eq.text(x)} gives {x.name} = {show(self._values[x.name])}.",
+                    f"   The library uses {library}, which gives {x.name} = {show(fast[x.name])}.",
+                ]
             if graph is None:
                 graph = self._both(fast, x.name)
         if not good:
@@ -523,6 +598,26 @@ class Model:
                 "Did you want to try something new? Then compare the two curves. If not, look at your equation again."
             )
         return Check("\n".join(rows), good, graph)
+
+    def _agrees(self, x: eq.Line, others: list) -> tuple[bool, tuple | None]:
+        """Is this line true in the model of the library, for its numbers of now and for many other numbers?
+
+        Each line gets the numbers of the library, so a mistake in one line does not spoil the next one.
+        """
+        here, away = True, None
+        for n, other in enumerate(others):
+            known = self._numbers | other._values
+            if eq.letters_in(x.right) - set(known):  # a letter that only the student uses
+                known = self._values
+            try:
+                mine, right = eq.calculate(x.right, known), other[x.name]
+            except (ValueError, ZeroDivisionError, OverflowError):
+                continue
+            if abs(mine - right) > 1e-7 * max(1, abs(right)):
+                if n == 0:
+                    here = False
+                away = away or (other, mine, right)
+        return here, away
 
     def _both(self, fast: Model, y: str) -> Graph | None:
         mine, theirs = copy.copy(self), copy.copy(fast)
@@ -556,6 +651,64 @@ class Model:
         return self.solve()._repr_html_()
 
 
+LONG = 1500  # after so many years, a model that comes to rest is at rest
+_UP, _DOWN, _SAME = "goes up", "goes down", "stays the same"
+DIRECTIONS = dict.fromkeys(("up", "goes up", "rises", "higher", "more", "↑", _UP), _UP)
+DIRECTIONS |= dict.fromkeys(("down", "goes down", "falls", "lower", "less", "↓", _DOWN), _DOWN)
+DIRECTIONS |= dict.fromkeys(("same", "the same", "stays", "stays the same", "no change", "equal", _SAME), _SAME)
+
+
+def _guess(text: str) -> float | str:
+    """32, −2, 1/3, or a word such as up."""
+    plain = text.replace("−", "-").strip()
+    part = re.fullmatch(r"(-?[\d.]+)(?:\s*/\s*([\d.]+))?", plain)
+    try:
+        return float(part[1]) / float(part[2] or 1) if part else plain
+    except (ValueError, ZeroDivisionError):
+        return plain
+
+
+def _verdict(d: Drawing, y: str, guess: float | str, year: int | None, when_: str) -> dict:
+    """The answer to a prediction. It follows the sliders too."""
+    more = {} if year is None else {"year": year}
+    now, start = d.now(y, **more), d.start(y, **more)
+    late = words(f" This {d.model.time}, {y} is ", d.now(y), ".") if when_ == " at rest" else ""
+    if isinstance(guess, str):
+        rise, small = calc("-", now, start), calc("*", calc("+", calc("size", start), 1), 0.0005)
+        up, down = calc("-", rise, small), calc("-", calc("*", rise, -1), small)
+        test = {_UP: up, _DOWN: down, _SAME: calc("-", small, calc("size", rise))}[guess]
+        ends = (" from ", start, " to ", now, f"{when_}.")
+        fact = if_positive(up, words(f"{y} goes up", *ends), if_positive(down, words(f"{y} goes down", *ends), words(f"{y} stays at ", now, f"{when_}.")))  # fmt: skip
+        return words(
+            if_positive(test, "Your prediction is right: ", f"You said that {y} {guess}. In the model, "), fact, late
+        )
+    near = calc("-", calc("+", calc("*", calc("size", now), 0.02), 0.0005), calc("size", calc("-", now, guess)))
+    fact = words(f"{y} = ", now, f"{when_}.")
+    return words(if_positive(near, "Your prediction is right: ", f"You predicted {y} = {said(guess)}{when_}. The model finds "), fact, late)  # fmt: skip
+
+
+def _neighbors(m: Model, letters: tuple[str, ...]) -> list[Model]:
+    """The same model with many other numbers, to see whether an equation is right in general."""
+    found = []
+    for n in range(8):
+        new = {}
+        for i, letter in enumerate(x for x in m.inputs if x in letters):
+            v, factor = m[letter], (0.6, 1.3, 1.7, 0.8, 2.1, 1.45, 0.7)[(3 * n + 2 * i + n * i) % 7]
+            new[letter] = clean(v * factor) if v else (0.5, -0.4, 0.9)[(n + i) % 3]
+            if letter in m.parts and not abs(new[letter]) < 1:
+                new[letter] = v / 2
+            if letter in m.limits:
+                low, high, _ = m.limits[letter]
+                new[letter] = min(
+                    high if high is not None else new[letter], max(low if low is not None else new[letter], new[letter])
+                )
+        try:
+            found.append(m.change(**new))
+        except ValueError:
+            continue
+    return found
+
+
 def _row(x: eq.Line) -> str:
     return eq.text(x) + (f"   # {x.meaning}" if x.meaning else "")
 
@@ -565,6 +718,7 @@ class _Free:
 
     only_positive = False
     parts = ()
+    limits: dict[str, tuple] = {}
 
     def __init__(self, meaning: dict[str, str]):
         self.meaning = meaning

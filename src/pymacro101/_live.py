@@ -329,6 +329,14 @@ class Scene:
         name = self.state.start_name if r.get("start") else self.state.name
         return the(name) if r.get("article") else name
 
+    def _goes(self, a: float, b: float) -> str:
+        """rises from 2 to 4, falls from 2 to 1, or stays at 2"""
+        if abs(b - a) < 0.0005 * max(1, abs(a)):
+            return f"stays at {said(b)}"
+        if self.state.named:
+            return f"is {said(b)} instead of {said(a)}"
+        return f"{'rises' if b > a else 'falls'} from {said(a)} to {said(b)}"
+
     def story(self, s: dict) -> str:
         """The sentence under the title: what changed, and what it brings."""
 
@@ -345,26 +353,20 @@ class Scene:
             {"words": o["words"], "plain": o["plain"], "now": self.resolve(o["now"]), "start": self.resolve(o["start"])}
             for o in s["outcomes"]
         ]
-        if any(not math.isfinite(o["now"]) for o in outcomes):
+        tell = [self.resolve(t) for t in s.get("tell", [])]
+        if any(not math.isfinite(o["now"]) for o in outcomes) or any("?" in t for t in tell):
             return " ".join([*told, "The model has no answer for these numbers. Move a slider back."])
         both = [(start[i["letter"]], now[i["letter"]]) for i in inputs] + [(o["start"], o["now"]) for o in outcomes]
-        if outcomes and s["speak"] == "times" and all(a > 0 and b > 0 for a, b in both):
+        if outcomes and not tell and s["speak"] == "times" and all(a > 0 and b > 0 for a, b in both):
             gives = join([times(start[i["letter"]], now[i["letter"]], i["words"]) for i in inputs])
             brings = join([times(o["start"], o["now"], o["words"]) for o in outcomes])
             than = f" of {the(self.state.start_name)}" if self.state.named else ""
             told.append(f"With {gives}, {the(self.state.name)} has {brings}{than}{s.get('late', '')}.")
-        elif outcomes:
+        elif outcomes or tell:
             gives = join(
                 [f"{i['letter']} = {said(now[i['letter']])} instead of {said(start[i['letter']])}" for i in inputs]
             )
-            brings = join(
-                [
-                    f"{o['plain']} stays at {said(o['now'])}"
-                    if abs(o["now"] - o["start"]) < 0.0005 * max(1, abs(o["start"]))
-                    else f"{o['plain']} is {said(o['now'])} instead of {said(o['start'])}"
-                    for o in outcomes
-                ]
-            )
+            brings = join(tell or [f"{o['plain']} {self._goes(o['start'], o['now'])}" for o in outcomes])
             told.append(f"With {gives}, {brings}.")
         told += [self.resolve(n["text"]) for n in s["notes"] if self.moved(n["moved"])]
         return " ".join(t for t in told if t)

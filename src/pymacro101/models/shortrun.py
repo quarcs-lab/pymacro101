@@ -2,20 +2,27 @@
 
 from __future__ import annotations
 
-from pymacro101._draw import Drawing
+from pymacro101 import _equations as eq
+from pymacro101._draw import Drawing, diamond
 from pymacro101._equations import ALWAYS
 from pymacro101._live import CLOCK, Graph, calc, if_positive, level, when, words
-from pymacro101._look import ALONG, BLUE, GRAY, INK, QUIET, SHIFT, axis
+from pymacro101._look import ALONG, BLUE, GAP, GRAY, INK, QUIET, SHIFT, axis
 from pymacro101._model import Model
+from pymacro101._say import output, total
 from pymacro101.models._make import fast
 
 X = "Output gap, x (percent)"
+STAR = "#0f8a6d"
+TURNS = "The curve turns: with a large b, people answer more to the interest rate."
 
 
 class Spending(Model):
     """How the real interest rate moves spending."""
 
     parts = ("share",)
+    limits = {
+        "share": (0, 0.95, "It is the part of the extra income that people spend again, so it stays between 0 and 1.")
+    }
     keywords = ("a", "b", "R", "r", "share")
     example = "x = a − b (R − r)"
     positive = ()
@@ -28,7 +35,8 @@ class Spending(Model):
         "multiplier": "multiplier",
         "x": "output gap",
     }
-    rows = ["multiplier = 1 / (1 − share)", "x = multiplier × (a − b (R − r))"]
+    rows = ["x = a − b (R − r)"]
+    more_rows = ["multiplier = 1 / (1 − share)", "x = multiplier × (a − b (R − r))"]
     axes = (("R", "x"),)
     reach = {"a": (-6.0, 6.0), "b": (0.0, 5.0), "R": (-2.0, 8.0), "r": (0.0, 5.0), "share": (0.0, 0.8)}
     graphs = {"curve": "_draw_curve", "rounds": "_draw_rounds"}
@@ -41,13 +49,22 @@ class Spending(Model):
 
     @staticmethod
     def _hide(d: Drawing, graph: Graph) -> Graph:
-        # the normal rate and the multiplier are extra: they get a slider only when they are in use
-        keep = {i for i in ("r", "share") if d.now_numbers.get(i) not in (None, 0, 2)}
-        graph._picture.sliders = [s for s in graph._picture.sliders if s["letter"] not in {"r", "share"} - keep]
+        # the normal rate gets a slider only when somebody chose another one
+        if d.now_numbers.get("r") == 2:
+            graph._picture.sliders = [s for s in graph._picture.sliders if s["letter"] != "r"]
         return graph
+
+    def _predicted(self, y, guess, first):
+        return _own_graph(self, self._draw_curve(), y, guess, first)
 
     def _draw_rounds(self) -> Graph:
         """The first change of spending, and the smaller rounds after it."""
+        if "share" not in self._numbers:
+            raise ValueError(
+                "The rounds of spending need the share that people spend again, for example pm.spending(a=1, share=0.5)."
+            )
+        if self["a"] == 0 and (self._before or self)["a"] == 0:
+            return self.change(a=1)._draw_rounds()  # without a first round there is nothing to see
         d = Drawing(self)
         d.shift = ["a", "share"]
         rounds = list(range(1, 11))
@@ -78,13 +95,16 @@ class Spending(Model):
             "Output gap, x (percent)", range=[if_positive(first, 0, calc("*", size, -1)), if_positive(first, size, 0)]
         )
         told = words(
-            "The first round moves output by ",
+            "The first round is ",
             first,
-            " percent. All rounds together move it by ",
+            " percent of normal output. All rounds together are ",
             d.now("x"),
-            " percent.",
+            " percent, so ",
+            output(d, d.now("x")),
+            ".",
         )
-        story = d.story([], ["a", "share"], told, [{"moved": d.shift, "text": told}])
+        still = words(told, " Move share: what happens when people spend more of their extra income?")
+        story = d.story([], ["a", "share"], still, [{"moved": d.shift, "text": told}])
         return d.finish(
             words("Rounds of spending in ", d.place()),
             story,
@@ -109,14 +129,10 @@ class spending_curve:
         self.high = calc("most", high, calc("+", d.now(rate), 0.5))
 
     def gap(self, rate: object, **more) -> dict:
-        from pymacro101 import _equations as eq
-
         return {"$": "value", "of": eq.plain(self.x.right), "at": {self.rate + "": rate}, **more}
 
     def draw(self) -> None:
         d, r = self.d, self.rate
-        from pymacro101 import _equations as eq
-
         tree = eq.plain(self.x.right)
 
         def line(**more):
@@ -184,7 +200,7 @@ class spending_curve:
             d.now(self.rate),
             words("x = ", d.now("x")),
             if_positive(
-                calc("-", d.now("x"), self.gap(d.now(self.rate), start=d.shift)), "middle right", "bottom left"
+                calc("-", d.now("x"), self.gap(d.now(self.rate), start=d.shift)), "bottom right", "bottom left"
             ),
             hover=words("x = ", d.now("x"), "<br>real rate = ", d.now(self.rate)),
         )
@@ -200,30 +216,38 @@ class spending_curve:
                     "The point moves along the curve.",
                 ),
             },
-            {"moved": d.shift, "text": when(self.along, "", "The whole curve moves.")},
+            {"moved": [i for i in d.shift if i != "b"], "text": when(self.along, "", "The whole curve moves.")},
+            {"moved": ["b"], "text": TURNS},
         ]
 
     def finish_curve(self) -> Graph:
         d = self.d
         self.draw()
         self.dot_now()
-        story = d.story(
-            [d.outcome("x")],
-            self.letters,
-            "Move the real interest rate R, and then the demand shock a. Which one moves the curve?",
-            self.notes(),
-        )
+        still = "Move the real interest rate R, and then the demand shock a. Which one moves the whole curve?"
+        story = d.story([], self.letters, still, self.notes(), tell=[output(d, d.now("x"))])
+        rule = eq.write(self.x, "html")
         return d.finish(
             words("Interest rates and spending in ", d.place()),
             story,
             d.sliders(self.letters, tuple(self.along)),
             d.equation("x"),
-            "x = multiplier × (a − b (R − r))",
+            rule,
         )
 
 
+def _own_graph(m: Model, graph: Graph, y: str, guess: float | None, first: object) -> Graph | None:
+    """A prediction of the output gap stands in the main graph of the model, at the real interest rate of now."""
+    if y != "x":
+        return None
+    graph._picture.story |= {"first": first, "still": "", "tell": [], "notes": []}
+    if guess is not None:
+        graph._picture.data.append(diamond(guess, Drawing(m).now("R"), y, guess))
+    return graph
+
+
 def spending(
-    R: float = 2, a: float = 0, b: float = 2, r: float = 2, share: float = 0, name: str = "Islandia"
+    R: float = 2, a: float = 0, b: float = 2, r: float = 2, share: float | None = None, name: str = "Islandia"
 ) -> Spending:
     """The curve of spending: a higher real interest rate means less spending.
 
@@ -234,15 +258,25 @@ def spending(
     a: a shock to demand, in percent of potential output
     b: how strongly spending answers to the interest rate
     r: the normal real interest rate
-    share: the share of extra income that people spend again. 0 means no multiplier.
+    share: the share of extra income that people spend again. It adds the multiplier 1 / (1 − share).
     """
-    return _calm(fast(Spending, name, {"a": 0, "b": b, "R": R, "r": r, "share": share}), a=a)
+    numbers = {"a": 0, "b": b, "R": R, "r": r}
+    if share is None:
+        return _calm(fast(Spending, name, numbers), a=a)
+    return _calm(fast(Spending, name, numbers | {"share": share}, Spending.more_rows), a=a)
 
 
 class Policy(Model):
     """The central bank sets the nominal rate, and spending answers to the real rate."""
 
-    keywords = ("i", "π", "a", "b", "r")
+    keywords = ("i", "π", "a", "b", "r", "premium")
+    limits = {
+        "i": (
+            0,
+            None,
+            "People would keep cash, and nobody would lend. A few central banks went a little below zero, but this model stops at zero.",
+        )
+    }
     arguments = {"π": "inflation"}
     example = "R = i − π"
     positive = ()
@@ -252,12 +286,21 @@ class Policy(Model):
         "a": "demand shock",
         "b": "interest sensitivity",
         "r": "normal real interest rate",
+        "premium": "extra interest that worried banks ask",
         "R": "real interest rate",
         "x": "output gap",
     }
     rows = ["R = i − π", "x = a − b (R − r)"]
+    more_rows = ["R = i − π", "x = a − b (R + premium − r)"]
     axes = (("i", "x"),)
-    reach = {"i": (0.0, 10.0), "π": (-2.0, 8.0), "a": (-10.0, 10.0), "b": (0.0, 5.0), "r": (0.0, 5.0)}
+    reach = {
+        "i": (0.0, 10.0),
+        "π": (-2.0, 8.0),
+        "a": (-10.0, 10.0),
+        "b": (0.0, 5.0),
+        "r": (0.0, 5.0),
+        "premium": (0.0, 6.0),
+    }
     graphs = {"curves": "_draw_curves"}
     speak = "level"
 
@@ -270,57 +313,81 @@ class Policy(Model):
         d.line(ends, [d.start("R")] * 2, GRAY, dash="dash", width=2, visible=when(both.along, True, False))
         d.line(ends, [d.now("R")] * 2, INK, words("the central bank: R = i − π = ", d.now("R")), width=2.2)
         d.note(
-            calc("*", d.layout["xaxis"]["range"][1], 0.98), d.now("R"), "policy", INK, xanchor="right", yanchor="bottom"
+            calc("*", d.layout["xaxis"]["range"][1], 0.98),
+            d.now("R"),
+            "central bank",
+            INK,
+            xanchor="right",
+            yanchor="bottom",
         )
         both.dot_now()
         closed = calc("-", 0.05, calc("size", d.now("x")))
+        others = [i for i in both.letters if i not in ("i", "b")]
         d.dot(
             0,
             d.now("R"),
             "",
-            color="#0f8a6d",
+            color=STAR,
             symbol="star",
             hover="the gap is closed",
-            visible=if_positive(closed, when("any", True, False), False),
+            visible=if_positive(closed, when(["i"], when(others, True, False), False), False),
         )
+        stuck = calc("-", 0.0001, d.now("i"))  # positive when the rate is zero
+        low = calc("-", calc("*", d.now("x"), -1), 0.05)
         notes = [
             {
                 "moved": both.letters,
                 "text": if_positive(
                     closed,
-                    "The gap is closed: x = 0.",
-                    if_positive(d.now("x"), "Output is above its potential.", "Output is below its potential."),
+                    when(["i"], when(others, "You closed the gap.", ""), ""),
+                    if_positive(
+                        stuck,
+                        if_positive(low, "The interest rate is zero, so the central bank cannot help more.", ""),
+                        "",
+                    ),
                 ),
-            }
+            },
+            {"moved": ["b"], "text": TURNS},
         ]
         letters = [i for i in both.letters if i != "r"]
-        story = d.story(
-            [d.outcome("R"), d.outcome("x")],
-            both.letters,
-            "Move the demand shock a. Then find the interest rate i that closes the gap.",
-            notes,
-        )
+        tell = [words("the real interest rate is ", d.now("R"), " percent"), output(d, d.now("x"))]
+        still = "People lose confidence: move a to −2. Then find the interest rate i that brings output back to normal."
+        story = d.story([], both.letters, still, notes, tell=tell)
+        rule = " &nbsp; and &nbsp; ".join(_plain_line(self, i) for i in ("R", "x"))
         return d.finish(
             words("The central bank and spending in ", d.place()),
             story,
             d.sliders(letters, tuple(both.along)),
             [*d.equation("R"), *d.equation("x")],
-            "R = i − π &nbsp; and &nbsp; x = a − b (R − r)",
+            rule,
         )
+
+    def _predicted(self, y, guess, first):
+        return _own_graph(self, self._draw_curves(), y, guess, first)
 
 
 def policy(
-    i: float = 4, inflation: float = 2, a: float = 0, b: float = 2, r: float = 2, name: str = "Islandia"
+    i: float = 4,
+    inflation: float = 2,
+    a: float = 0,
+    b: float = 2,
+    r: float = 2,
+    premium: float | None = None,
+    name: str = "Islandia",
 ) -> Policy:
     """The central bank and spending in one graph: pm.policy().plot()
 
-    i: the interest rate of the central bank, in percent. It cannot go below zero with the slider.
+    i: the interest rate of the central bank, in percent. It cannot go below zero.
     inflation: in percent
     a: a shock to demand
     b: how strongly spending answers to the real interest rate
     r: the normal real interest rate
+    premium: in a financial crisis, the extra interest that worried banks ask from firms and families
     """
-    return _calm(fast(Policy, name, {"i": i, "π": inflation, "a": 0, "b": b, "r": r}), a=a)
+    numbers = {"i": i, "π": inflation, "a": 0, "b": b, "r": r}
+    if premium is None:
+        return _calm(fast(Policy, name, numbers), a=a)
+    return _calm(fast(Policy, name, numbers | {"premium": 0}, Policy.more_rows), a=a, premium=premium)
 
 
 class Inflation(Model):
@@ -330,6 +397,8 @@ class Inflation(Model):
     arguments = {"past π": "start", "years of x": "years"}
     example = "π = past π + v x + e"
     positive = ()
+    waits = {"years of x": "x"}
+    whole = ("years of x",)
     meaning = {
         "past π": "inflation of last year",
         "v": "how strongly inflation answers to the gap",
@@ -344,6 +413,7 @@ class Inflation(Model):
     graphs = {"path": "_draw_path", "curve": "_draw_curve"}
     speak = "level"
     years = 9
+    when = 9
 
     def _plan(self) -> dict:
         last = "years of x" if "years of x" in self._numbers else 1
@@ -369,7 +439,7 @@ class Inflation(Model):
                 "y": gaps,
                 "xaxis": "x2",
                 "yaxis": "y2",
-                "marker": {"color": ALONG},
+                "marker": {"color": GAP},
                 "hovertemplate": "year %{x}<br>gap: %{y:.3~g}<extra></extra>",
             }
         )
@@ -379,29 +449,24 @@ class Inflation(Model):
         d.two_panels()
         d.layout["margin"] = d.layout["margin"] | {"r": 24}
         d.layout["annotations"] = []
-        end = {
-            "now": calc("last", d.years(self.years, "π")),
-            "start": calc("last", d.years(self.years, "π", start=True)),
-            "words": "",
-            "plain": f"inflation in year {self.years}",
-        }
-        notes = [{"moved": d.shift, "text": words("The gaps of all years add up to ", calc("sum", gaps), ".")}]
-        story = d.story(
-            [end], d.shift, "Hit the island with a price shock e. Then find a gap x that brings inflation back.", notes
-        )
+        calm = calc("-", 0.0005, calc("+", calc("size", d.now("x")), calc("size", d.now("e"))))
+        notes = [
+            {"moved": ["x", "years of x"], "text": total(d, gaps, self.years)},
+            {
+                "moved": ["v", "years of x"],
+                "text": if_positive(calm, "Without a shock e or a gap x, nothing changes.", ""),
+            },
+        ]
+        tell = [words("inflation ends at ", calc("last", d.years(self.years, "π")), " percent")]
+        still = "Fuel becomes expensive: move e to 2. Does inflation come back by itself? Then find an output gap x that brings it back."
+        story = d.story([], d.shift, still, notes, tell=tell)
         return d.finish(
             words("Inflation in ", d.place(), ", year by year"),
             story,
             d.sliders(d.shift),
-            [_plain_rule(self)],
-            "π = past π + v x + e",
+            [_plain_line(self, "π")],
+            _plain_line(self, "π"),
         )
-
-
-def _plain_rule(m: Model) -> str:
-    from pymacro101 import _equations as eq
-
-    return eq.write(next(x for x in m._lines if x.name == "π"), "html")
 
 
 def inflation(
@@ -428,6 +493,8 @@ class Shocks(Model):
     arguments = {"past π": "start", "years of a": "years"}
     example = "x = a − b m (π − target)"
     positive = ()
+    waits = {"years of a": "a"}
+    whole = ("years of a",)
     meaning = {
         "e": "price shock in year 1",
         "a": "demand shock from year 1",
@@ -455,6 +522,7 @@ class Shocks(Model):
     graphs = {"diagram": "_draw_diagram", "path": "_draw_path"}
     speak = "level"
     years = 20
+    when = 1
 
     def _plan(self) -> dict:
         last = "years of a" if "years of a" in self._numbers else 1
@@ -472,23 +540,18 @@ class Shocks(Model):
         d.shift = letters
         return d, letters
 
-    def _story(self, d: Drawing, letters: list[str], first: object = None) -> dict:
-        gaps = calc("sum", d.years(self.years, "x"))
-        peak = {"now": d.now("π", year=1), "start": d.start("π", year=1), "words": "", "plain": "inflation in year 1"}
-        gap = {
-            "now": d.now("x", year=1),
-            "start": d.start("x", year=1),
-            "words": "",
-            "plain": "the output gap in year 1",
-        }
-        notes = [{"moved": letters, "text": words(f"The gaps of {self.years} years add up to ", gaps, ".")}]
-        return d.story(
-            [peak, gap],
-            letters,
-            "Hit the island with a price shock e or a demand shock a, and then press Play.",
-            notes,
-            first,
+    def _story(self, d: Drawing, letters: list[str], year: object, name: tuple) -> dict:
+        first = words(
+            *name, "inflation is ", d.now("π", year=year), " percent, and ", output(d, d.now("x", year=year)), "."
         )
+        calm = calc("-", 0.0005, calc("+", calc("size", d.now("e")), calc("size", d.now("a"))))
+        calm = if_positive(calm, when(["target"], 0, 1), 0)
+        notes = [
+            {"moved": letters, "text": total(d, d.years(self.years, "x"), self.years)},
+            {"moved": letters, "text": if_positive(calm, "Without a shock, nothing changes. Move e first.", "")},
+        ]
+        still = "Fuel becomes expensive: move e to 3. How does the island come back to normal?"
+        return d.story([], letters, still, notes, first)
 
     def _draw_diagram(self) -> Graph:
         """Demand and supply in one year, beside the paths of inflation and of the gap."""
@@ -512,15 +575,22 @@ class Shocks(Model):
         d.line(demand_line(start=True, year=0), heights, GRAY, dash="dash", width=2)
         d.line(widths, supply_line(start=True, year=0), GRAY, dash="dash", width=2)
         d.line(demand_line(**at), heights, BLUE, "demand<br>x = %{x:.3~g}<br>π = %{y:.3~g}")
-        d.line(widths, supply_line(**at), ALONG, "supply<br>x = %{x:.3~g}<br>π = %{y:.3~g}")
+        d.line(widths, supply_line(**at), INK, "supply<br>x = %{x:.3~g}<br>π = %{y:.3~g}")
         d.note(
-            d.now(demand, at={"height": high}, **at), high, "demand", BLUE, xanchor="center", yanchor="bottom", yshift=1
+            d.now(demand, at={"height": high}, **at),
+            high,
+            "demand",
+            BLUE,
+            xanchor="left",
+            yanchor="top",
+            xshift=8,
+            yshift=-1,
         )
         d.note(
             far,
             calc("least", high, d.now(supply, at={"width": far}, **at)),
             "supply",
-            "#b34a00",
+            INK,
             xanchor="right",
             yanchor="bottom",
             yshift=4,
@@ -530,20 +600,27 @@ class Shocks(Model):
             d.now("x", **at),
             d.now("π", **at),
             words("year ", CLOCK),
-            "middle right",
+            "bottom center",
             hover=words("year ", CLOCK, "<br>x = ", d.now("x", **at), "<br>π = ", d.now("π", **at)),
         )
         d.layout["xaxis"] = axis("Output gap, x", range=[near, far])
         d.layout["yaxis"] = axis("Inflation, π", range=[low, high])
-        d.time(["π", "x"], self.years, panel="2", clock=True, label="Inflation π and gap x (percent)", room=1.6)
+        d.time(
+            ["π", "x"],
+            self.years,
+            panel="2",
+            clock=True,
+            colors=(INK, GAP),
+            label="Inflation π and gap x (percent)",
+            room=1.6,
+        )
         d.two_panels()
         d.layout["margin"] = d.layout["margin"] | {"r": 30, "t": 28}
-        first = words("Year ", CLOCK, ": π = ", d.now("π", **at), " and x = ", d.now("x", **at), ".")
         return d.finish(
             words("Shocks and the way back in ", d.place()),
-            self._story(d, letters, first),
+            self._story(d, letters, CLOCK, ("Year ", CLOCK, ": ")),
             d.sliders(letters),
-            [_plain_line(self, "x"), _plain_line(self, "π")],
+            [*d.equation("x"), *d.equation("π")],
             "demand: x = a − b m (π − target) &nbsp; supply: π = past π + v x + e",
             clock={"last": self.years, "unit": "year", "pace": 600},
         )
@@ -552,26 +629,22 @@ class Shocks(Model):
         """The right side of an equation, with one letter as a free number."""
         import re
 
-        from pymacro101 import _equations as eq
-
         source = eq.text(next(x for x in self._lines if x.name == name).right)
         return re.sub(rf"(?<!past )(?<!\w){old}(?!\w)", new, source)
 
     def _draw_path(self) -> Graph:
         """Inflation and the gap over the years."""
         d, letters = self._drawn()
-        d.time(["π", "x"], self.years, label="Percent")
+        d.time(["π", "x"], self.years, label="Percent", colors=(INK, GAP))
         return d.finish(
             words("Inflation π and gap x in ", d.place()),
-            self._story(d, letters),
+            self._story(d, letters, 1, ("In year 1, ",)),
             d.sliders(letters),
             [_plain_line(self, "x"), _plain_line(self, "π")],
         )
 
 
 def _plain_line(m: Model, name: str) -> str:
-    from pymacro101 import _equations as eq
-
     return eq.write(next(x for x in m._lines if x.name == name), "html")
 
 

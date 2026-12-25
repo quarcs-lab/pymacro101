@@ -142,21 +142,23 @@ The graphs need the internet once, to load the drawing library. After that, the 
 
 Two islands start with the same income. One grows by 1 percent a year, and the other by 3 percent.
 
-**Predict:** how many times as rich is the second island after 60 years? Then move **second** to 2, and to 5.""",
-    ("python", "pm.growth(1, 3).plot()"),
+**Predict:** how many times as rich is the second island after 60 years? Replace the 2 by your own number, and run the cell. Then move **second** to 2, and to 5.""",
+    ("python", "pm.growth(1, 3).predict(gap=2)"),
     """**What happened?** A small difference becomes large, because each year grows on top of the years before. Switch the ratio scale on: steady growth becomes a straight line.""",
     """## 2. What happens after a storm?
 
 A storm breaks seven of the eight tools of each person. People save 20 percent of their income to make new tools, and 10 percent of the tools wear out each year.
 
-**Predict:** does the island ever come back to its old income? When does it grow fastest? Press **Play** and watch the orange bar. It shows how many tools the island gains in a year.""",
+**Predict:** does the island ever come back to its old income? When does it grow fastest? Press **Play** and watch the thick bar between the two lines. It shows how many tools the island gains in a year.""",
     ("python", "pm.saving(k=1).plot()"),
     """**What happened?** The island grows fastest right after the storm. Then the new tools only replace the worn ones, and the island rests at its old income of 4.""",
     """## 3. Can an island save its way to endless growth?
 
 Now nothing breaks, but people save 30 percent and not 20 percent.
 
-**Predict:** does income keep growing for ever? Press **Play**.""",
+**Predict:** income is 4 today. Where does it come to rest? Change the 6, and run the cell.""",
+    ("python", 'pm.saving().predict(s=0.3, y=6, after="rest")'),
+    """The next graph shows why. Press **Play**, and watch the thick bar again.""",
     ("python", "pm.saving().change(s=0.3).plot()"),
     """**What happened?** Income rises, and then it rests again, at a higher level. Saving more helps once. But people cannot use the part that they save.
 
@@ -166,15 +168,21 @@ Now nothing breaks, but people save 30 percent and not 20 percent.
 
 Five percent of the people do research. Now it becomes ten percent. A researcher makes no goods, but everybody can use a new idea.
 
-**Predict:** is the island richer or poorer in the first year? And after 100 years?""",
+**Predict:** is income in the first year "up", "down", or the "same"? Write your word in the cell.""",
+    ("python", 'pm.ideas().predict(share=0.1, y="up", after=1)'),
+    """And later? This graph shows 100 years. Move **share** too: can a country do too much research?""",
     ("python", "pm.ideas().change(share=0.1).plot()"),
     """**What happened?** Income falls at once, and later the island passes its old path. Growth goes on, because everybody can use an idea at the same time.""",
     """## 5. Why is the unemployment rate never zero?
 
 Each month, 1 percent of the workers lose their job, and 19 percent of the unemployed people find one.
 
-**Predict:** the rate starts at 10 percent. Where does it go? Then make both numbers half as large. Does the rate change? Who feels the difference?""",
+**Predict:** the rate starts at 10 percent. Where does it go?""",
     ("python", "pm.jobs().plot()"),
+    """Now both numbers are half as large: fewer people lose their job, and fewer people find one.
+
+**Predict:** where does the rate come to rest now? And what changes for a person without a job?""",
+    ("python", 'pm.jobs().predict(s=0.005, f=0.095, u=2.5, after="rest")'),
     """**What happened?** People lose jobs all the time, so somebody is always searching. When both numbers are half as large, the rate stays at 5 percent, but each search takes twice as long.""",
     """## 6. What if the wage cannot fall?
 
@@ -201,26 +209,28 @@ People lose confidence, and demand falls by 2 percent.
 
 Fuel becomes expensive, and inflation jumps from 2 to 4 percent. In this model it stays there, because people expect next year what they saw this year.
 
-**Your task:** bring inflation back to 2 percent with the output gap **x** and its **years**. Find two ways. Compare the sum of the gaps under the title.""",
+**Your task:** bring inflation back to 2 percent with the output gap **x** and its **years**. Find two ways. The line under the title says how much output each way costs.""",
     ("python", "pm.inflation(e=2).plot()"),
-    """**What happened?** One very bad year and four slightly bad years cost the same in total. The sum of the gaps is −4 each time.""",
+    """**What happened?** One very bad year and four slightly bad years cost the same: together, 4 percent of the output of one normal year.""",
     """## 10. A shock from start to end
 
 Now everything works together. Inflation rises by itself, the central bank answers, and output falls.
 
 **Predict:** how do inflation and output come back? Press **Play**.""",
     ("python", "pm.shocks(e=3).plot()"),
-    """**Try this:** move **m**. A strict central bank has a large m. Inflation rises less, but what happens to output in the first year? Look at the sum of the gaps too.
+    """**Try this:** move **m**. A strict central bank has a large m. Inflation rises less, but what happens to output in the first year? And does the island lose less output in all years together?
 
 The next graph has a different shock: four good years.""",
     ("python", "pm.shocks(a=2, years=4).plot()"),
-    """**What happened?** The boom feels good, and inflation rises slowly. When it ends, output falls below its normal level, until inflation is back. The gaps of all years add up to almost zero.""",
+    """**What happened?** The boom feels good, and inflation rises slowly. When it ends, output falls below its normal level, until inflation is back. Over all years, the good years and the bad years cancel out.""",
     """## 11. When does public debt stop growing?
 
 The debt of the government is 60 percent of GDP. Income grows by 5 percent, and the interest rate is 3 percent.
 
-**Predict:** what happens when the interest rate rises to 6 percent? Move **i**.""",
+**Try this:** where does the debt come to rest?""",
     ("python", "pm.debt().plot()"),
+    """**Predict:** the interest rate rises to 6 percent. How large is the debt after 60 years? 1 means 100 percent of GDP.""",
+    ("python", "pm.debt().predict(i=0.06, debt=1, after=60)"),
     """**What happened?** When income grows faster than interest, the debt ratio comes to rest. When the interest rate is higher than the growth rate, the ratio rises faster and faster.""",
     """# Write a model yourself
 

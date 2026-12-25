@@ -5,12 +5,21 @@ from __future__ import annotations
 import difflib
 from collections.abc import Iterable
 from decimal import ROUND_HALF_UP, Context, Decimal
+from fractions import Fraction
 
 
 def clean(value: float) -> float:
     """Take away the dust of computer arithmetic: 400.00000000000006 becomes 400.0."""
     number = float(f"{float(value):.12g}")
     return 0.0 if abs(number) < 1e-14 else number
+
+
+def typed(value: float) -> str:
+    """A number as a student types it: 1/3 and not 0.333333333333."""
+    part = Fraction(value).limit_denominator(12)
+    if part.denominator in (3, 6, 7, 9, 11, 12) and abs(float(part) - value) < 1e-9:
+        return f"{part.numerator}/{part.denominator}"
+    return f"{clean(value):.12g}"
 
 
 def show(value: object) -> str:

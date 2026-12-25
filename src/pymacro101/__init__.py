@@ -25,7 +25,7 @@ from pymacro101.models.longrun import debt, growth, ideas, saving
 from pymacro101.models.production import production
 from pymacro101.models.shortrun import inflation, policy, shocks, spending
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 __all__ = [
     "data",
     "debt",

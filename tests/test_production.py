@@ -65,7 +65,7 @@ def test_the_two_groups_draw_the_same_graph(islandia):
 
 def test_check_separates_a_new_idea_from_a_mistake():
     good = pm.learn.production(ONE).check()
-    assert good.good and repr(good).count("agree") == 3
+    assert good.good and repr(good).count("is right") == 3
     other = pm.learn.production("A = 2\nk = 8\ny = A k^(1/2)").check()
     assert not other.good
     assert "y = A k^(1/2) gives y = 5.66" in repr(other) and "y = A k^(1/3), which gives y = 4" in repr(other)

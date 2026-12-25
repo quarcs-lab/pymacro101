@@ -1,5 +1,20 @@
 # Changes
 
+## 0.4.0
+
+A revision with one question: can a student find the main idea of each graph in a minute?
+
+- `predict` works with time, `after=20` or `after="rest"`, and with the words "up", "down", and "same"
+- Every graph opens with a question or a finding, and each sentence says what a change means for the island
+- `check` compares two equations over many numbers and not at one point
+- The interest rate of the central bank stops at zero, and `pm.policy(premium=2)` adds a risk premium
+- `pm.saving().plot("rest")` shows the income that people can use for every saving rate
+- `pm.labor()` shows the lowest wage as a line, and the people who find no job
+- `pm.growth()`: the slider for the first income of the second island works now
+- A slider that waits for a shock is pale, and the graph says what to move first
+- Names in the graphs no longer cover each other, and the equations fit on a phone
+- The notebooks ask for more predictions
+
 ## 0.3.0
 
 - Ten new models: `growth`, `saving`, `ideas`, `jobs`, `labor`, `debt`, `spending`, `policy`, `inflation`, and `shocks`
@@ -10,7 +25,6 @@
 - A saving rate of 20 gets a message that asks for 0.2
 - The Python program of `python()` also puts a shock into the right years
 - A second notebook with ten economies, and the commands for graphs of Macro 102
-
 
 ## 0.2.0
 

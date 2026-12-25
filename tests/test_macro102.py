@@ -106,14 +106,14 @@ def test_12_5_the_central_bank_answers(a, R):
 @pytest.mark.parametrize(("years", "end"), [(5, 5), (8, 2)])
 def test_12_12_the_cost_of_lower_inflation(years, end):
     text = pm.inflation(start=10, x=-2, years=years).plot().text
-    assert f"inflation in year 9 is {end} instead of 10" in text and f"add up to −{2 * years}." in text
+    assert f"inflation ends at {end} percent" in text and f"loses {2 * years} percent" in text
 
 
-@pytest.mark.parametrize(("v", "π1", "x1", "total"), [(1, 3, -1, "−2"), (2, 2.667, -0.6667, "−1")])
+@pytest.mark.parametrize(("v", "π1", "x1", "total"), [(1, 3, -1, 2), (2, 2.667, -0.6667, 1)])
 def test_13_9_a_price_shock(v, π1, x1, total):
     model = pm.shocks(e=2, v=v, m=0.5, b=2)
     assert (model["π"], model["x"]) == (near(π1, 0.001), near(x1, 0.001))
-    assert f"add up to {total}." in model.plot().text
+    assert f"loses {total} percent of the output of one normal year" in model.plot().text
 
 
 @pytest.mark.parametrize(("m", "π1", "x1"), [(0.5, 3, -1), (2, 2.4, -1.6)])

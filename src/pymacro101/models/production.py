@@ -16,7 +16,7 @@ from pymacro101._draw import Drawing
 from pymacro101._live import THE_NAME, Graph, calc, if_positive, labels, level, when, words
 from pymacro101._look import ALONG, BLUE, GRAY, INK, QUIET, axis
 from pymacro101._model import Model, Result
-from pymacro101._words import clean, show, the
+from pymacro101._words import clean, show, the, typed
 
 EXTRA = 10  # tools in the graph of extra output
 
@@ -556,7 +556,7 @@ def _places() -> dict:
 
 
 def _write(numbers: dict[str, float], equations: list[str]) -> str:
-    return "\n".join([f"{i} = {v:.12g}" for i, v in numbers.items()] + equations)
+    return "\n".join([f"{i} = {typed(v)}" for i, v in numbers.items()] + equations)
 
 
 def production(
@@ -618,6 +618,6 @@ def production(
 
 
 class _Rules:
-    parts = ()
+    parts, limits = (), {}
     meaning = Typed.meaning
     only_positive = True

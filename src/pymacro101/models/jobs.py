@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from pymacro101._draw import Drawing
+from pymacro101._draw import Drawing, diamond
 from pymacro101._live import Graph, calc, if_positive, level, when, words
-from pymacro101._look import BLUE, GRAY, QUIET, SHIFT, axis
+from pymacro101._look import BLUE, GAP, GRAY, INK, QUIET, axis
 from pymacro101._model import Model
+from pymacro101._say import goes, tenth
+from pymacro101._words import show
 from pymacro101.models._make import fast
 
 
@@ -20,7 +22,7 @@ class Jobs(Model):
         "s": "share of workers who lose their job each month",
         "f": "share of unemployed people who find a job each month",
         "u": "unemployment rate",
-        "Δu": "change of the unemployment rate",
+        "Δu": "change of the unemployment rate per month",
         "u*": "unemployment rate at rest",
         "search": "months until an unemployed person finds a job",
     }
@@ -28,26 +30,38 @@ class Jobs(Model):
     axes = (("s", "u*"), ("f", "u*"))
     reach = {"s": (0.002, 0.04), "f": (0.02, 0.6), "u": (0.0, 30.0)}
     graphs = {"path": "_draw_path"}
+    limits = {"u": (0, 100, "It is a percentage, so it goes from 0 to 100.")}
     speak = "level"
     time = "month"
     years = 36
+    when = "rest"
 
     def _draw_path(self) -> Graph:
         """The unemployment rate by month."""
         d = Drawing(self)
         rest = d.now("u*") if "u*" in d.names else d.now("u", year=1500)
-        first = words(
-            "The unemployment rate goes to ",
-            rest,
-            " percent, and not to zero. An unemployed person searches for ",
-            d.now("1 / f"),
-            " months.",
+        old = d.start("u*") if "u*" in d.names else d.start("u", year=1500)
+        first = when("any", "", words("The unemployment rate goes to ", tenth(rest), " percent and not to zero."))
+        still = words(
+            "An unemployed person searches for ",
+            tenth(d.now("1 / f")),
+            " months. Make s and f half as large. What changes for the island, and what changes for this person?",
         )
+        tell = [
+            goes(d, "the unemployment rate at rest", tenth(rest), tenth(old), " percent"),
+            goes(d, "a search for a job", tenth(d.now("1 / f")), tenth(d.start("1 / f")), " months"),
+        ]
         graph = d.path(
-            "u", self.years, "month", rest=rest, first=first, still="", label="Unemployment rate, u (percent)"
+            "u",
+            self.years,
+            "month",
+            rest=rest,
+            first=first,
+            still=still,
+            label="Unemployment rate, u (percent)",
+            tell=tell,
         )
         graph._picture.equations = d.equation("u*")
-        graph._picture.story["outcomes"] = []
         return graph
 
 
@@ -92,43 +106,54 @@ class Labor(Model):
         """Demand and supply for work, with the wage on the vertical axis."""
         d = Drawing(self)
         d.shift = ["demand", "supply", "floor"]
-        top = level(1.6 * d.number("w"), calc("*", d.now("w"), 1.15))
+        gap = d.now("without a job")
+        some = calc("-", gap, 0.01)  # positive when people find no job
+        top = level(1.6 * d.number("w"), calc("*", calc("most", d.now("w"), d.now("floor")), 1.15))
         for mine, source, color, name in (
             (["demand", "c"], "demand − c × height", BLUE, "demand"),
-            (["supply", "h"], "supply + h × height", SHIFT, "supply"),
+            (["supply", "h"], "supply + h × height", INK, "supply"),
         ):
             y = d.sweep("height", 0, top, "height", even=True)
-            d.line(
-                d.sweep("height", 0, top, source, start=True, even=True),
-                y,
-                GRAY,
-                dash="dash",
-                width=2,
-                visible=when(mine, True, False),
-            )
-            d.line(
-                d.sweep("height", 0, top, source, even=True),
-                y,
-                color,
-                f"{name}<br>people: %{{x:.4~g}}<br>wage: %{{y:.3~g}}",
-            )
+            old, new = (d.sweep("height", 0, top, source, even=True, **more) for more in ({"start": True}, {}))
+            d.line(old, y, GRAY, dash="dash", width=2, visible=when(mine, True, False))
+            d.line(new, y, color, f"{name}<br>people: %{{x:.4~g}}<br>wage: %{{y:.3~g}}")
             at = calc("*", top, 0.12 if name == "demand" else 0.93)
             d.note(d.now(source, at={"height": at}), at, name, color, xanchor="left", xshift=8)
-        gap = d.now("without a job")
-        wanted = calc("+", d.now("L"), gap)
+        wide = level(
+            1.17 * d.number("demand"), calc("*", calc("most", calc("+", d.now("L"), gap), d.now("demand")), 1.02)
+        )
+        low = d.now("floor")
         d.line(
-            [d.now("L"), wanted],
+            [0, wide],
+            [low, low],
+            GAP,
+            words("lowest wage: ", low),
+            width=1.6,
+            dash="dot",
+            visible=if_positive(low, True, False),
+        )
+        d.note(
+            calc("*", wide, 0.99),
+            low,
+            if_positive(low, "lowest wage", ""),
+            GAP,
+            xanchor="right",
+            yanchor="top",
+            yshift=-2,
+        )
+        d.line(
+            [d.now("L"), calc("+", d.now("L"), gap)],
             [d.now("w")] * 2,
-            "#d95f02",
+            GAP,
             words("without a job: ", gap),
             width=7,
-            visible=if_positive(calc("-", gap, 0.01), True, False),
+            visible=if_positive(some, True, False),
         )
         d.note(
             calc("+", d.now("L"), calc("*", gap, 0.5)),
             d.now("w"),
-            if_positive(calc("-", gap, 0.01), words("without a job: ", gap), ""),
-            "#b34a00",
+            if_positive(some, words("without a job: ", gap), ""),
+            GAP,
             yanchor="bottom",
             yshift=8,
         )
@@ -146,35 +171,45 @@ class Labor(Model):
             "middle left",
             hover=words("w = ", d.now("w"), "<br>L = ", d.now("L")),
         )
-        d.layout["xaxis"] = axis(
-            "People, L",
-            range=[0, level(1.17 * d.number("demand"), calc("*", calc("most", wanted, d.now("demand")), 1.02))],
-        )
+        d.layout["xaxis"] = axis("People, L", range=[0, wide])
         d.layout["yaxis"] = axis("Wage, w", range=[0, top])
         d.layout["margin"] = d.layout["margin"] | {"r": 24}
+        letters = [*d.shift, "c", "h"]
+        tell = [
+            goes(d, "the wage", d.now("w"), d.start("w")),
+            goes(d, "the number of people with a job", calc("round", d.now("L")), calc("round", d.start("L"))),
+        ]
+        nobody = "Everybody who wants a job at this wage has one."
         notes = [
             {
-                "moved": d.shift,
+                "moved": letters,
                 "text": if_positive(
-                    calc("-", gap, 0.01),
-                    words("At this wage, ", gap, " people want a job and find none."),
-                    "Everybody who wants a job at this wage has one.",
+                    some, words("At this wage, ", calc("round", gap), " more people want a job and find none."), nobody
                 ),
             }
         ]
-        story = d.story(
-            [d.outcome("w"), d.outcome("L")],
-            d.shift,
-            "Move the demand for workers. Then raise the lowest wage to the wage of the start, and move it again.",
-            notes,
+        still = if_positive(
+            low,
+            "Firms need fewer people: move demand to the left. The wage cannot fall below the dotted line. Who loses?",
+            "Firms need fewer people: move demand to the left. Then set the lowest wage, floor, to the wage of the start. Who wins, and who loses?",
         )
+        story = d.story([], letters, still, notes, tell=tell)
+        lines = [f"L = demand − {show(d.now_numbers['c'])} w", f"L = supply + {show(d.now_numbers['h'])} w"]
+        title = words("The market for work in ", d.place())
         return d.finish(
-            words("The market for work in ", d.place()),
-            story,
-            d.sliders(d.shift),
-            [],
-            "demand: L = demand − c w &nbsp; and &nbsp; supply: L = supply + h w",
+            title, story, d.sliders(d.shift), [], f"demand: {lines[0]} &nbsp; and &nbsp; supply: {lines[1]}"
         )
+
+    def _predicted(self, y, guess, first):
+        if y not in ("w", "L"):
+            return None
+        graph = self._draw_market()
+        graph._picture.story |= {"first": first, "still": "", "tell": [], "notes": []}
+        if guess is not None:
+            d = Drawing(self)
+            at = (d.now("L"), guess) if y == "w" else (guess, d.now("w"))
+            graph._picture.data.append(diamond(*at, y, guess))
+        return graph
 
 
 def labor(
@@ -195,7 +230,10 @@ def labor(
     wage = max(made["market wage"], 1)
     made.reach = {
         "demand": (0.55 * made["demand"], 1.45 * made["demand"]),
-        "supply": (made["supply"] - 0.3 * made["demand"], made["supply"] + 0.3 * made["demand"]),
+        "supply": (
+            min(max(made["supply"] - 0.3 * made["demand"], 0), made["supply"]),
+            made["supply"] + 0.3 * made["demand"],
+        ),
         "floor": (0.0, 1.6 * wage),
     }
     return made

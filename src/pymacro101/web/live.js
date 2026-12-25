@@ -208,10 +208,11 @@
       }
       const inputs = s.inputs.filter((i) => changed.includes(i.letter));
       const outcomes = s.outcomes.map((o) => ({ words: o.words, plain: o.plain, now: this.resolve(o.now), start: this.resolve(o.start) }));
-      if (outcomes.some((o) => !Number.isFinite(o.now))) return [...said, "The model has no answer for these numbers. Move a slider back."].join(" ");
+      const tell = (s.tell || []).map((t) => this.resolve(t));
+      if (outcomes.some((o) => !Number.isFinite(o.now)) || tell.some((t) => t.includes("?"))) return [...said, "The model has no answer for these numbers. Move a slider back."].join(" ");
       const both = [...inputs.map((i) => [start[i.letter], now[i.letter]]), ...outcomes.map((o) => [o.start, o.now])];
-      if (outcomes.length) {
-        if (s.speak === "times" && both.every(([a, b]) => a > 0 && b > 0)) {
+      if (outcomes.length || tell.length) {
+        if (outcomes.length && !tell.length && s.speak === "times" && both.every(([a, b]) => a > 0 && b > 0)) {
           const times = (a, b, words) => {
             const r = b / a, is = (x) => Math.abs(r - x) < 0.0005 * x;
             if (is(1)) return "the same " + words;
@@ -223,10 +224,10 @@
           said.push("With " + join(inputs.map((i) => times(start[i.letter], now[i.letter], i.words))) + ", " + this.state.the + " has "
             + join(outcomes.map((o) => times(o.start, o.now, o.words))) + than + (s.late || "") + ".");
         } else {
-          const verb = (o) => (Math.abs(o.now - o.start) < 0.0005 * Math.max(1, Math.abs(o.start)) ? o.plain + " stays at " + show(o.now)
-            : o.plain + " is " + show(o.now) + " instead of " + show(o.start));
+          const goes = (a, b) => (Math.abs(b - a) < 0.0005 * Math.max(1, Math.abs(a)) ? "stays at " + show(b)
+            : this.state.named ? "is " + show(b) + " instead of " + show(a) : (b > a ? "rises" : "falls") + " from " + show(a) + " to " + show(b));
           said.push("With " + join(inputs.map((i) => i.letter + " = " + show(now[i.letter]) + " instead of " + show(start[i.letter]))) + ", "
-            + join(outcomes.map(verb)) + ".");
+            + join(tell.length ? tell : outcomes.map((o) => o.plain + " " + goes(o.start, o.now))) + ".");
         }
       }
       for (const n of s.notes) if (this.moved(n.moved).length) said.push(this.resolve(n.text));
@@ -326,13 +327,14 @@
       range.addEventListener("input", () => { state.now[c.letter] = c.values[+range.value]; pick(); later(); });
       box.addEventListener("change", () => {
         const x = Number(box.value.replace(/\u2212/g, "-").replace(/,/g, ""));
-        if (Number.isFinite(x) && box.value.trim() && (!c.positive || x > 0)) state.now[c.letter] = x;
+        if (Number.isFinite(x) && box.value.trim() && (!c.positive || x > 0)) state.now[c.letter] = Math.min(c.most ?? Infinity, Math.max(c.least ?? -Infinity, c.whole ? Math.round(x) : x));
         pick(); later();
       });
       rows.push({ update() {
         const x = state.now[c.letter];
         range.value = near(x); range.setAttribute("aria-valuetext", show(x)); box.value = show(x);
         row.classList.toggle("moved", scene.moved([c.letter]).length > 0);
+        row.classList.toggle("asleep", !!c.needs && state.now[c.needs] === 0);   // "years of the shock" waits for a shock
       } });
     }
     let list = null;

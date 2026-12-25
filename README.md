@@ -32,7 +32,7 @@ This is an early version, so names can still change.
 - `pm.labor()`: demand and supply for work, with a wage that moves or a lowest wage
 - `pm.debt()`: public debt as a share of GDP
 - `pm.spending()`: the real interest rate and the output gap, with a multiplier if you want one
-- `pm.policy()`: the interest rate of the central bank meets the curve of spending
+- `pm.policy()`: the interest rate of the central bank meets the curve of spending. The rate stops at zero, and `premium=2` adds the extra interest that worried banks ask.
 - `pm.inflation()`: inflation, the output gap, and price shocks
 - `pm.shocks()`: demand and supply together, year by year, with **Play**
 
@@ -51,7 +51,7 @@ In Google Colab, put `%pip install -q` in the place of `pip install`.
 - **Several sliders at once**, or a box to type a number.
 - **The start stays visible.** An orange arrow is a move along the curve. A green arrow is a move of the whole curve.
 - **The equation with its numbers**, such as y = A k^(1/3) = 2 × 64^(1/3) = 8.
-- **A sentence in plain words**, such as "With 8 times the tools per person, Islandia has twice the income per person."
+- **A question at the start, and then a sentence in plain words**, such as "With 8 times the tools per person, Islandia has twice the income per person."
 
 The browser calculates the model, so the sliders also work in a saved web page and in a notebook that is not running. The graph needs the internet once, to load the drawing library. `.figure` gives the same graph as a normal Plotly figure, without sliders.
 
@@ -107,6 +107,14 @@ island = pm.production(A=2, K=800, L=100)  # a whole economy
 island.plot("extra")  # what does one more tool add?
 island.plot("markets")  # the rent of a tool and the wage of a person
 island.plot("shares")  # who earns the output?
+```
+
+Say first what you expect. The graph shows your prediction beside the answer:
+
+```python
+pm.growth(1, 3).predict(gap=2)  # how many times as rich after 60 years?
+pm.saving().predict(s=0.3, y=5, after="rest")  # where does income come to rest?
+pm.shocks().predict(e=3, x="down", after=1)  # only a direction: up, down, or same
 ```
 
 An experiment always keeps its start in the graph:

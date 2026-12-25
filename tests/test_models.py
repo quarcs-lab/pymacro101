@@ -1,8 +1,13 @@
 """The models of the long run and of the short run give the answers that you can find with a pencil."""
 
+from dataclasses import replace
+
 import pytest
 
 import pymacro101 as pm
+from pymacro101._live import Graph
+
+MODELS = ("growth", "saving", "ideas", "jobs", "labor", "debt", "spending", "policy", "inflation", "shocks")
 
 
 def end(model, letter, years, plan=None):
@@ -37,8 +42,8 @@ def test_ideas():
 
 def test_debt():
     assert end(pm.debt(), "debt", 900) == near(0.5)
-    assert "goes to 0.5" in pm.debt().plot().text
-    assert "does not stop" in pm.debt(i=0.05, g=0.03).plot().text
+    assert "goes to 50 percent of GDP" in pm.debt().plot().text
+    assert "never rests" in pm.debt(i=0.05, g=0.03).plot().text
 
 
 def test_jobs():
@@ -58,15 +63,15 @@ def test_spending_and_policy():
     assert pm.spending(R=3)["x"] == near(-2) and pm.spending(a=-1, share=0.5)["x"] == near(-2)
     assert pm.policy(a=-2)["x"] == near(-2)
     graph = pm.policy(a=-2, i=3).plot()
-    assert "The gap is closed" in pm.policy().change(a=-2, i=3).plot().text and graph
+    assert "You closed the gap." in pm.policy().change(a=-2, i=3).plot().text and graph
     assert pm.policy(a=-10, i=0)["x"] == near(-2)
     assert min(next(s for s in graph._picture.sliders if s["letter"] == "i")["values"]) == 0
 
 
 def test_inflation():
-    assert "inflation in year 9 is 4 instead of 2" in pm.inflation(e=2).plot().text
+    assert "inflation ends at 4 percent" in pm.inflation(e=2).plot().text
     for x, years in ((-8, 1), (-2, 4)):
-        assert "inflation in year 9 is 2 instead of 6" in pm.inflation(start=6, x=x, years=years).plot().text
+        assert "inflation ends at 2 percent" in pm.inflation(start=6, x=x, years=years).plot().text
 
 
 @pytest.mark.parametrize(
@@ -77,9 +82,9 @@ def test_shocks(shock, m, π, x):
     hit = pm.shocks(m=m, **shock)
     assert (hit["π"], hit["x"]) == (near(π), near(x))
     text = hit.plot().text
-    assert f"Year 1: π = {π} and x = {str(x).replace('-', '−')}." in text
+    assert f"Year 1: inflation is {π} percent, and Islandia produces {-x} percent less than normal." in text
     if "e" in shock:
-        assert "add up to −6." in text
+        assert "loses 6 percent of the output of one normal year" in text
 
 
 def test_the_table_and_the_graph_tell_the_same_story():
@@ -90,8 +95,8 @@ def test_the_table_and_the_graph_tell_the_same_story():
 
 
 def test_a_shock_starts_from_a_calm_island():
-    assert "instead of 0" in pm.shocks(e=3).plot().text and "instead of 0" in pm.inflation(e=2).plot().text
-    assert "instead of" not in pm.shocks().plot().text
+    assert "loses" in pm.shocks(e=3).plot().text and "instead of 0" in pm.inflation(e=2).plot().text
+    assert "Fuel becomes expensive" in pm.shocks().plot().text
 
 
 TYPED = {
@@ -162,3 +167,155 @@ def test_two_economies_beside_each_other():
 def test_a_new_target_starts_in_year_1():
     table = pm.shocks(v=1, target=4, start=4).change(target=2).simulate(years=20).table
     assert table["π"].tolist()[:2] == [4, 3] and table["x"].sum() == near(-2)
+
+
+# Points that could teach something wrong ---------------------------------------------------------
+
+
+def test_check_uses_many_numbers():
+    typed = pm.learn.production("A = 2, k = 1, y = A k^(1/2)")
+    answer = typed.check()
+    assert not answer.good and "is right here, but only for these numbers" in repr(answer)
+    assert answer.plot().title.endswith("two equations")
+    wrong = pm.learn.saving(TYPED["saving"].replace("k^(1/3)", "k^(1/2)")).check()
+    assert repr(wrong).count("≠") == 1 and "✓ Δk" in repr(wrong)  # the second line is right
+    other_way = pm.learn.saving(TYPED["saving"].replace("s y - d k", "-(d k - s y)"))
+    assert other_way.check().good
+
+
+def test_a_prediction_says_when():
+    more = pm.saving()
+    assert more.predict(s=0.3, y=6).text == (
+        "You predicted y = 6 at rest. The model finds y = 4.9 at rest. This year, y is 4."
+    )
+    assert "after 20 years" in more.predict(s=0.3, y=4.7, after=20).text
+    assert "Your prediction is right: y goes up from 4 to 4.9 at rest." in more.predict(s=0.3, y="up").text
+    assert "stays at 4 this year" in more.predict(s=0.3, y="same", after=0).text
+    assert "gap = 3.24 after 60 years" in pm.growth(1, 3).predict(years=60, gap=2).text
+    assert "after 30 years" in pm.growth(1, 3).predict(years=30, gap=2).text
+    assert "in year 1" in pm.shocks().predict(e=3, π=5).text
+    assert "50 percent" not in pm.debt().predict(i=0.06, debt="down").text
+    with pytest.raises(ValueError, match="does not come to rest"):
+        pm.growth(1, 3).predict(y1=200, after="rest")
+    with pytest.raises(ValueError, match="no time"):
+        pm.production(A=2, k=8).predict(k=64, y=8, after=3)
+
+
+def test_a_direction_is_a_prediction():
+    one = pm.production(A=2, k=8)
+    assert one.predict(k=64, y="up").text.startswith("Your prediction is right: y goes up from 4 to 8.")
+    assert one.predict("k = 64", "y goes down").text.startswith("You said that y goes down. In the model, y goes up")
+    assert pm.spending().predict(R=3, x="down").text.startswith("Your prediction is right: x goes down from 0 to −2.")
+    assert pm.jobs().predict(s=0.005, f=0.095, u="same").text.startswith("Your prediction is right: u stays at 5")
+    with pytest.raises(ValueError, match='"up", "down", and "same"'):
+        one.predict(k=64, y="big")
+
+
+def test_a_prediction_follows_the_sliders():
+    graph = pm.production(A=2, k=8).predict(k=64, y=8)
+    graph._state.now = graph._state.now | {"k": 27}
+    assert "The model finds y = 6." in graph.text
+
+
+def test_the_interest_rate_stops_at_zero():
+    for call in (
+        lambda: pm.policy(i=-1),
+        lambda: pm.policy().change(i=-1),
+        lambda: pm.learn.policy(TYPED["policy"].replace("i = 4", "i = -1")),
+    ):
+        with pytest.raises(ValueError, match="keep cash"):
+            call()
+    assert "cannot help more" in pm.policy(a=-10, i=0).plot().text
+    slider = next(s for s in pm.policy().plot()._picture.sliders if s["letter"] == "i")
+    assert slider["least"] == 0 and min(slider["values"]) == 0
+
+
+def test_a_risk_premium_makes_the_work_of_the_central_bank_harder():
+    assert pm.policy(a=-2, premium=3, i=0)["x"] == near(0) and pm.policy(a=-2, premium=5, i=0)["x"] == near(-4)
+
+
+def test_every_opening_asks_a_question():
+    for name in MODELS:
+        model = getattr(pm, name)()
+        for graph in model.graphs:
+            if (name, graph) != ("spending", "rounds"):
+                assert "?" in model.plot(graph).text or "find" in model.plot(graph).text, (name, graph)
+    four = pm.production(A=2, k=8).simulate(k=[1, 8, 27, 64]).plot()
+    assert four.text == "k = 1, 8, 27, and 64 give y = 2, 4, 6, and 8. What do you notice?"
+    assert ["2", "4", "6", "8"] in [list(t.text) for t in four.figure.data if t.text is not None]
+
+
+def test_a_slider_waits_for_its_shock():
+    waits = {s["letter"]: s.get("needs") for s in pm.shocks().plot()._picture.sliders}
+    assert waits["years of a"] == "a" and waits["m"] is None
+
+
+def test_small_signs():
+    assert "power = 1/3" in repr(pm.ideas()._text()) and "1/3" in repr(pm.ideas().python())
+    assert pm.learn.model("A = 2, k = 8 \n y = A ∛k")["y"] == 4
+    with pytest.raises(ValueError, match="Write 2.5"):
+        pm.learn.model("A = 2,5 \n y = 2 A")
+    assert all(pm.growth().solve().table.meaning) and "per month" in pm.jobs().meaning["Δu"]
+
+
+def moved(graph, letter: str, value: float):
+    """The same graph after a student moves one slider."""
+    state = replace(graph._state, now=graph._state.now | {letter: value})
+    return Graph(graph._engine, graph._before, state, graph._picture)
+
+
+@pytest.mark.parametrize("name", MODELS)
+def test_every_slider_changes_the_picture(name):
+    graph = getattr(pm, name)().plot()
+    # with a shock in the economy, no slider is without an effect
+    for i in ("e", "x", "a"):
+        if any(s["letter"] == i for s in graph._picture.sliders):
+            graph = moved(graph, i, 2)
+    if name == "policy":
+        graph = moved(graph, "i", 6)
+    if name == "spending":
+        graph = moved(graph, "R", 4)
+    for slider in graph._picture.sliders:
+        letter, now = slider["letter"], graph._state.now[slider["letter"]]
+        for value in (slider["values"][0], slider["values"][-1]):
+            if value != now:
+                assert drawn(moved(graph, letter, value)) != drawn(graph), (name, letter, value)
+
+
+def drawn(graph) -> str:
+    return graph.figure.to_json()
+
+
+def test_islands_that_start_with_another_income():
+    start = pm.growth(1, 3, start=50)
+    assert start["y2"] == 50 and start.simulate(years=60).table["gap"].iloc[-1] == near(1.62, 0.01)
+    assert "has only 10.2 percent" in moved(pm.growth().plot(), "first", 7).text
+
+
+def test_the_reward_comes_only_after_the_work():
+    graph = pm.policy().plot()
+    assert "You closed the gap" not in graph.text + moved(graph, "b", 4).text
+    assert "You closed the gap" in moved(moved(graph, "a", -2), "i", 3).text
+    assert "The curve turns" in moved(graph, "b", 4).text
+
+
+def test_a_slider_without_a_shock_says_what_to_do():
+    assert "Move e first" in moved(pm.shocks().plot(), "m", 2).text
+    assert "Without a shock e or a gap x" in moved(pm.inflation().plot(), "v", 1).text
+    assert "Move e first" not in moved(pm.shocks(e=3).plot(), "m", 2).text
+
+
+def test_the_lost_output_does_not_depend_on_the_central_bank():
+    for m in (0.5, 1, 2):
+        assert "loses 6 percent of the output of one normal year" in pm.shocks(m=m).change(e=3).plot().text
+
+
+def test_years_are_whole_numbers():
+    for graph, letter in ((pm.shocks(a=2).plot(), "years of a"), (pm.inflation(x=-2).plot(), "years of x")):
+        slider = next(s for s in graph._picture.sliders if s["letter"] == letter)
+        assert slider["whole"] and all(v == int(v) for v in slider["values"])
+
+
+def test_an_arrow_without_a_length_is_hidden():
+    arrows = [t for t in moved(pm.spending().plot(), "b", 4).figure.data if t.marker.symbol == "arrow"]
+    assert arrows and not any(t.visible for t in arrows)

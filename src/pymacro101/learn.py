@@ -44,7 +44,7 @@ def _typed(kind: type[Model], text: str, name: str, fast: Callable) -> Model:
     """A model of the library, written by a student."""
     made = kind(text, name)
     made.only_positive = False
-    for i in made.parts:
+    for i in (*made.parts, *made.limits):
         if i in made._numbers:
             made._number(i, made._numbers[i])
 

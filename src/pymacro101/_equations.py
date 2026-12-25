@@ -160,6 +160,7 @@ class Token:
 def split(source: str, where: str) -> list[Token]:
     """Cut a line into numbers, words, and signs."""
     source = re.sub(r"[⁰¹²³⁴⁵⁶⁷⁸⁹]+", lambda m: "^" + m.group().translate(SMALL), source)
+    source = re.sub(r"∛\s*(\([^()]*\)|[^\W\d_]\w*\*?|\d+)", r"(\1)^(1/3)", source)
     if "**" in source:
         raise EquationError(where + "Write a power with ^, as in k^(1/3).")
     tokens, at = [], 0
@@ -228,7 +229,7 @@ class Reader:
             if self.next().text == ")":
                 raise self.fail("There is one ) too many.")
             if self.next().text == ",":
-                raise self.fail("Write a large number without a comma, such as 2700.")
+                raise self.fail("Write 2.5 for two and a half. Write a large number without a comma, such as 2700.")
             raise self.fail(f"I cannot read the part that starts with {self.next().text}.")
         return tree
 
@@ -313,7 +314,7 @@ class Reader:
             raise self.fail("There are too many parentheses inside each other.")
         tree = self.sum()
         if self.next().text == ",":
-            raise self.fail("Write a large number without a comma, such as 2700.")
+            raise self.fail("Write 2.5 for two and a half. Write a large number without a comma, such as 2700.")
         if self.take().text != ")":
             raise self.fail("One ) is missing.")
         self.deep -= 1

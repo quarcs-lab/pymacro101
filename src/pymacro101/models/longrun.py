@@ -3,42 +3,69 @@
 from __future__ import annotations
 
 from pymacro101 import _equations as eq
-from pymacro101._draw import Drawing
+from pymacro101._draw import Drawing, diamond
 from pymacro101._live import CLOCK, Graph, calc, if_positive, level, when, words
-from pymacro101._look import ALONG, BLUE, GRAY, INK, QUIET, axis
+from pymacro101._look import BLUE, GAP, GRAY, INK, QUIET, axis
 from pymacro101._model import Model
+from pymacro101._say import compared, goes, percent, tenth
 from pymacro101.models._make import fast
 
 
 class Growth(Model):
     """Two economies that grow at different rates."""
 
-    keywords = ("first", "second", "start")
-    positive = ("start",)
+    keywords = ("first", "second", "y2")
+    arguments = {"y2": "start"}
+    positive = ("y2",)
     meaning = {
         "first": "growth of the first island, percent a year",
         "second": "growth of the second island, percent a year",
-        "start": "first income of the second island",
         "y1": "income of the first island",
-        "y2": "income of the second island",
+        "y2": "income of the second island in year 0",
+        "Δy1": "new income of the first island in one year",
+        "Δy2": "new income of the second island in one year",
+        "gap": "how many times as rich the second island is",
     }
-    rows = ["y1 = 100", "y2 = start", "Δy1 = first / 100 × y1", "Δy2 = second / 100 × y2"]
+    rows = ["y1 = 100", "Δy1 = first / 100 × y1", "Δy2 = second / 100 × y2", "gap = y2 / y1"]
     axes = (("first", "y1"),)
-    reach = {"first": (-1.0, 8.0), "second": (-1.0, 8.0), "start": (20.0, 200.0)}
+    reach = {"first": (-1.0, 8.0), "second": (-1.0, 8.0), "y2": (20.0, 200.0)}
     graphs = {"path": "_draw_path"}
     speak = "level"
     years = 60
+
+    @property
+    def when(self) -> int:  # a prediction about two islands is about the last year of the graph
+        return self.years
+
+    def _predicted(self, y, guess, first):
+        if y != "gap":
+            return None
+        graph = self._draw_path()
+        graph._picture.story |= {"first": first, "still": "", "notes": []}
+        if guess is not None:  # the income that the second island would have with the predicted gap
+            income = calc("*", Drawing(self).now("y1", year=self.years), guess)
+            mark = diamond(self.years, income, y, guess) | {"textposition": "middle left"}
+            graph._picture.data.append(mark)
+        return graph
 
     def _draw_path(self) -> Graph:
         d = Drawing(self)
         d.shift = [i for i in self.inputs if i in self.keywords]
         d.time(["y1", "y2"], self.years, label="Income, first island in year 0 = 100")
-        d.layout["annotations"] = []
-        for y, color, name in (("y1", BLUE, "first"), ("y2", INK, "second")):
-            d.note(self.years, d.now(y, year=self.years), name, color, xanchor="left", xshift=6)
+        for note, name in zip(d.layout["annotations"], ("first", "second"), strict=True):
+            note["text"] = name
         gap = calc("/", d.now("y2", year=self.years), d.now("y1", year=self.years))
-        told = words(f"After {self.years} years, the second island has ", gap, " times the income of the first one.")
-        story = d.story([], d.shift, told, [{"moved": d.shift, "text": told}])
+        told = if_positive(
+            calc("-", gap, 0.995),
+            words(f"After {self.years} years, the second island has ", gap, " times the income of the first one."),
+            words(
+                f"After {self.years} years, the second island has only ",
+                tenth(percent(gap)),
+                " percent of the income of the first one.",
+            ),
+        )
+        still = words(told, " What if it grows by only 2 percent? Move second.") if self.second == 3 else told
+        story = d.story([], d.shift, still, [{"moved": d.shift, "text": told}])
         return d.finish("Two islands, two growth rates", story, d.sliders(d.shift), [], "", ratio="offer")
 
 
@@ -49,9 +76,7 @@ def growth(first: float = 1, second: float = 3, start: float = 100, years: int =
     start: the income of the second island in year 0. The first island has 100.
     years: how many years the graph shows
     """
-    numbers = {"first": first, "second": second, "start": start}
-    rows = ["y1 = 100", f"y2 = {float(start):.12g}", *Growth.rows[2:]]
-    made = fast(Growth, "The two islands", numbers, rows)
+    made = fast(Growth, "The two islands", {"first": first, "second": second, "y2": start})
     made.years = int(years)
     return made
 
@@ -69,7 +94,7 @@ class Saving(Model):
         "d": "share of tools that wear out",
         "k": "tools per person",
         "y": "income per person",
-        "Δk": "new tools minus worn tools",
+        "Δk": "new tools minus worn tools, per year",
         "k*": "tools per person at rest",
         "y*": "income per person at rest",
         "c*": "income that each person can use at rest",
@@ -79,6 +104,7 @@ class Saving(Model):
     reach = {"s": (0.02, 0.8), "d": (0.02, 0.3), "k": 3.0}
     graphs = {"diagram": "_draw_diagram", "path": "_draw_path", "rest": "_draw_rest"}
     years = 60
+    when = "rest"
 
     def _parts(self) -> tuple[str, str]:
         """What adds tools, and what takes them away: s y and d k."""
@@ -109,24 +135,26 @@ class Saving(Model):
             d.line(d.sweep("k", 0, high, "k"), new, color, f"k = %{{x:.3~g}}<br>{name} = %{{y:.3~g}}")
             olds.append(old)
             news.append(new)
+        crowded = calc("-", new_rest, calc("*", high, 0.65))  # the names leave the place where the lines cross
+        far, near = calc("*", high, if_positive(crowded, 0.4, 0.99)), calc("*", high, if_positive(crowded, 0.5, 0.8))
         d.note(
-            calc("*", high, 0.99),
-            d.now(gain, at={"k": high}),
+            far,
+            d.now(gain, at={"k": far}),
             f"new tools, {gain}",
             BLUE,
             xanchor="right",
-            yanchor="top",
-            yshift=-18,
+            yanchor=if_positive(crowded, "bottom", "top"),
+            yshift=if_positive(crowded, 6, -18),
         )
         d.note(
-            calc("*", high, 0.8),
-            d.now(loss, at={"k": calc("*", high, 0.8)}),
+            near,
+            d.now(loss, at={"k": near}),
             f"worn tools, {loss}",
             INK,
-            xanchor="right",
-            yanchor="bottom",
-            yshift=2,
-            xshift=-4,
+            xanchor=if_positive(crowded, "left", "right"),
+            yanchor=if_positive(crowded, "top", "bottom"),
+            yshift=if_positive(crowded, -2, 2),
+            xshift=if_positive(crowded, 4, -4),
         )
         d.dot(
             old_rest,
@@ -136,20 +164,28 @@ class Saving(Model):
             hover=words("<b>start</b><br>resting point: k = ", old_rest),
             visible=when([i for i in d.shift if i != "k"], True, False),
         )
+        d.line([new_rest] * 2, [0, d.now(loss, at={"k": new_rest})], INK, width=1.4, dash="dot")
         d.dot(
             new_rest,
             d.now(loss, at={"k": new_rest}),
-            words("rest: k = ", new_rest),
-            "top left",
-            INK,
-            words("resting point<br>k = ", new_rest),
+            hover=words("resting point<br>k = ", new_rest),
             hollow=True,
+        )
+        left = calc("-", new_rest, calc("*", high, 0.5))
+        d.note(
+            new_rest,
+            0,
+            words("rest: k = ", new_rest),
+            yanchor="bottom",
+            yshift=3,
+            xanchor=if_positive(left, "right", "left"),
+            xshift=if_positive(left, -4, 4),
         )
         at = {"year": CLOCK}
         d.line(
             [d.now("k", **at)] * 2,
             [d.now(loss, **at), d.now(gain, **at)],
-            ALONG,
+            GAP,
             words("Δk = ", d.now(f"{gain} − ({loss})", **at)),
             width=6,
         )
@@ -165,13 +201,9 @@ class Saving(Model):
             "Year ", CLOCK, ": each person gets ", plus, " new tools and loses ", minus, ", ",
             if_positive(near, "so the island rests.", if_positive(calc("-", plus, minus), "so the number of tools grows.", "so the number of tools falls.")),
         )  # fmt: skip
-        rest = {
-            "now": self._rest(d, "y"),
-            "start": self._rest(d, "y", start=True),
-            "words": "income per person at rest",
-            "plain": "income per person at rest",
-        }
-        story = d.story([rest], letters, "Press Play, or move a slider.", [], first)
+        tell = [goes(d, "income per person at rest", self._rest(d, "y"), self._rest(d, "y", start=True))]
+        still = "Press Play. Then move s: does more saving bring growth for ever?"
+        story = d.story([], letters, still, [], first, tell)
         return d.finish(
             words("Saving, wear, and rest in ", d.place()),
             story,
@@ -195,7 +227,13 @@ class Saving(Model):
     def _draw_path(self) -> Graph:
         """Income over the years."""
         d = Drawing(self)
-        return d.path("y", self.years, rest=self._rest(d, "y"), ratio="offer")
+        return d.path(
+            "y",
+            self.years,
+            rest=self._rest(d, "y"),
+            ratio="offer",
+            still="Does income keep growing, or does it come to rest? Move s, and then k.",
+        )
 
 
 def saving(A: float = 2, s: float = 0.2, d: float = 0.1, k: float = 8, name: str = "Islandia") -> Saving:
@@ -220,6 +258,7 @@ class Ideas(Model):
     example = "ΔA = z × share × L"
     positive = ("L", "A", "power")
     parts = ("share", "n")
+    limits = {"share": (0, 0.99, "It is the part of the people who do research, so it goes from 0 to 1.")}
     meaning = {
         "share": "share of people who do research",
         "z": "ideas found by one researcher in a year",
@@ -228,8 +267,8 @@ class Ideas(Model):
         "L": "number of people",
         "A": "number of ideas",
         "researchers": "number of researchers",
-        "ΔA": "new ideas",
-        "ΔL": "new people",
+        "ΔA": "new ideas per year",
+        "ΔL": "new people per year",
         "y": "income per person",
     }
     rows = ["researchers = share × L", "ΔA = z × researchers", "ΔL = n × L", "y = A^power × (1 − share)"]
@@ -237,19 +276,35 @@ class Ideas(Model):
     reach = {"share": (0.0, 0.5), "z": (0.0, 0.6), "n": (0.0, 0.03), "power": (0.1, 1.0)}
     graphs = {"path": "_draw_path"}
     years = 100
+    when = 100
 
     def _draw_path(self) -> Graph:
         """Income over the years, beside the path of the start."""
         d = Drawing(self)
-        at_once = {
-            "now": d.now("y"),
-            "start": d.start("y"),
-            "words": "income per person in year 0",
-            "plain": "income per person in year 0",
-        }
-        graph = d.path("y", self.years, ratio="offer", more=("n", "z", "share"))
-        graph._picture.story["outcomes"].insert(0, at_once)
-        graph._picture.sliders = [s for s in graph._picture.sliders if s["letter"] not in ("L", "A")]
+        old, new = d.years(self.years, "y", start=True), d.years(self.years, "y")
+        behind = calc("-", self.years + 1, calc("sum", calc("above", new, old)))  # years with less income than before
+        late = calc("-", calc("-", self.years + 1, behind), 0.5)
+        notes = [
+            {
+                "moved": ["share"],
+                "text": if_positive(
+                    calc("-", behind, 0.5),
+                    if_positive(
+                        late,
+                        words("The new path is lower for ", behind, " years, and then it is higher."),
+                        "The new path stays lower.",
+                    ),
+                    "",
+                ),
+            }
+        ]
+        tell = [
+            compared("income today", d.now("y"), d.start("y")),
+            compared(f"income after {self.years} years", calc("last", new), calc("last", old)),
+        ]
+        still = "Move share: more people look for new ideas, and fewer people make goods. What happens today, and what happens later?"
+        graph = d.path("y", self.years, ratio="offer", more=("n", "z", "share"), notes=notes, still=still, tell=tell)
+        graph._picture.sliders = [s for s in graph._picture.sliders if s["letter"] not in ("L", "A", "power")]
         return graph
 
 
@@ -287,34 +342,73 @@ class Debt(Model):
         "deficit": "deficit without interest, as a share of GDP",
         "i": "interest rate on the debt",
         "g": "growth rate of GDP",
-        "Δdebt": "change of the debt ratio",
+        "Δdebt": "change of the debt ratio per year",
     }
     rows = ["Δdebt = (i − g) × debt + deficit"]
     axes = (("debt", "Δdebt"),)
     reach = {"debt": (0.0, 2.0), "deficit": (-0.04, 0.06), "i": (0.0, 0.1), "g": (0.0, 0.1)}
     graphs = {"path": "_draw_path"}
     speak = "level"
-    years = 40
+    years = 60
+    when = 60
 
     def _draw_path(self) -> Graph:
         """The debt ratio over the years."""
         d = Drawing(self)
-        falls = calc("-", d.now("g"), d.now("i"))
-        level_of_rest = calc("/", d.now("deficit"), falls)
+        falls = calc("-", d.now("g"), d.now("i"))  # how much faster income grows than interest
+        rest = calc("/", d.now("deficit"), falls)
+        rests = if_positive(falls, if_positive(rest, 1, 0), 0)
         first = if_positive(
             falls,
             if_positive(
-                level_of_rest,
-                words("The debt ratio goes to ", level_of_rest, ", because income grows faster than interest."),
-                "Income grows faster than interest, so the debt disappears.",
+                rest,
+                words(
+                    "Income grows faster than interest, so the debt goes to ",
+                    tenth(percent(rest)),
+                    " percent of GDP and rests there.",
+                ),
+                "Income grows faster than interest, and the government pays back, so the debt disappears. Below zero, the government has savings.",
             ),
             if_positive(
-                calc("+", calc("*", calc("-", d.now("i"), d.now("g")), d.now("debt")), d.now("deficit")),
-                "The interest rate is not below the growth rate, so the debt ratio rises and does not stop.",
-                "The government saves enough to keep the debt ratio from rising.",
+                calc("+", calc("*", calc("*", falls, -1), d.now("debt")), d.now("deficit")),
+                "Interest grows as fast as income or faster, so the debt grows and never rests.",
+                "Interest grows faster than income, but the government pays back enough, so the debt falls.",
             ),
         )
-        return d.path("debt", self.years, more=("i", "g", "deficit"), first=first, still="")
+        still = "Move i above g. What happens to the debt?"
+        end = {
+            "start": calc("last", d.years(self.years, "debt", start=True)),
+            "now": calc("last", d.years(self.years, "debt")),
+        }
+        tell = [
+            goes(
+                d,
+                f"the debt after {self.years} years",
+                tenth(percent(end["now"])),
+                tenth(percent(end["start"])),
+                " percent of GDP",
+            )
+        ]
+        graph = d.path("debt", self.years, more=("i", "g", "deficit"), first=first, still=still, tell=tell)
+        level_line = if_positive(rests, rest, 0)
+        d.line(
+            [0, self.years],
+            [level_line, level_line],
+            INK,
+            width=1.4,
+            dash="dot",
+            visible=if_positive(rests, True, False),
+        )
+        falls = calc("-", d.now("debt", year=0), rest)
+        d.note(
+            0,
+            level_line,
+            if_positive(rests, "rest", ""),
+            xanchor="left",
+            xshift=9,
+            yanchor=if_positive(falls, "top", "bottom"),
+        )
+        return graph
 
 
 def debt(debt: float = 0.6, deficit: float = 0.01, i: float = 0.03, g: float = 0.05, name: str = "Islandia") -> Debt:

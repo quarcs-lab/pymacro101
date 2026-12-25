@@ -41,6 +41,11 @@ def capital(words: str) -> str:
     return words[:1].upper() + words[1:]
 
 
+def with_article(what: str) -> str:
+    """the wage, the output gap, but only inflation"""
+    return what if what.startswith("inflation") and not what.startswith("inflation target") else f"the {what}"
+
+
 def the(name: str) -> str:
     """Some countries need an article inside a sentence: the United States."""
     needs = (

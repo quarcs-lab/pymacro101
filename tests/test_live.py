@@ -35,6 +35,21 @@ def all_graphs() -> dict:
     graphs |= {"many": one.simulate(k=[1, 8, 27]).plot("w"), "lines": solow.plot(x="k", y=["s y", "d k", "y"])}
     graphs |= {"years": solow.simulate(years=50).plot(), "other years": solow.change(s=0.3).simulate(years=9).plot("k")}
     graphs |= {"market": market.plot(x="a", y="L"), "shock": short.simulate(years=9, e={1: 2}).plot("π")}
+    hits = {
+        "growth": pm.growth(1, 3),
+        "saving": pm.saving(k=1),
+        "more saving": pm.saving().change(s=0.3),
+        "ideas": pm.ideas().change(share=0.1),
+        "debt": pm.debt().change(i=0.06),
+        "jobs": pm.jobs(),
+        "labor": pm.labor(floor=6).change(demand=170),
+        "spending": pm.spending(a=-1, share=0.5),
+        "policy": pm.policy(a=-2),
+        "inflation": pm.inflation(start=6, x=-2, years=4),
+        "shocks": pm.shocks(e=3),
+        "demand shock": pm.shocks(a=2, years=4),
+    }
+    graphs |= {f"{name} {g}": m.plot(g) for name, m in hits.items() for g in m.graphs}
     return graphs
 
 
@@ -73,9 +88,11 @@ def test_the_browser_draws_the_same_picture():
     jobs, mine = [], []
     for name, graph in GRAPHS.items():
         page = page_of(graph)
-        for now in places(graph):
-            jobs.append({"page": page, "now": now, "year": None})
-            state = type(graph._state)(**{**graph._state.__dict__, "now": graph._state.now | now})
+        for n, now in enumerate(places(graph)):
+            year = [0, 1, 5][n % 3] if graph._picture.clock else None
+            jobs.append({"page": page, "now": now, "year": year})
+            year = graph._state.year if year is None else year
+            state = type(graph._state)(**{**graph._state.__dict__, "now": graph._state.now | now, "year": year})
             scene, p = Scene(graph._engine, graph._before, state), graph._picture
             mine.append((f"{name} {now}", {"title": scene.resolve(p.title), "story": scene.story(p.story), "data": scene.resolve(p.data), "layout": scene.resolve(p.layout)}))  # fmt: skip
     done = subprocess.run(["node", Path(__file__).parent / "live.js"], input=json.dumps(jobs), capture_output=True, text=True)  # fmt: skip
@@ -90,9 +107,7 @@ def test_every_slider_works_in_every_graph(name):
     for now in places(graph, 1):
         graph_now = type(graph)(graph._engine, graph._before, type(graph._state)(**{**graph._state.__dict__, "now": graph._state.now | now}), graph._picture)  # fmt: skip
         assert len(graph_now.figure.data) > 0
-        assert "?" not in graph_now.text.replace(
-            "?", "", graph_now.text.count("larger?") + graph_now.text.count("change?")
-        )
+        assert not re.search(r"\?(?<![a-z*]\?)", graph_now.text)  # a number without an answer
         for axis in ("xaxis", "yaxis"):
             low, high = getattr(graph_now.figure.layout, axis).range or (0, 1)
             assert low < high

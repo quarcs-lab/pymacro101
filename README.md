@@ -1,7 +1,6 @@
 # pymacro101
 
 [![Tests](https://github.com/quarcs-lab/pymacro101/actions/workflows/tests.yml/badge.svg)](https://github.com/quarcs-lab/pymacro101/actions/workflows/tests.yml)
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-production-model.ipynb)
 
 Macroeconomic models for a first course, in Python. Every graph has a slider for each number of the model, so students move an economy and watch what happens.
 
@@ -16,7 +15,28 @@ Every model comes in two forms that give the same numbers and the same graphs:
 - **Learn:** write the numbers and the equations in normal mathematics, and see each step.
 - **Simulate:** get the results in one line.
 
-This is an early version. It holds the first model, the production model, and names can still change.
+Two notebooks open in Google Colab, with nothing to install on your computer:
+
+- [What happens if ...?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/move-an-economy.ipynb) Ten economies that you can move, from growth to public debt.
+- [Why are some countries richer than others?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-production-model.ipynb) One lesson about the production model, with data for 148 countries.
+
+This is an early version, so names can still change.
+
+## The models
+
+- `pm.production(A=2, k=8)`: tools, people and productivity become income
+- `pm.growth(1, 3)`: two islands that grow at different rates
+- `pm.saving(k=1)`: saving, wear, and the way to the resting point. **Play** lets the years pass.
+- `pm.ideas()`: more research means less income today and faster ideas
+- `pm.jobs()`: the unemployment rate, month by month
+- `pm.labor()`: demand and supply for work, with a wage that moves or a lowest wage
+- `pm.debt()`: public debt as a share of GDP
+- `pm.spending()`: the real interest rate and the output gap, with a multiplier if you want one
+- `pm.policy()`: the interest rate of the central bank meets the curve of spending
+- `pm.inflation()`: inflation, the output gap, and price shocks
+- `pm.shocks()`: demand and supply together, year by year, with **Play**
+
+`help(pm.saving)` shows the numbers that a model takes. Interest rates, inflation, and gaps are in percent, so 2 is 2 percent. Shares are parts of one, so a saving rate of 0.2 is 20 percent.
 
 ## Install
 
@@ -53,6 +73,8 @@ islandia.change("y = A k^(1/2)").check()  # compare your own equation with the l
 islandia.python()  # the same calculation in Python
 ```
 
+The same works for `pm.learn.saving`, `ideas`, `jobs`, `debt`, `spending`, `policy`, `inflation`, and `shocks`. `help(pm.learn.shocks)` shows the equations to type.
+
 `pm.learn.model` does the same for a model of your own, with any letters. It gets its sliders from the numbers that you type:
 
 ```python
@@ -87,6 +109,15 @@ island.plot("markets")  # the rent of a tool and the wage of a person
 island.plot("shares")  # who earns the output?
 ```
 
+An experiment always keeps its start in the graph:
+
+```python
+pm.saving().change(s=0.3).plot()  # people save more
+pm.policy().change(a=-2).plot()  # demand falls: which rate closes the gap?
+pm.shocks(m=2).change(e=3).plot()  # a price shock and a strict central bank
+pm.saving(k=1).compare(pm.saving(s=0.3, name="Mainland")).plot()  # two islands
+```
+
 Real countries work in the same way:
 
 ```python
@@ -107,6 +138,28 @@ usa.plot("world")
 - **Meaning:** the words after # explain a letter.
 
 When a line can mean two things, such as `k^1/3`, the library stops and asks. It reads a fixed grammar and never runs the text as a program.
+
+## Graphs of Macro 102
+
+These commands draw model graphs of the book [Data Science and Macroeconomic Models](https://quarcs-lab.github.io/macro102-site/) (Macro 102) again, with a slider for each number. [A test](tests/test_macro102.py) compares them with the numbers of the book, at two slider positions each.
+
+- **Figure 4.1**, more machines: `pm.production(A=1, K=8, L=64).plot(x="K", y="Y")`
+- **Figure 4.2**, the rent and the wage: `pm.production(A=1, K=1, L=1).plot("markets")`
+- **Figure 5.1**, the Solow diagram: `pm.saving(A=1, s=0.4, k=2.7).plot()`
+- **Figure 5.2**, saving and consumption: `pm.saving(A=1, s=0.4).plot("rest")`
+- **Figures 5.4 and 5.5**, more saving: `pm.saving(A=1, s=0.4).change(s=0.6).plot()`
+- **Figures 5.6 and 5.7**, machines wear out faster: `pm.saving(A=1, s=0.4).change(d=0.15).plot()`
+- **Figures 5.12 and 5.13**, a disaster: `pm.saving(A=1, s=0.4).change(k=4).plot()`
+- **Figure 6.4**, more research: `pm.ideas(share=0.03, z=1, n=0.05, power=0.6, L=100, A=60).change(share=0.35).plot()`
+- **Figure 7.5**, a wage that moves: `pm.labor(demand=100, supply=-10, c=1, h=1).change(demand=80).plot()`
+- **Figure 7.6**, a wage that does not move: add `floor=55` to the numbers of Figure 7.5
+- **Unemployment in Chapter 7:** `pm.jobs(s=0.01, f=0.2, u=10).plot()`
+- **Figures 11.3 and 11.4**, along the curve and the whole curve: `pm.spending(R=5, r=5).change(R=6).plot()` and `.change(a=2)`
+- **Figure 12.5**, demand falls and the central bank answers: `pm.policy(i=7, r=5).change(a=-2).plot()`
+- **Figure 12.12**, the cost of lower inflation: `pm.inflation(start=10, x=-2, years=5).plot()`
+- **Figure 13.9**, a price shock: `pm.shocks(e=2, v=1).plot()`
+- **Figure 13.11**, a lower target: `pm.shocks(v=1, target=4, start=4).change(target=2).plot()`
+- **Figure 13.15**, a demand shock: `pm.shocks(a=2, years=9, v=1).plot()`
 
 ## Data
 
@@ -131,7 +184,7 @@ pip install "pymacro101[print] @ git+https://github.com/quarcs-lab/pymacro101"
 uv sync
 uv run pytest
 uv run ruff check
-uv run python tools/build_notebook.py     # after a change to the notebook
+uv run python tools/build_notebook.py     # after a change to a notebook
 ```
 
 ## License

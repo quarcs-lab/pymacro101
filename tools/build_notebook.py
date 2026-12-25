@@ -1,8 +1,8 @@
-"""Writes notebooks/try-the-production-model.ipynb and runs it.
+"""Writes the notebooks and runs them.
 
     uv run python tools/build_notebook.py
 
-Change this script and not the notebook. The saved notebook has no output, so that it stays small.
+Change this script and not the notebooks. A saved notebook has no output, so that it stays small.
 """
 
 from pathlib import Path
@@ -11,17 +11,21 @@ import nbformat
 from nbclient import NotebookClient
 from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
 
-FILE = Path(__file__).resolve().parents[1] / "notebooks" / "try-the-production-model.ipynb"
+FOLDER = Path(__file__).resolve().parents[1] / "notebooks"
 INSTALL = "%pip install -q git+https://github.com/quarcs-lab/pymacro101\n\nimport pymacro101 as pm"
-BADGE = (
-    "[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)]"
-    "(https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-production-model.ipynb)"
-)
 
-CELLS = [
+
+def badge(name: str) -> str:
+    return (
+        "[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)]"
+        f"(https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/{name}.ipynb)"
+    )
+
+
+PRODUCTION = [
     f"""# Why are some countries richer than others?
 
-{BADGE}
+{badge("try-the-production-model")}
 
 You will answer this question with a small model of an island, and then with data for 148 countries.
 
@@ -121,8 +125,138 @@ You can skip this part. It shows that the library hides nothing. This command wr
 ]
 
 
-def build() -> nbformat.NotebookNode:
-    cells = [new_markdown_cell(c) if isinstance(c, str) else new_code_cell(c[1]) for c in CELLS]
+MOVE = [
+    f"""# What happens if ...?
+
+{badge("move-an-economy")}
+
+Ten small economies stand in this notebook. Each one opens with one short line, and each one has sliders. You move something, and the economy answers.
+
+You need no Python for this. Press the ▶ button at the left of each gray cell, from top to bottom. Read the question first, and say your answer aloud before you move a slider.
+
+The graphs need the internet once, to load the drawing library. After that, the sliders work inside your browser.""",
+    ("python", INSTALL),
+    """# Many years
+
+## 1. Is one percent a small difference?
+
+Two islands start with the same income. One grows by 1 percent a year, and the other by 3 percent.
+
+**Predict:** how many times as rich is the second island after 60 years? Then move **second** to 2, and to 5.""",
+    ("python", "pm.growth(1, 3).plot()"),
+    """**What happened?** A small difference becomes large, because each year grows on top of the years before. Switch the ratio scale on: steady growth becomes a straight line.""",
+    """## 2. What happens after a storm?
+
+A storm breaks seven of the eight tools of each person. People save 20 percent of their income to make new tools, and 10 percent of the tools wear out each year.
+
+**Predict:** does the island ever come back to its old income? When does it grow fastest? Press **Play** and watch the orange bar. It shows how many tools the island gains in a year.""",
+    ("python", "pm.saving(k=1).plot()"),
+    """**What happened?** The island grows fastest right after the storm. Then the new tools only replace the worn ones, and the island rests at its old income of 4.""",
+    """## 3. Can an island save its way to endless growth?
+
+Now nothing breaks, but people save 30 percent and not 20 percent.
+
+**Predict:** does income keep growing for ever? Press **Play**.""",
+    ("python", "pm.saving().change(s=0.3).plot()"),
+    """**What happened?** Income rises, and then it rests again, at a higher level. Saving more helps once. But people cannot use the part that they save.
+
+**Your task:** the next graph shows the income at rest, y*, and the part that people can use, c*. Find the saving rate **s** that gives them the most.""",
+    ("python", 'pm.saving().plot("rest")'),
+    """## 4. What if more people look for new ideas?
+
+Five percent of the people do research. Now it becomes ten percent. A researcher makes no goods, but everybody can use a new idea.
+
+**Predict:** is the island richer or poorer in the first year? And after 100 years?""",
+    ("python", "pm.ideas().change(share=0.1).plot()"),
+    """**What happened?** Income falls at once, and later the island passes its old path. Growth goes on, because everybody can use an idea at the same time.""",
+    """## 5. Why is the unemployment rate never zero?
+
+Each month, 1 percent of the workers lose their job, and 19 percent of the unemployed people find one.
+
+**Predict:** the rate starts at 10 percent. Where does it go? Then make both numbers half as large. Does the rate change? Who feels the difference?""",
+    ("python", "pm.jobs().plot()"),
+    """**What happened?** People lose jobs all the time, so somebody is always searching. When both numbers are half as large, the rate stays at 5 percent, but each search takes twice as long.""",
+    """## 6. What if the wage cannot fall?
+
+Firms need fewer people. In this graph the wage cannot go below 6.
+
+**Try this:** read how many people find no job. Then move **floor** to 0, so that the wage can fall. What do the workers win, and what do they lose?""",
+    ("python", "pm.labor(floor=6).change(demand=170).plot()"),
+    """# Good years and bad years
+
+## 7. Along the curve, or the whole curve?
+
+A higher real interest rate R makes loans expensive, so people spend less. The output gap x says how far output is above or below its normal level, in percent.
+
+**Try this:** move **R**, and then move the demand shock **a**. Which one moves the point along the curve, and which one moves the whole curve?""",
+    ("python", "pm.spending().plot()"),
+    """## 8. You are the central bank
+
+People lose confidence, and demand falls by 2 percent.
+
+**Your task:** find the interest rate **i** that brings the output gap back to zero. A green star tells you when you hit it. Then set **a** to −10. Can you still do it?""",
+    ("python", "pm.policy().change(a=-2).plot()"),
+    """**What happened?** A rate of 3 percent closes the gap. For the large shock, even a rate of zero is not low enough. This happened to many central banks after 2008.""",
+    """## 9. What does it cost to bring inflation down?
+
+Fuel becomes expensive, and inflation jumps from 2 to 4 percent. In this model it stays there, because people expect next year what they saw this year.
+
+**Your task:** bring inflation back to 2 percent with the output gap **x** and its **years**. Find two ways. Compare the sum of the gaps under the title.""",
+    ("python", "pm.inflation(e=2).plot()"),
+    """**What happened?** One very bad year and four slightly bad years cost the same in total. The sum of the gaps is −4 each time.""",
+    """## 10. A shock from start to end
+
+Now everything works together. Inflation rises by itself, the central bank answers, and output falls.
+
+**Predict:** how do inflation and output come back? Press **Play**.""",
+    ("python", "pm.shocks(e=3).plot()"),
+    """**Try this:** move **m**. A strict central bank has a large m. Inflation rises less, but what happens to output in the first year? Look at the sum of the gaps too.
+
+The next graph has a different shock: four good years.""",
+    ("python", "pm.shocks(a=2, years=4).plot()"),
+    """**What happened?** The boom feels good, and inflation rises slowly. When it ends, output falls below its normal level, until inflation is back. The gaps of all years add up to almost zero.""",
+    """## 11. When does public debt stop growing?
+
+The debt of the government is 60 percent of GDP. Income grows by 5 percent, and the interest rate is 3 percent.
+
+**Predict:** what happens when the interest rate rises to 6 percent? Move **i**.""",
+    ("python", "pm.debt().plot()"),
+    """**What happened?** When income grows faster than interest, the debt ratio comes to rest. When the interest rate is higher than the growth rate, the ratio rises faster and faster.""",
+    """# Write a model yourself
+
+Every graph above comes from a few equations. You can type them in normal mathematics, change them, and get the same graph. This is the model of section 10:""",
+    (
+        "python",
+        """island = pm.learn.shocks(\"\"\"
+    b = 2                          # interest sensitivity
+    m = 1/2                        # how strongly the central bank answers
+    v = 1/2                        # how strongly inflation answers to the gap
+    target = 2                     # inflation target
+    past π = 2                     # inflation of last year
+    a = 0                          # demand shock
+    e = 0                          # price shock
+    x = a - b m (π - target)       # output gap
+    π = past π + v x + e           # inflation
+\"\"\")
+
+island.equations()""",
+    ),
+    "What do you expect in the first year after a price shock of 3? Change the 5, and run the cell.",
+    ("python", 'island.predict("e = 3", "π = 5")'),
+    ("python", 'island.change("e = 3").plot()'),
+    """## Extra: the same model in plain Python
+
+You can skip this part. The library writes the program for you:""",
+    ("python", "pm.saving(k=1).python(years=60)"),
+    "And these are the years as a table:",
+    ("python", "pm.saving(k=1).simulate(years=10)"),
+]
+
+NOTEBOOKS = {"try-the-production-model": PRODUCTION, "move-an-economy": MOVE}
+
+
+def build(rows: list) -> nbformat.NotebookNode:
+    cells = [new_markdown_cell(c) if isinstance(c, str) else new_code_cell(c[1]) for c in rows]
     for i, cell in enumerate(cells):
         cell["id"] = f"cell-{i:02d}"
     book = new_notebook(cells=cells)
@@ -134,11 +268,12 @@ def build() -> nbformat.NotebookNode:
 
 
 if __name__ == "__main__":
-    test = build()
-    for cell in test.cells:
-        if cell.source == INSTALL:
-            cell.source = "import pymacro101 as pm"  # test the code of this folder and not the published one
-    NotebookClient(test, timeout=120, kernel_name="python3").execute()
-    FILE.parent.mkdir(exist_ok=True)
-    nbformat.write(build(), FILE)
-    print(FILE, "runs without an error,", len(test.cells), "cells")
+    FOLDER.mkdir(exist_ok=True)
+    for name, rows in NOTEBOOKS.items():
+        test = build(rows)
+        for cell in test.cells:
+            if cell.source == INSTALL:
+                cell.source = "import pymacro101 as pm"  # test the code of this folder and not the published one
+        NotebookClient(test, timeout=120, kernel_name="python3").execute()
+        nbformat.write(build(rows), FOLDER / f"{name}.ipynb")
+        print(name, "runs without an error,", len(test.cells), "cells")

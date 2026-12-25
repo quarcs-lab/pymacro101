@@ -7,6 +7,7 @@ from collections.abc import Callable
 
 from pymacro101 import _equations as eq
 from pymacro101._live import (
+    CLOCK,
     NAME,
     START_NAME,
     THE_NAME,
@@ -21,13 +22,15 @@ from pymacro101._live import (
     words,
 )
 from pymacro101._look import ALONG, BLUE, GRAY, GUESS, INK, QUIET, SHIFT, axis, look
-from pymacro101._words import capital, clean, show, the
+from pymacro101._words import capital, clean, show, the, with_article
 
 
 def positions(value: float, start: float, reach: tuple[float, float] | float | None) -> list[float]:
     """The numbers where a slider can stop. Its start and its present value are always among them."""
     if isinstance(reach, tuple):
         low, high = reach
+        room = (high - low) / 2  # a start at the end of the slider also gets some room
+        low, high = start - room if start < low else low, start + room if start >= high else high
     elif start > 0:
         low, high = 0, start * (reach or 3)
     else:
@@ -50,6 +53,7 @@ class Drawing:
     """Collects the parts of one graph. Every part is described for the start and for now."""
 
     def __init__(self, model, before=None, text: Callable | None = None, named: bool = False, plan=None, year=None):
+        named = named or model._two
         text = text or (lambda m: m._text())
         before = before or model._before or model
         self.model, self.named, self.year = model, named, year
@@ -118,7 +122,11 @@ class Drawing:
                 "xaxis": "x" + panel,
                 "yaxis": "y" + panel,
                 "line": {"color": color, "width": width} | ({"dash": dash} if dash else {}),
-                "hovertemplate": hover + "<extra></extra>" if hover else None,
+                "hovertemplate": (
+                    words(hover, "<extra></extra>") if isinstance(hover, dict) else hover + "<extra></extra>"
+                )
+                if hover
+                else None,
                 "hoverinfo": None if hover else "skip",
                 **more,
             }
@@ -265,7 +273,7 @@ class Drawing:
         for x in self.lines:
             if x.name == name and x.right is not None and not x.is_number:
                 holes = {i: f"⟦{i}⟧" for i in self.names}
-                rows.append(f"{eq.write(x, 'html')} = {eq.write(x.right, 'html', holes)} = ⟦{name}⟧")
+                rows.append(f"{eq.write(x, 'html')} = {eq.write(x.right, 'html', holes)} = ⟦!{name}⟧")
         return rows
 
     def story(self, outcomes: list[dict], letters: list[str], still: object, notes: list[dict], first: object = None):
@@ -279,8 +287,8 @@ class Drawing:
         return {"inputs": inputs, "outcomes": outcomes, "speak": speak, "still": still, "notes": notes, "first": first}
 
     def outcome(self, source: str, after: str = "", name: str | None = None, **more) -> dict:
-        plain = name or self.meaning.get(source) or source
-        what = plain if name or self.meaning.get(source) else f"value of {source}"
+        meaning = name or self.meaning.get(source)
+        what, plain = meaning or f"value of {source}", with_article(meaning) if meaning else source
         ends = {"now": self.now(source, **more), "start": self.start(source, **more)}
         return {"words": what + after, "plain": plain + after} | ends
 
@@ -290,6 +298,8 @@ class Drawing:
             now, start = self.now_numbers[i], self.start_numbers[i]
             reach = self.model.reach.get(i)
             values = positions(now, start, reach)
+            if i in self.model.parts:
+                values = [v for v in values if abs(v) < 1]
             found.append(
                 {
                     "letter": i,
@@ -309,7 +319,7 @@ class Drawing:
 
     # Whole graphs -----------------------------------------------------------------------------------
 
-    def curve(self, x: str, y: str, guess=None, first=None, notes=None, title=None, values=None) -> Graph:
+    def curve(self, x: str, y: str, guess=None, first=None, notes=None, title=None, values=None, flip=False) -> Graph:
         """One letter against another one: a move along the curve, or a move of the whole curve."""
         letters = [i for i in self.needs(y) if i != x]
         self.shift = [*letters, "equation"]
@@ -392,6 +402,8 @@ class Drawing:
         nows = [new, old, self.now(y)] + ([guess] if guess is not None else [])
         self.layout["xaxis"] = axis(self.axis(x), range=[low, high])
         self.layout["yaxis"] = axis(self.axis(y), range=self.range([old], nows))
+        if flip:
+            self.flip()
         about = [
             {
                 "moved": [x],
@@ -413,6 +425,22 @@ class Drawing:
             self.equation(y),
             next((eq.write(row, "html") for row in self.lines if row.name == y), ""),
         )
+
+    def flip(self) -> None:
+        """Change the two axes: economists put a price or an interest rate on the vertical axis."""
+        sides = {"top left": "top right", "bottom right": "bottom left", "top right": "top right"}
+        for t in self.data:
+            t["x"], t["y"] = t["y"], t["x"]
+            for side in ("textposition",):
+                if isinstance(t.get(side), str):
+                    t[side] = sides.get(t[side], t[side])
+                elif side in t:
+                    t[side] = "top right"
+        for a in self.layout["annotations"]:
+            a["x"], a["y"] = a["y"], a["x"]
+            a |= {"xanchor": "center", "yanchor": "bottom", "xshift": calc("*", a["yshift"], 2.4), "yshift": 2}
+        self.layout["xaxis"], self.layout["yaxis"] = self.layout["yaxis"], self.layout["xaxis"]
+        self.layout["margin"] = self.layout["margin"] | {"t": 26, "r": 30}
 
     def place(self) -> object:
         return the(self.model.place) if not self.named else THE_NAME
@@ -451,6 +479,7 @@ class Drawing:
             news.append(new)
         self.layout["xaxis"] = axis(self.axis(x), range=[low, high])
         self.layout["yaxis"] = axis("", range=self.range(olds, news))
+        self.layout["margin"]["r"] = max(64, 20 + 8 * max(len(s) for s in sources))
         still = "Move a slider, and see which curve moves."
         names = [
             i for i in self.names if any(i in _letters(self.tree(s)) for s in sources) and i not in self.now_numbers
@@ -462,34 +491,98 @@ class Drawing:
             [row for i in sorted(names) for row in self.equation(i)],
         )
 
-    def path(self, y: str, years: int, unit: str = "year", guess=None, notes=None, title=None, first=None) -> Graph:
-        """One letter over the years: the path of the start, and the path of now."""
-        letters = [i for i in self.needs(y) if i not in self.planned]
+    def path(
+        self,
+        y: str | list[str],
+        years: int,
+        unit="year",
+        rest=None,
+        notes=None,
+        title=None,
+        first=None,
+        more=(),
+        ratio="",
+        panel="",
+        still=None,
+        label=None,
+    ) -> Graph:
+        """One or more letters over the years: the path of the start, and the path of now."""
+        ys = [y] if isinstance(y, str) else y
+        letters = [i for i in self.now_numbers if i in {*self.needs(*ys), *more} and i not in self.planned]
         self.shift = [*letters, "equation"]
-        time = list(range(years + 1))
-        old, new = self.years(years, y, start=True), self.years(years, y)
-        hover = f"{unit} %{{x}}<br>{y} = %{{y:.3~g}}"
-        self.line(time, old, GRAY, f"<b>start</b><br>{hover}", dash="dash", visible=when(self.shift, True, False))
-        self.line(time, new, BLUE, hover, **({"mode": "lines+markers", "marker": {"size": 6}} if years <= 20 else {}))
-        self.ends(years, calc("last", new), calc("last", old), start_text="no shock" if self.shock else None)
-        self.layout["xaxis"] = axis(capital(unit), range=[0, years])
-        self.layout["yaxis"] = axis(self.axis(y), range=self.range([old], [new, old], 1.15))
+        self.time(ys, years, unit, rest=rest, panel=panel, label=label)
+        y = ys[0]
         what = self.meaning.get(y) or y
-        still = f"Move a slider, and see how the path of {what} changes."
+        if still is None:
+            still = f"Move a slider, and see how the path of {what} changes."
         if self.shock:
             still = "The dashed line shows the years without the shock. " + still
-        end = {
-            "now": calc("last", new),
-            "start": calc("last", old),
-            "words": f"{what} after {years} {unit}s",
-            "plain": f"{what} after {years} {unit}s",
-        }
+        ends = []
+        for one in ys:
+            new, old = self.years(years, one), self.years(years, one, start=True)
+            said = f"{self.meaning.get(one) or f'value of {one}'} after {years} {unit}s"
+            ends.append(
+                {"now": calc("last", new), "start": calc("last", old), "words": said, "plain": with_article(said)}
+            )
         return self.finish(
             title or words(f"{capital(what)} in ", self.place()),
-            self.story([end], letters, still, notes or [], first),
+            self.story(ends, letters, still, notes or [], first),
             self.sliders(letters),
             [],
+            ratio=ratio,
         )
+
+    def time(
+        self, ys: list[str], years: int, unit: str = "year", rest=None, panel="", clock=False, room=1.15, label=None
+    ) -> None:
+        """The part of a graph that shows letters over the years."""
+        time = list(range(years + 1))
+        olds, news = [], []
+        for y, color in zip(ys, (BLUE, INK, SHIFT), strict=False):
+            old, new = self.years(years, y, start=True), self.years(years, y)
+            hover = f"{unit} %{{x}}<br>{self.meaning.get(y) or y}: %{{y:.3~g}}"
+            self.line(
+                time,
+                old,
+                GRAY if len(ys) == 1 else color,
+                f"<b>start</b><br>{hover}",
+                panel,
+                width=2,
+                dash="dash",
+                opacity=0.7,
+                visible=when(self.shift, True, False),
+            )
+            points = {"mode": "lines+markers", "marker": {"size": 6}} if years <= 20 else {}
+            self.line(time, new, color, hover, panel, **points)
+            olds.append(old)
+            news.append(new)
+            if len(ys) > 1:
+                self.note(years, calc("last", new), y, color, panel, xanchor="left", xshift=6)
+            elif not panel:
+                self.ends(years, calc("last", new), calc("last", old), start_text="no shock" if self.shock else None)
+            if clock:
+                self.dot(
+                    CLOCK,
+                    self.now(y, year=CLOCK),
+                    color=color,
+                    panel=panel,
+                    hover=words(f"{unit} ", CLOCK, f"<br>{y} = ", self.now(y, year=CLOCK)),
+                )
+        extra = []
+        if rest is not None:
+            self.line([0, years], [rest, rest], INK, panel=panel, width=1.4, dash="dot")
+            self.note(years, rest, "rest", INK, panel, xanchor="right", yanchor="bottom")
+            extra = [rest]
+        self.layout["xaxis" + panel] = axis(capital(unit), range=[0, years]) | (
+            {"anchor": "y" + panel} if panel else {}
+        )
+        title = label or (self.axis(ys[0]) if len(ys) == 1 else " and ".join(ys))
+        self.layout["yaxis" + panel] = axis(title, range=self.range(olds, [*news, *olds, *extra], room)) | (
+            {"anchor": "x" + panel} if panel else {}
+        )
+
+    def two_panels(self) -> None:
+        self.layout["xaxis"]["domain"], self.layout["xaxis2"]["domain"] = [0, 0.45], [0.58, 1]
 
 
 def _letters(tree: object) -> set[str]:

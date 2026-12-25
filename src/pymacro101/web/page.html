@@ -13,6 +13,7 @@
   #equations { margin: 2px 0 10px; padding: 6px 10px; background: #f4f6f9; border-radius: 6px; font-size: 15px; overflow-x: auto; white-space: nowrap; }
   #equations:empty { display: none; }
   #equations b { font-weight: 600; } #equations b.moved { color: #1d5fb4; }
+  .scale { display: block; margin: 0 0 6px; color: #595959; cursor: pointer; }
   sup { line-height: 0; font-size: 72%; }
   .row { display: grid; grid-template-columns: minmax(150px, 240px) 1fr 78px; gap: 12px; align-items: center; min-height: 36px; }
   .row label span { color: #595959; } .row.moved label b { color: #1d5fb4; }
@@ -30,6 +31,7 @@
     body { padding: 10px; } #story { min-height: 66px; }
     .row { grid-template-columns: 1fr 78px; gap: 0 10px; margin-bottom: 4px; }
     .row label, .row.place select { grid-column: 1 / -1; }
+    .row.clock { grid-template-columns: auto 1fr 78px; }
   }
 </style>
 </head>
@@ -37,6 +39,7 @@
 <h1 id="title"></h1>
 <p id="story" aria-live="polite"></p>
 <div id="chart"></div>
+<div id="scales"></div>
 <div id="equations"></div>
 <div id="sliders"></div>
 <button type="button" id="reset">Back to the start</button>

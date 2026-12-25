@@ -25,6 +25,7 @@ class Typed(Model):
     """The production model, written by a student."""
 
     keywords = ("A", "k", "K", "L")
+    example = "y = A k^(1/3)"
     meaning = {
         "A": "productivity",
         "K": "number of tools",
@@ -617,5 +618,6 @@ def production(
 
 
 class _Rules:
+    parts = ()
     meaning = Typed.meaning
     only_positive = True

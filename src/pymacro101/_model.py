@@ -110,11 +110,16 @@ class Model:
     reach: dict[str, float | tuple[float, float]] = {}  # how far a slider goes: 3 times the start, or (0, 1)
     speak = "times"  # "twice the income", or "level": "inflation is 3 instead of 2"
     only_positive = False
+    parts: tuple[str, ...] = ()  # the numbers that are a part of a whole, so they stay between −1 and 1
+    keywords: tuple[str, ...] = ()  # the numbers that the short form also has
+    arguments: dict[str, str] = {}  # their names in the short form, when they differ
+    example = ""
     hidden: tuple[str, ...] = ()
     unit = ""  # stands after the name of an axis
     time = "year"
     _before: Model | None = None
     _note = ""
+    _two = False  # True when two different economies stand in one graph
     _fast: Callable | None = None
 
     def __init__(self, text: str, name: str):
@@ -179,6 +184,10 @@ class Model:
             raise ValueError(f"{what} has to be a normal number, not {number}.")
         if self.only_positive and number <= 0:
             raise ValueError(f"{what} has to be larger than zero, not {show(number)}.")
+        if letter in self.parts and not abs(number) < 1:
+            raise ValueError(
+                f"{what} is a part of a whole. For {show(number)} percent, write {letter}={show(number / 100)}."
+            )
         return clean(number)
 
     # See the model -----------------------------------------------------------------------------
@@ -243,7 +252,7 @@ class Model:
     def python(self, years: int = 50) -> Code:
         """The Python program that does the same calculation, without this library."""
         lines = eq.read(self._text())
-        return Code(eq.python(lines, eq.numbers_of(lines), lambda v: f"{clean(v):.12g}", years))
+        return Code(eq.python(lines, eq.numbers_of(lines), lambda v: f"{clean(v):.12g}", years, self._plan()))
 
     # Try something --------------------------------------------------------------------------------
 
@@ -265,7 +274,7 @@ class Model:
                 self._replace(rows, line)
                 changed += [part.strip() for part in line.partition("#")[0].split(",")]
             other._read("\n".join(rows))
-        new = {eq.GREEK.get(i, i): v for i, v in new.items()}
+        new = self._own_names(new)
         for letter in new:
             if letter not in other._numbers:
                 raise ValueError(
@@ -279,6 +288,11 @@ class Model:
         other.name = name or (f"{self.place}, " + ", ".join(changed))
         other.place = name or self.place
         return other
+
+    def _own_names(self, numbers: dict[str, object]) -> dict[str, object]:
+        """The short form writes inflation and years, and the model writes π and years of a."""
+        short = {word: letter for letter, word in self.arguments.items() if letter in self._numbers}
+        return {short.get(i, eq.GREEK.get(i, i)): v for i, v in numbers.items()}
 
     def _replace(self, rows: list[str], line: object) -> None:
         if not isinstance(line, str) or "=" not in line:
@@ -302,7 +316,7 @@ class Model:
             if not found:
                 raise ValueError('Write a prediction with numbers, for example .predict("k = 64", "y = 32").')
             numbers[found[1]] = float(found[2].replace("−", "-"))
-        numbers = {eq.GREEK.get(i, i): v for i, v in numbers.items()}
+        numbers = self._own_names(numbers)
         guess = {i: v for i, v in numbers.items() if i not in self._changeable()}
         new = {i: v for i, v in numbers.items() if i not in guess}
         wrong = [i for i in guess if i not in self._values]
@@ -428,6 +442,10 @@ class Model:
             raise ValueError(f"The table has no {y!r}. You can draw: {', '.join(table.columns)}.")
         return y
 
+    def _plan(self) -> dict:
+        """Shocks that the model puts into some years by itself."""
+        return {}
+
     def _simulate_years(self, years: int, shocks: dict[str, dict[int, float]]) -> Result:
         """Year 0 is the economy as it is. A shock such as e={1: 2} lasts only in the years that it names."""
         if not eq.moves(self._lines):
@@ -435,7 +453,7 @@ class Model:
                 "This model has no time. Add an equation such as Δk = s y − d k, or use the values of one letter, "
                 f"for example .simulate({self.inputs[0]}=[1, 2, 3])."
             )
-        plan = {}
+        plan = self._plan()
         for letter, when_and_how in shocks.items():
             if isinstance(when_and_how, (list, tuple)):
                 when_and_how = dict(enumerate(when_and_how, start=1))
@@ -444,8 +462,9 @@ class Model:
                     f"Write a shock with its years, for example {self.inputs[-1]}={{1: 2}}. You can use: {', '.join(self.inputs)}."
                 )
             plan[letter] = {"years": {str(int(t)): float(v) for t, v in when_and_how.items()}, "rest": self[letter]}
+        stocks = [i for i in eq.moves(self._lines) if not i.startswith("past ")]
         path = Engine(self._lines, self._numbers, plan).path(self._numbers, years)
-        letters = [i for i in self._letters() if len({clean(v[i]) for v in path}) > 1]
+        letters = [i for i in self._letters() if i in stocks or len({clean(v[i]) for v in path}) > 1]
         table = pd.DataFrame(
             {i: [clean(v[i]) for v in path] for i in letters}, index=pd.Index(range(years + 1), name=self.time)
         )
@@ -462,7 +481,22 @@ class Model:
         letters = [i for i in self._letters() if all(i in m._letters() for m in models)]
         table = pd.DataFrame({m.name: [m[i] for i in letters] for m in models}, index=pd.Index(letters))
         table.insert(0, "meaning", [self.meaning.get(i, "") for i in letters])
-        return Result(" and ".join(m.name for m in models), table)
+        draw = None
+        if len(others) == 1 and "path" in self.graphs and type(others[0]) is type(self) and eq.moves(self._lines):
+            draw = lambda: self._draw_beside(others[0])  # noqa: E731
+        return Result(" and ".join(m.name for m in models), table, draw)
+
+    def _draw_beside(self, other) -> Graph:
+        """The paths of two economies in one graph. The sliders move this one."""
+        me = copy.copy(self)
+        me._before, me._two = other, True
+        graph = me._plot("path", None, None)
+        graph._picture.title = f"{self.place} and {other.place}"
+        if self.speak == "times":  # "of Mainland after 60 years", and not "after 60 years of Mainland"
+            story = graph._picture.story
+            story["late"] = f" after {self.years} {self.time}s"
+            story["outcomes"] = [o | {"words": o["words"].replace(story["late"], "")} for o in story["outcomes"]]
+        return graph
 
     def check(self) -> Check:
         """Compare your equations with the model of the library, letter by letter."""
@@ -530,6 +564,7 @@ class _Free:
     """A prediction may be any number."""
 
     only_positive = False
+    parts = ()
 
     def __init__(self, meaning: dict[str, str]):
         self.meaning = meaning

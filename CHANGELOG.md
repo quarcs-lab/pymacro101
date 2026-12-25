@@ -1,5 +1,17 @@
 # Changes
 
+## 0.3.0
+
+- Ten new models: `growth`, `saving`, `ideas`, `jobs`, `labor`, `debt`, `spending`, `policy`, `inflation`, and `shocks`
+- Eight of them also in the learning form, such as `pm.learn.saving`
+- A Play button that lets the years pass, with the diagram and the path side by side
+- A switch for a ratio scale
+- `compare` draws the paths of two economies in one graph
+- A saving rate of 20 gets a message that asks for 0.2
+- The Python program of `python()` also puts a shock into the right years
+- A second notebook with ten economies, and the commands for graphs of Macro 102
+
+
 ## 0.2.0
 
 - Every graph has a slider for each number of the model. Several sliders move together, and the start stays visible.

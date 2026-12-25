@@ -127,6 +127,7 @@ class Engine:
                 known.update(names)
         self.moves, self.plan = {i: list(m) for i, m in eq.moves(lines).items()}, plan or {}
         self._memory: dict[tuple, dict[str, float]] = {}
+        self._paths: dict[tuple, list[dict[str, float]]] = {}
 
     def run(self, numbers: dict[str, float]) -> dict[str, float]:
         key = tuple(numbers.items())
@@ -145,17 +146,27 @@ class Engine:
 
     def path(self, numbers: dict[str, float], years: int) -> list[dict[str, float]]:
         """All values of year 0, 1, 2, and so on. Year 0 is the economy before anything happens."""
+        key = (*numbers.items(), years)
+        if key in self._paths:
+            return self._paths[key]
+        if len(self._paths) > 60:
+            self._paths.clear()
         now, found = dict(numbers), []
+
+        def number(x: float | str) -> float:
+            return numbers[x] if isinstance(x, str) else x  # a shock can last "length" years
+
         for t in range(years + 1):
             for letter, p in self.plan.items():
                 if "years" in p:
                     now[letter] = p["years"].get(str(t), p["rest"])
                 else:
-                    now[letter] = numbers[letter] if p["first"] <= t <= p["last"] else p["rest"]
+                    now[letter] = numbers[letter] if number(p["first"]) <= t <= number(p["last"]) else p["rest"]
             v = self.run(dict(now))
             found.append(v)
             for letter, (how, by) in self.moves.items():
                 now[letter] = now[letter] + v[by] if how == "add" else v[by]
+        self._paths[key] = found
         return found
 
     def data(self) -> dict:
@@ -341,7 +352,7 @@ class Scene:
             gives = join([times(start[i["letter"]], now[i["letter"]], i["words"]) for i in inputs])
             brings = join([times(o["start"], o["now"], o["words"]) for o in outcomes])
             than = f" of {the(self.state.start_name)}" if self.state.named else ""
-            told.append(f"With {gives}, {the(self.state.name)} has {brings}{than}.")
+            told.append(f"With {gives}, {the(self.state.name)} has {brings}{than}{s.get('late', '')}.")
         elif outcomes:
             gives = join(
                 [f"{i['letter']} = {said(now[i['letter']])} instead of {said(start[i['letter']])}" for i in inputs]
@@ -400,6 +411,7 @@ class Picture:
     clock: dict | None = None
     height: int = 380
     source: str = ""
+    ratio: str = ""  # "offer" shows a switch for a ratio scale, and "on" also starts with it
 
 
 class Graph:
@@ -428,7 +440,13 @@ class Graph:
     @property
     def figure(self) -> go.Figure:
         scene, p = self._scene, self._picture
-        fig = go.Figure(data=scene.resolve(p.data), layout=scene.resolve(p.layout))
+        layout = scene.resolve(p.layout)
+        if p.ratio == "on":
+            layout["yaxis"] |= {"type": "log", "range": None, "autorange": True}
+            for note in layout["annotations"]:
+                if note.get("yref") == "y":
+                    note["y"] = math.log10(note["y"]) if note["y"] > 0 else -3
+        fig = go.Figure(data=scene.resolve(p.data), layout=layout)
         if p.source:
             fig.add_annotation(
                 text=p.source, xref="paper", yref="paper", x=0, y=0, yshift=-62, xanchor="left", yanchor="top",
@@ -461,6 +479,7 @@ class Graph:
             "clock": p.clock,
             "height": p.height,
             "source": p.source,
+            "ratio": p.ratio,
         }
         web = files("pymacro101") / "web"
         text = json.dumps(_whole(page), ensure_ascii=False, allow_nan=False).replace("<", "\\u003c")

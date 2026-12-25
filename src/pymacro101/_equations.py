@@ -752,14 +752,33 @@ def text(tree: object) -> str:
     return write(tree, "text")
 
 
-def python(lines: list[Line], numbers: dict[str, float], show: Callable[[float], str], years: int) -> str:
-    """The Python program that does the same calculation."""
+ALWAYS = 9999  # the last year of a change that stays
+
+
+def python(
+    lines: list[Line], numbers: dict[str, float], show: Callable[[float], str], years: int, plan: dict | None = None
+) -> str:
+    """The Python program that does the same calculation. A plan names the years in which a shock comes."""
     _, order = solve([x for x in lines if not (x.name or "").startswith("next ")], numbers)
     later = [x for x in lines if (x.name or "").startswith("next ")]
     code: list[tuple[str, str]] = []
     needs_solver = False
+    timed: list[tuple[str, str]] = []
     for x in lines:
-        if x.name in numbers:
+        shock = (plan or {}).get(x.name)
+        if shock and numbers[x.name] != shock["rest"]:
+            last = shock["last"]
+            until = _write_name(last, "python") if isinstance(last, str) else str(last)
+            when = (
+                f"year == {last}"
+                if last == shock["first"]
+                else f"year >= {shock['first']}"
+                if last == ALWAYS
+                else f"{shock['first']} <= year <= {until}"
+            )
+            size = show(numbers[x.name])
+            timed.append((f"{_write_name(x.name, 'python')} = {size} if {when} else {show(shock['rest'])}", x.meaning))
+        elif x.name in numbers:
             code.append((f"{_write_name(x.name, 'python')} = {show(numbers[x.name])}", x.meaning))
     body: list[tuple[str, str]] = []
     for group in [*order, *([x] for x in later)]:
@@ -791,14 +810,14 @@ def python(lines: list[Line], numbers: dict[str, float], show: Callable[[float],
             )
             body.append(
                 (
-                    f"{words}{',' if len(names) == 1 else ''} = fsolve(distance, [1] * {len(names)})",
+                    f"{words}{',' if len(names) == 1 else ''} = root(distance, {[1] * len(names)}).x",
                     "solve them together",
                 )
             )
     needs_numpy = any("np." in c for c, _ in body)
     steps = moves(lines)
     if steps:
-        body = [("    " + c, m) for c, m in body]
+        body = [("    " + c, m) for c, m in [*timed, *body]]
         code.append((f"for year in range({years}):", ""))
         code += body
         for letter, (how, through) in steps.items():
@@ -809,7 +828,7 @@ def python(lines: list[Line], numbers: dict[str, float], show: Callable[[float],
     else:
         code += body
     top = (["import numpy as np"] if needs_numpy else []) + (
-        ["from scipy.optimize import fsolve"] if needs_solver else []
+        ["from scipy.optimize import root"] if needs_solver else []
     )
     wide = min(48, max(len(c) for c, m in code if m) if any(m for _, m in code) else 0)
     rows = [f"{c:<{wide}}  # {m}" if m else c for c, m in code]

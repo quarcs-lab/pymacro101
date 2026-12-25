@@ -19,9 +19,16 @@ from collections.abc import Callable
 
 from pymacro101 import _equations as eq
 from pymacro101._model import Model
-from pymacro101.models import production as _production_module
+from pymacro101.models import jobs as _jobs
+from pymacro101.models import longrun as _long
+from pymacro101.models import production as _production
+from pymacro101.models import shortrun as _short
 
-__all__ = ["model", "production"]
+__all__ = ["debt", "ideas", "inflation", "jobs", "model", "policy", "production", "saving", "shocks", "spending"]
+
+
+def __dir__() -> list[str]:
+    return __all__  # a notebook suggests only these names
 
 
 def model(text: str, name: str = "My model") -> Model:
@@ -33,13 +40,23 @@ def model(text: str, name: str = "My model") -> Model:
     return Model(text, name)
 
 
-def _typed(kind: type[Model], text: str, name: str, fast: Callable, example: str) -> Model:
+def _typed(kind: type[Model], text: str, name: str, fast: Callable) -> Model:
     """A model of the library, written by a student."""
     made = kind(text, name)
     made.only_positive = False
-    made._fast = lambda numbers: fast(name=name, **{i: v for i, v in numbers.items() if i in kind.keywords})
+    for i in made.parts:
+        if i in made._numbers:
+            made._number(i, made._numbers[i])
+
+    def short_form(numbers: dict[str, float]) -> Model:
+        given = {kind.arguments.get(i, i): v for i, v in numbers.items() if i in kind.keywords}
+        if "years" in given:
+            given["years"] = int(given["years"])
+        return fast(name=name, **given)
+
+    made._fast = short_form
     if len(made._lines) == len(made._numbers):
-        raise eq.EquationError(f"The model has numbers but no equation yet. Add one, for example: {example}")
+        raise eq.EquationError(f"The model has numbers but no equation yet. Add one, for example: {kind.example}")
     return made
 
 
@@ -49,9 +66,102 @@ def production(text: str, name: str = "Islandia") -> Model:
     The numbers are A and k for one person, or A, K, and L for a whole economy.
     `.check()` compares your equations with pm.production.
     """
-    made = _typed(_production_module.Typed, text, name, _production_module.production, "y = A k^(1/3)")
+    made = _typed(_production.Typed, text, name, _production.production)
     if "A" not in made._numbers or not ("k" in made._numbers or {"K", "L"} <= set(made._numbers)):
         raise eq.EquationError(
             "The production model needs the numbers A and k, or the numbers A, K, and L. For example: A = 2 and k = 8."
         )
     return made
+
+
+def saving(text: str, name: str = "Islandia") -> Model:
+    """The model of saving, written by you.
+
+    pm.learn.saving('''
+        A = 2, s = 0.2, d = 0.1, k = 1
+        y = A k^(1/3)
+        Δk = s y - d k
+    ''').plot()
+    """
+    return _typed(_long.Saving, text, name, _long.saving)
+
+
+def ideas(text: str, name: str = "Islandia") -> Model:
+    """The model of ideas, written by you.
+
+    pm.learn.ideas('''
+        share = 0.05, z = 0.2, n = 0.01, L = 1000, A = 1000
+        ΔA = z × share × L
+        ΔL = n L
+        y = A^(1/3) (1 - share)
+    ''').plot()
+    """
+    return _typed(_long.Ideas, text, name, _long.ideas)
+
+
+def debt(text: str, name: str = "Islandia") -> Model:
+    """The debt of a government, written by you.
+
+    pm.learn.debt('''
+        debt = 0.6, deficit = 0.01, i = 0.03, g = 0.05
+        Δdebt = (i - g) × debt + deficit
+    ''').plot()
+    """
+    return _typed(_long.Debt, text, name, _long.debt)
+
+
+def jobs(text: str, name: str = "Islandia") -> Model:
+    """Unemployment by month, written by you.
+
+    pm.learn.jobs('''
+        s = 0.01, f = 0.19, u = 10
+        Δu = s (100 - u) - f u
+    ''').plot()
+    """
+    return _typed(_jobs.Jobs, text, name, _jobs.jobs)
+
+
+def spending(text: str, name: str = "Islandia") -> Model:
+    """The curve of spending, written by you.
+
+    pm.learn.spending('''
+        a = 0, b = 2, R = 2, r = 2
+        x = a - b (R - r)
+    ''').plot()
+    """
+    return _typed(_short.Spending, text, name, _short.spending)
+
+
+def policy(text: str, name: str = "Islandia") -> Model:
+    """The central bank and spending, written by you.
+
+    pm.learn.policy('''
+        i = 4, π = 2, a = 0, b = 2, r = 2
+        R = i - π
+        x = a - b (R - r)
+    ''').plot()
+    """
+    return _typed(_short.Policy, text, name, _short.policy)
+
+
+def inflation(text: str, name: str = "Islandia") -> Model:
+    """Inflation year by year, written by you.
+
+    pm.learn.inflation('''
+        past π = 2, v = 1/2, x = 0, e = 0
+        π = past π + v x + e
+    ''').plot()
+    """
+    return _typed(_short.Inflation, text, name, _short.inflation)
+
+
+def shocks(text: str, name: str = "Islandia") -> Model:
+    """Demand and supply over the years, written by you.
+
+    pm.learn.shocks('''
+        b = 2, m = 1/2, v = 1/2, target = 2, past π = 2, a = 0, e = 0
+        x = a - b m (π - target)
+        π = past π + v x + e
+    ''').plot()
+    """
+    return _typed(_short.Shocks, text, name, _short.shocks)

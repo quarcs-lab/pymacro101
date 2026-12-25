@@ -45,7 +45,7 @@
 
   // The model --------------------------------------------------------------------------------
   class Engine {
-    constructor(model) { this.model = model; this.memory = new Map(); }
+    constructor(model) { this.model = model; this.memory = new Map(); this.paths = new Map(); }
     run(numbers) {
       const key = JSON.stringify(numbers);
       if (this.memory.has(key)) return this.memory.get(key);
@@ -92,11 +92,15 @@
       return Object.fromEntries(step.names.map((name, i) => [name, good ? guess[i] : NaN]));
     }
     path(numbers, years) {                        // year 0 is the economy before anything happens
+      const key = JSON.stringify([numbers, years]);
+      if (this.paths.has(key)) return this.paths.get(key);
+      if (this.paths.size > 60) this.paths.clear();
       const now = { ...numbers }, found = [];
+      const number = (x) => (typeof x === "string" ? numbers[x] : x);   // a shock can last "length" years
       for (let t = 0; t <= years; t++) {
         for (const [letter, p] of Object.entries(this.model.plan)) {
           if (p.years) now[letter] = t in p.years ? p.years[t] : p.rest;
-          else now[letter] = t >= p.first && t <= p.last ? numbers[letter] : p.rest;
+          else now[letter] = t >= number(p.first) && t <= number(p.last) ? numbers[letter] : p.rest;
         }
         const v = this.run({ ...now });
         found.push(v);
@@ -104,6 +108,7 @@
           now[letter] = how === "add" ? now[letter] + v[by] : v[by];
         }
       }
+      this.paths.set(key, found);
       return found;
     }
   }
@@ -216,7 +221,7 @@
           };
           const than = this.state.named ? " of " + this.state.startThe : "";
           said.push("With " + join(inputs.map((i) => times(start[i.letter], now[i.letter], i.words))) + ", " + this.state.the + " has "
-            + join(outcomes.map((o) => times(o.start, o.now, o.words))) + than + ".");
+            + join(outcomes.map((o) => times(o.start, o.now, o.words))) + than + (s.late || "") + ".");
         } else {
           const verb = (o) => (Math.abs(o.now - o.start) < 0.0005 * Math.max(1, Math.abs(o.start)) ? o.plain + " stays at " + show(o.now)
             : o.plain + " is " + show(o.now) + " instead of " + show(o.start));
@@ -230,11 +235,26 @@
     equation(html) {                              // the letters of the equation become the numbers of now
       const v = this.state.year === null ? this.engine.run(this.state.now) : this.engine.path(this.state.now, this.state.year)[this.state.year];
       const changed = this.moved("any");
-      return html.replace(/\u27e6(.+?)\u27e7/g, (_, i) => {
+      return html.replace(/\u27e6(!?)(.+?)\u27e7/g, (_, last, i) => {
         const s = show(v[i]);
-        return "<b" + (changed.includes(i) ? ' class="moved ' + (this.kinds[i] || "") + '"' : "") + ">" + (s[0] === "\u2212" ? "(" + s + ")" : s) + "</b>";
+        return "<b" + (changed.includes(i) ? ' class="moved ' + (this.kinds[i] || "") + '"' : "") + ">" + (s[0] === "\u2212" && !last ? "(" + s + ")" : s) + "</b>";
       });
     }
+  }
+
+  // A ratio scale: equal steps up are equal percentages.
+  function ratio(layout, data) {
+    const log = (y) => (y > 0 ? Math.log10(y) : -3);
+    layout.yaxis = { ...layout.yaxis, type: "log", autorange: true, dtick: undefined };
+    delete layout.yaxis.range;
+    const all = data.filter((t) => t.visible !== false && (t.yaxis || "y") === "y").flatMap((t) => t.y).filter((y) => y > 0);
+    if (Math.max(...all) > 5 * Math.min(...all)) {  // 1, 2, 5, 10, 20, 50 and so on, with their full names
+      layout.yaxis.tickmode = "array";
+      layout.yaxis.tickvals = [-3, -2, -1, 0, 1, 2, 3, 4, 5, 6].flatMap((p) => [1, 2, 5].map((f) => Number(f + "e" + p)));
+      layout.yaxis.tickformat = ",.4~r";
+    }
+    for (const a of layout.annotations || []) if (a.yref === "y") a.y = log(a.y);
+    return layout;
   }
 
   // The page ---------------------------------------------------------------------------------
@@ -245,7 +265,13 @@
     scene.kinds = Object.fromEntries(page.sliders.map((c) => [c.letter, c.kind]));
     byId("source").textContent = page.source;
     const rows = [];
-    let waiting = false, narrow = null;
+    let waiting = false, narrow = null, scales = null;
+    if (page.ratio) {
+      const row = make("label", { className: "scale" }, byId("scales"));
+      scales = make("input", { type: "checkbox", checked: page.ratio === "on" }, row);
+      row.append(" Ratio scale: equal steps up are equal percentages");
+      scales.addEventListener("change", later);
+    }
 
     function draw() {
       waiting = false;
@@ -253,7 +279,8 @@
       byId("story").textContent = scene.story(page.story);
       byId("equations").innerHTML = page.equations.map((e) => "<div>" + scene.equation(e) + "</div>").join("");
       const small = document.body.clientWidth < 560;
-      const layout = scene.resolve(page.layout);
+      const data = scene.resolve(page.data);
+      const layout = scales && scales.checked ? ratio(scene.resolve(page.layout), data) : scene.resolve(page.layout);
       layout.autosize = true;
       layout.height = page.height;
       if (small) {
@@ -268,14 +295,14 @@
         }
         if (layout.xaxis2) {                      // two graphs side by side stand below each other on a phone
           layout.xaxis.domain = [0, 1]; layout.xaxis2.domain = [0, 1];
-          layout.yaxis.domain = [0.6, 1]; layout.yaxis2.domain = [0, 0.4];
-          layout.height = page.height * 1.7;
+          layout.yaxis.domain = [0.58, 1]; layout.yaxis2.domain = [0, 0.42];
+          layout.height = page.height * 1.6;
         }
       }
       chart.style.height = layout.height + "px";
       if (narrow !== null && narrow !== small) P.purge(chart);
       narrow = small;
-      P.react(chart, scene.resolve(page.data), layout, { responsive: true, displayModeBar: false, scrollZoom: false });
+      P.react(chart, data, layout, { responsive: true, displayModeBar: false, scrollZoom: false });
       for (const row of rows) row.update();
       const home = first.named ? first.now : first.start;
       byId("reset").disabled = state.year === first.year && Object.keys(home).every((i) => home[i] === state.now[i]);
@@ -361,11 +388,11 @@
     if (window.Plotly) return start(page, window.Plotly);
     add(url, code, () => add(second, null, () => {
       document.getElementById("reset").hidden = true;
-      document.getElementById("story").textContent = "This graph needs the internet. Add .figure to the command for a graph that works without it.";
+      document.getElementById("story").textContent = "This graph needs the internet to start. Connect, and run the cell again. Without the internet, add .figure to the command: you get the same graph without sliders.";
     }));
   }
 
-  const parts = { show, clean, value, Engine, Scene, load };
+  const parts = { show, clean, value, ratio, Engine, Scene, load };
   if (typeof module === "object" && module.exports) module.exports = parts;
   else { window.pymacro101 = parts; load(JSON.parse(document.getElementById("page").textContent)); }
 })();

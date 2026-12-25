@@ -20,7 +20,29 @@ Simulate: get the same results in one line.
 from pymacro101 import learn
 from pymacro101._data import data
 from pymacro101._look import save
+from pymacro101.models.jobs import jobs, labor
+from pymacro101.models.longrun import debt, growth, ideas, saving
 from pymacro101.models.production import production
+from pymacro101.models.shortrun import inflation, policy, shocks, spending
 
-__version__ = "0.2.0"
-__all__ = ["data", "learn", "production", "save"]
+__version__ = "0.3.0"
+__all__ = [
+    "data",
+    "debt",
+    "growth",
+    "ideas",
+    "inflation",
+    "jobs",
+    "labor",
+    "learn",
+    "policy",
+    "production",
+    "save",
+    "saving",
+    "shocks",
+    "spending",
+]
+
+
+def __dir__() -> list[str]:
+    return [*__all__, "__version__"]  # a notebook suggests only these names

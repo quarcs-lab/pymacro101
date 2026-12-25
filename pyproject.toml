@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pymacro101"
-version = "0.5.0"
+version = "0.6.0"
 description = "Macroeconomic models for a first course: write the equations to learn, or simulate in one line."
 readme = "README.md"
 license = "MIT"

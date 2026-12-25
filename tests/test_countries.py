@@ -1,0 +1,114 @@
+"""Real data: the numbers behind the graphs of real countries, and what these graphs say."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import pymacro101 as pm
+from pymacro101._data import average_growth, full_years
+from pymacro101.models.countries import BENDS, trend_of
+
+
+def test_every_table_loads_and_names_its_source():
+    for name in pm.data().index:
+        table = pm.data(name)
+        assert len(table) > 100
+        assert "CC BY 4.0" in table.attrs["source"]
+    changed = pm.data("money")
+    changed["inflation"] = 0
+    assert pm.data("money").inflation.abs().sum() > 0  # a student cannot break the data
+
+
+def test_the_parts_of_gdp_add_up():
+    for name in ("Japan", "Bolivia", "KEN", "uk"):
+        m = pm.accounts(country=name)
+        assert pytest.approx(100, abs=0.6) == m.Y
+        assert pytest.approx(m.exports - m.imports) == m.NX
+    japan = pm.accounts(country="Japan", year=2023)
+    assert (japan.C, japan.G) == (53.6, 20.1)
+    assert "In 2023, people in Japan buy 53.6 percent of GDP" in japan.plot().text
+    assert japan.change(I=30).Y > japan.Y
+
+
+@pytest.mark.parametrize(
+    ("run", "words"),
+    [
+        (lambda: pm.accounts(country="Boliva"), "Did you mean 'Bolivia'"),
+        (lambda: pm.accounts(country="Japan", year=1950), "Its last year is 2024"),
+        (lambda: pm.accounts(country="Japan", C=3), "come from the data"),
+        (lambda: pm.accounts(country="Venezuela"), "do not add up"),
+        (lambda: pm.money().plot("world", country="India"), "leaves it out"),
+        (lambda: pm.money().plot(country="Bolivia"), "Only a graph of the world"),
+        (lambda: pm.cycle(country="Japan").predict(bend=3), "only the trend can change"),
+        (lambda: pm.cycle(country="Japan", x=3), "come alone"),
+        (lambda: pm.cycle(output=[1, 2]), "at least five years"),
+        (lambda: pm.data("mony"), "Did you mean 'money'"),
+    ],
+)
+def test_mistakes_get_a_hint(run, words):
+    with pytest.raises(ValueError, match=words):
+        run()
+
+
+def test_the_trend_bends_more_and_more():
+    output = pm.data("output").query("country == 'Japan'").output.to_numpy()
+    sizes = [np.abs(output / trend_of(output, b) - 1).mean() for b in BENDS]
+    assert sizes == sorted(sizes, reverse=True)
+    steady = 100 * 1.03 ** np.arange(30)
+    for b in BENDS:
+        assert trend_of(steady, b) == pytest.approx(steady)  # steady growth has no good and no bad years
+
+
+def test_the_cycle_of_a_country_and_of_a_student():
+    japan = pm.cycle(country="Japan")
+    assert japan.table.gap.idxmin() == "2009"
+    assert "The worst year is 2009" in japan.plot().text
+    assert "falls" in japan.change(bend=5).plot().text
+    own = pd.Series([10, 11, 12, 11, 13, 14], index=range(2001, 2007))
+    assert list(pm.cycle(output=own, name="My town").table.index) == [str(y) for y in range(2001, 2007)]
+
+
+def test_an_average_is_a_steady_rate():
+    rates = pd.DataFrame({"a": [100.0, 0.0], "b": [5.0, 5.0]})
+    assert average_growth(rates, 2)["a"] == pytest.approx(100 * (2**0.5 - 1))
+    assert average_growth(rates, 1)["b"] == pytest.approx(5)
+
+
+def test_the_link_between_money_and_prices_is_stronger_over_many_years():
+    """The notebook says so, and this is the evidence."""
+    money, prices = full_years("money", ("money_growth", "inflation"), 1994, 2023)
+    assert money.shape == (30, 91)
+    rank = [average_growth(money, n).corr(average_growth(prices, n), method="spearman") for n in (1, 5, 30)]
+    assert rank == pytest.approx([0.46, 0.70, 0.88], abs=0.01)
+    assert "6 points away" in pm.money().plot("world").text
+
+
+def test_the_dollar_follows_the_difference_of_inflation():
+    text = pm.currency().plot("world", country="Mexico").text
+    assert "Mexico: inflation was" in text
+    assert "5.5 points away" in text
+
+
+def test_a_change_without_a_slider_also_gets_its_finding():
+    text = pm.money().change(M=200).plot().text
+    assert "the price level today rises from 2 to 4" in text
+    assert "?" not in text
+    assert "4 more apples" in pm.trade().change(n=1).plot().text
+    assert "nominal GDP rises from 100 to 200" in pm.accounts().change(P=2).plot().text
+
+
+def test_a_table_over_the_years_keeps_the_main_results():
+    table = pm.economy().simulate(years=3).table
+    assert {"k", "y", "potential y", "x", "π"} <= set(table.columns)
+    assert {"x", "π"} <= set(pm.shocks().simulate(years=3).table.columns)
+
+
+def test_a_message_names_what_a_student_can_type():
+    with pytest.raises(ValueError, match=r"foreign \(for foreign i\)"):
+        pm.currency().change(forein=5)
+    assert pm.currency().change(foreign_i=5).i == pm.currency().change(foreign=5).i
+
+
+def test_a_part_of_a_model_has_a_graph():
+    money = pm.learn.money("M = 100, V = 4, Y = 200 \n M V = P Y \n P = ?")
+    assert money.predict("M = 200", "P = 4").text.startswith("Your prediction is right")

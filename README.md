@@ -15,10 +15,11 @@ Every model comes in two forms that give the same numbers and the same graphs:
 - **Learn:** write the numbers and the equations in normal mathematics, and see each step.
 - **Simulate:** get the results in one line.
 
-Three notebooks open in Google Colab, with nothing to install on your computer:
+Four notebooks open in Google Colab, with nothing to install on your computer:
 
 - [What happens if ...?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/move-an-economy.ipynb) Ten economies that you can move, from growth to public debt.
 - [Money, trade, and the whole economy](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/money-trade-and-the-world.ipynb) Six more economies: GDP, money, good and bad years, trade, the currency, and all together.
+- [Do the models work in real countries?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/models-and-real-countries.ipynb) Five models beside the data of the World Bank and the Penn World Table.
 - [Why are some countries richer than others?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-production-model.ipynb) One lesson about the production model, with data for 148 countries.
 
 This is an early version, so names can still change.
@@ -139,6 +140,18 @@ Real countries work in the same way:
 usa = pm.production(country="United States")
 usa.compare("Poland", "Brazil", "India").plot()
 usa.plot("world")
+
+pm.accounts(country="Bolivia").plot()  # the parts of GDP
+pm.cycle(country="Japan").plot()  # good and bad years, with a trend that you can bend
+pm.cycle(output=[100, 103, 107, 104, 105, 110]).plot()  # the same with your own numbers
+```
+
+A graph of the world puts a model beside many countries. **Play** lets the average cover more years, and a list finds your country:
+
+```python
+pm.money().plot("world")  # do prices follow money?
+pm.currency().plot("world", country="Mexico")  # does a currency lose value when prices rise?
+pm.trade().plot("world")  # who sells more than it buys?
 ```
 
 ## How to write an equation
@@ -178,7 +191,12 @@ These commands draw model graphs of the book [Data Science and Macroeconomic Mod
 
 ## Data
 
-`pm.data()` lists the tables, and `pm.data("production")` loads income and capital per person for 148 countries. The source is the [Penn World Table 11.0](https://doi.org/10.34894/FABVLR) (Feenstra, Inklaar and Timmer 2015), with the license CC BY 4.0. The [notes on the data](src/pymacro101/datasets/README.md) list the changes.
+`pm.data()` lists the tables, and each one loads as a pandas table, for example `pm.data("production")` or `pm.data("money")`. They come from two databases, and both have the license CC BY 4.0:
+
+- [Penn World Table 11.0](https://doi.org/10.34894/FABVLR) (Feenstra, Inklaar and Timmer 2015): output, capital, population, and exchange rates
+- [World Development Indicators](https://databank.worldbank.org/source/world-development-indicators) of the World Bank: the parts of GDP, trade, money, and inflation
+
+The [notes on the data](src/pymacro101/datasets/README.md) say what each number measures and list the changes.
 
 ## Save a graph
 

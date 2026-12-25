@@ -174,6 +174,8 @@
           return all.slice(r.first || 0).map((v) => clean(value(r.of, v)));
         }
         case "clock": return this.state.year;
+        case "table": return this.state.tables[r.of];
+        case "pick": return this.resolve((isRecipe(r.from) ? this.resolve(r.from) : r.from)[Math.round(this.resolve(r.by))]);
         case "calc": {
           const a = this.resolve(r.a);
           if (!("b" in r)) return Array.isArray(a) && (r.do === "round" || r.do === "log2" || r.do === "size") ? a.map(ONE[r.do]) : ONE[r.do](a);
@@ -347,7 +349,7 @@
       } });
     }
     let list = null;
-    function pick() { if (list) { list.value = ""; state.name = first.name; state.the = first.the; state.named = first.named; } }
+    function pick() { if (list && !page.places.stays) { list.value = ""; state.name = first.name; state.the = first.the; state.named = first.named; } }
     if (page.places) {
       const row = make("div", { className: "row place" }, byId("sliders"));
       make("label", { htmlFor: "place", textContent: page.places.label }, row);
@@ -357,25 +359,25 @@
       list.addEventListener("change", () => {
         if (list.value === "") return;
         const p = page.places.list[+list.value];
-        Object.assign(state.now, p.numbers); state.name = p.name; state.the = p.the; state.named = true; later();
+        Object.assign(state.now, p.numbers); state.name = p.name; state.the = p.the; state.named = !page.places.stays; later();
       });
     }
     let timer = null;
     if (page.clock) {
       const row = make("div", { className: "row clock" }, byId("sliders"));
       const play = make("button", { type: "button", textContent: "\u25b6 Play" }, row);
-      const range = make("input", { type: "range", min: 0, max: page.clock.last, step: 1 }, row);
+      const range = make("input", { type: "range", min: page.clock.first || 0, max: page.clock.last, step: 1 }, row);
       const word = make("span", { className: "box" }, row);
       range.setAttribute("aria-label", page.clock.unit);
       const stop = () => { clearInterval(timer); timer = null; play.textContent = "\u25b6 Play"; };
       range.addEventListener("input", () => { stop(); state.year = +range.value; later(); });
       play.addEventListener("click", () => {
         if (timer) return stop();
-        if (state.year >= page.clock.last) state.year = 0;
+        if (state.year >= page.clock.last) state.year = page.clock.first || 0;
         play.textContent = "\u275a\u275a Stop";
         timer = setInterval(() => { state.year += 1; if (state.year >= page.clock.last) { state.year = page.clock.last; stop(); } later(); }, page.clock.pace);
       });
-      rows.push({ update() { range.value = state.year; word.textContent = page.clock.unit + " " + state.year; } });
+      rows.push({ update() { range.value = state.year; word.textContent = page.clock.unit + " " + (state.year + (page.clock.zero || 0)); } });
     }
     byId("reset").addEventListener("click", () => {
       Object.assign(state, first, { now: { ...(first.named ? first.now : first.start) } });

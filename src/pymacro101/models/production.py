@@ -470,8 +470,10 @@ class Production(Typed):
             height=max(230, 120 + 44 * len(names)),
         )
 
-    def _draw_world(self) -> Graph:
+    def _draw_world(self, country: str | None = None) -> Graph:
         """If every country had this productivity, how high would its income be?"""
+        if country is not None:
+            return production(country=country)._draw_world()
         if not self.country:
             raise ValueError(
                 'The graph "world" needs a real country, such as pm.production(country="Japan").plot("world").'

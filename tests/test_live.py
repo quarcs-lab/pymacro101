@@ -52,10 +52,14 @@ def all_graphs() -> dict:
         "money": pm.money(),
         "cycle": pm.cycle(),
         "economy": pm.economy(e=3).change(s=0.3),
+        "bolivia": pm.accounts(country="Bolivia"),
+        "typed": pm.learn.money("M = 100, V = 4, Y = 200 \n M V = P Y \n P = ?"),
+        "real cycle": pm.cycle(country="Japan"),
         "trade": pm.trade(),
         "currency": pm.currency().change(foreign=5),
     }
-    graphs |= {f"{name} {g}": m.plot(g) for name, m in hits.items() for g in m.graphs}
+    graphs |= {f"{name} {g}": m.plot(g) for name, m in hits.items() if name != "typed" for g in m.graphs}
+    graphs |= {"typed": hits["typed"].plot(), "more money": pm.money().change(M=200).plot()}
     return graphs
 
 
@@ -95,7 +99,10 @@ def test_the_browser_draws_the_same_picture():
     for name, graph in GRAPHS.items():
         page = page_of(graph)
         for n, now in enumerate(places(graph)):
-            year = [0, 1, 5][n % 3] if graph._picture.clock else None
+            clock, list_ = graph._picture.clock, graph._picture.places
+            year = max(clock.get("first", 0), [0, 1, 5][n % 3]) if clock else None
+            if list_ and list_.get("stays"):
+                now = now | list_["list"][7 * n]["numbers"]
             jobs.append({"page": page, "now": now, "year": year})
             year = graph._state.year if year is None else year
             state = type(graph._state)(**{**graph._state.__dict__, "now": graph._state.now | now, "year": year})

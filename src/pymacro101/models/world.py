@@ -8,6 +8,7 @@ from pymacro101._look import BLUE, GAP, GRAY, INK, QUIET, SHIFT, axis
 from pymacro101._model import Model
 from pymacro101._say import goes, minus, output, tenth
 from pymacro101.models._make import fast
+from pymacro101.models.countries import currency_world, trade_world
 from pymacro101.models.island import bars
 from pymacro101.models.shortrun import _own_graph, spending_curve
 
@@ -44,8 +45,13 @@ class Trade(Model):
         "n": (0.0, 10.0),
         "m": (0.0, 10.0),
     }
-    graphs = {"prices": "_draw_prices", "workers": "_draw_workers"}
+    graphs = {"prices": "_draw_prices", "workers": "_draw_workers", "world": "_draw_world"}
     speak = "level"
+
+    def _draw_world(self, country: str = "Japan") -> Graph:
+        """Exports and imports of real countries."""
+        return trade_world(country)
+
     other = "Mainland"
 
     def _draw_prices(self) -> Graph:
@@ -65,7 +71,7 @@ class Trade(Model):
             ),
         )
         tall = level(4, calc("*", calc("most", calc("/", d.now("a"), p), calc("most", d.now("c"), d.now("C"))), 1.1))
-        for panel, apples, computers, name in (("", "a", "c", self.name), ("2", "A", "C", self.other)):
+        for panel, apples, computers, name in (("", "a", "c", self.place), ("2", "A", "C", self.other)):
             own_a, own_c = d.now(apples), d.now(computers)
             best_a = if_positive(deal, calc("most", own_a, calc("*", p, own_c)), own_a)
             best_c = if_positive(deal, calc("most", own_c, calc("/", own_a, p)), own_c)
@@ -91,11 +97,11 @@ class Trade(Model):
         d.layout["margin"] = d.layout["margin"] | {"r": 20, "t": 30}
         makes = if_positive(
             calc("-", here, there),
-            f"{self.name} makes apples, {self.other} makes computers",
-            f"{self.name} makes computers, {self.other} makes apples",
+            f"{self.place} makes apples, {self.other} makes computers",
+            f"{self.place} makes computers, {self.other} makes apples",
         )
         n = d.start_numbers
-        first = f"A worker of {self.other} makes more apples and more computers than a worker of {self.name}."
+        first = f"A worker of {self.other} makes more apples and more computers than a worker of {self.place}."
         first = when("any", "", first) if n["A"] > n["a"] and n["C"] > n["c"] else ""
         still = (
             "Can both still win from trade? Move the price p."
@@ -118,9 +124,9 @@ class Trade(Model):
             )
         ]
         story = d.story([], d.shift, still, [], first, tell)
-        rule = f"alone, a computer costs {self.name} a / c apples, and {self.other} A / C apples"
+        rule = f"alone, a computer costs {self.place} a / c apples, and {self.other} A / C apples"
         return d.finish(
-            f"{self.name} and {self.other}: why trade?", story, d.sliders(d.shift), [*d.equation("price here"), *d.equation("price there")], rule
+            f"{self.place} and {self.other}: why trade?", story, d.sliders(d.shift), [*d.equation("price here"), *d.equation("price there")], rule
         )  # fmt: skip
 
     def _predicted(self, y, guess, first):
@@ -236,8 +242,12 @@ class Currency(Model):
     ]
     axes = (("foreign i", "x"), ("P", "normal E"))
     reach = {"foreign i": (0.0, 8.0), "own i": (0.0, 8.0), "a": (-6.0, 6.0), "b": (0.0, 6.0), "P": 3, "foreign P": 3}
-    graphs = {"rates": "_draw_rates", "prices": "_draw_prices"}
+    graphs = {"rates": "_draw_rates", "prices": "_draw_prices", "world": "_draw_world"}
     speak = "level"
+
+    def _draw_world(self, country: str = "Japan") -> Graph:
+        """Inflation and the price of a dollar in real countries."""
+        return currency_world(country)
 
     def _draw_rates(self) -> Graph:
         """Spending on the island, and the interest rate and the currency compared with other countries."""

@@ -1,5 +1,16 @@
 # Changes
 
+## 0.6.0
+
+- Real countries for five more models: `pm.accounts(country="Bolivia")`, `pm.cycle(country="Japan")`, and `.plot("world")` for `money`, `trade`, and `currency`
+- `pm.cycle(output=...)` finds the good and bad years in your own numbers
+- Five new tables in `pm.data()`, from the Penn World Table and the World Development Indicators
+- A fourth notebook that puts the models beside the data
+- A change without its own slider now gets a slider and a finding, such as `pm.money().change(M=200)`: twice the money, twice the prices
+- `simulate(years=10)` always shows the main results, also when they stand still
+- Messages name the word that you can type, such as `foreign` for foreign i
+- A model with only some of its usual lines, such as `M V = P Y`, now has a graph too
+
 ## 0.5.0
 
 - Six new models in both forms: `accounts`, `money`, `cycle`, `trade`, `currency`, and `economy`

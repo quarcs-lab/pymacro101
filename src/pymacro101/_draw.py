@@ -101,6 +101,11 @@ class Drawing:
     def years(self, n: object, source: str, **more) -> dict:
         return {"$": "years", "n": n, "of": self.tree(source), **more}
 
+    def table(self, name: str, rows: list) -> dict:
+        """Real data, written once in the page."""
+        self.state.tables[name] = rows
+        return {"$": "table", "of": name}
+
     def number(self, source: str) -> float:
         """The value at the start, to choose the first size of an axis."""
         from pymacro101._live import Scene
@@ -291,6 +296,8 @@ class Drawing:
         self, outcomes: list[dict], letters: list[str], still: object, notes: list[dict], first: object = None, tell=()
     ):
         speak = "times" if self.model.speak == "times" else "level"
+        if letters:
+            letters = [*letters, *self.others(letters)]
         inputs = [{"letter": i, "words": self.meaning.get(i) or i} for i in letters]
         if speak == "times":
             inputs = [
@@ -355,7 +362,18 @@ class Drawing:
         }
         return {k: v for k, v in ends.items() if v is not None}
 
+    def others(self, letters: list[str]) -> list[str]:
+        """Numbers that the student changed in the command, although the graph has no slider for them."""
+        now, start = self.now_numbers, self.start_numbers
+        return [
+            i for i in now if i not in letters and i in start and abs(now[i] - start[i]) > 1e-9 * abs(start[i] or 1)
+        ]
+
     def finish(self, title, story, sliders, equations=(), subtitle="", **more) -> Graph:
+        if sliders and story["inputs"]:
+            kind = "shift" if sliders[0]["kind"] else ""
+            for one in self.sliders(self.others([s["letter"] for s in sliders])):
+                sliders = [*sliders, one | {"kind": kind, "extra": True}]
         picture = Picture(
             title, self.data, self.layout, story, sliders, list(equations), subtitle, source=self.source, **more
         )

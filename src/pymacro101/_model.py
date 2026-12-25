@@ -122,6 +122,7 @@ class Model:
     arguments: dict[str, str] = {}  # their names in the short form, when they differ
     example = ""
     hidden: tuple[str, ...] = ()
+    columns: tuple[str, ...] = ()  # results that a table over the years always shows, also when they stand still
     unit = ""  # stands after the name of an axis
     time = "year"
     years = 50  # how far a graph over time goes
@@ -302,8 +303,8 @@ class Model:
         for letter in new:
             if letter not in other._numbers:
                 raise ValueError(
-                    f"This model has no number {letter!r} to change.{suggest(letter, other._numbers)} "
-                    f"You can change: {', '.join(self.inputs)}."
+                    f"This model has no number {letter!r} to change.{suggest(letter, self._keyword_names())} "
+                    f"You can change: {self._keywords_said()}."
                 )
         if new:
             other._numbers = other._numbers | {i: other._number(i, v) for i, v in new.items()}
@@ -316,7 +317,19 @@ class Model:
     def _own_names(self, numbers: dict[str, object]) -> dict[str, object]:
         """The short form writes inflation and years, and the model writes π and years of a."""
         short = {word: letter for letter, word in self.arguments.items() if letter in self._numbers}
+        short |= {letter.replace(" ", "_"): letter for letter in self._numbers if " " in letter}
         return {short.get(i, eq.GREEK.get(i, i)): v for i, v in numbers.items()}
+
+    def _keyword(self, letter: str) -> str:
+        """What a student types before the equal sign: foreign for foreign i, and years for years of a."""
+        return self.arguments.get(letter, letter.replace(" ", "_"))
+
+    def _keyword_names(self) -> list[str]:
+        return [self._keyword(i) for i in self.inputs]
+
+    def _keywords_said(self) -> str:
+        """a, b, and foreign (for foreign i)"""
+        return ", ".join(k if k == i else f"{k} (for {i})" for i, k in zip(self.inputs, self._keyword_names()))
 
     def _replace(self, rows: list[str], line: object) -> None:
         if not isinstance(line, str) or "=" not in line:
@@ -456,6 +469,7 @@ class Model:
         x: str | None = None,
         y: str | list[str] | None = None,
         sliders: list[str] | None = None,
+        country: str | None = None,
     ) -> Graph:
         """An interactive graph with a slider for each number of the model. Move them and watch.
 
@@ -463,8 +477,16 @@ class Model:
         x and y: your own graph, for example plot(x="k", y="y"). y can also be an expression such as "s y",
             or several of them in square brackets.
         sliders: only some of the sliders, for example sliders=["A"].
+        country: the country with a name in a graph of the world, for example plot("world", country="Bolivia").
         """
-        made = self._plot(graph, x, y)
+        if country is not None:
+            if graph != "world" or "world" not in self.graphs:
+                raise ValueError(
+                    'Only a graph of the world names a country, such as pm.money().plot("world", country="Bolivia").'
+                )
+            made = getattr(self, self.graphs["world"])(country)
+        else:
+            made = self._plot(graph, x, y)
         if sliders is not None:
             wanted = [eq.GREEK.get(i, i) for i in ([sliders] if isinstance(sliders, str) else sliders)]
             can = [s["letter"] for s in made._picture.sliders]
@@ -479,7 +501,12 @@ class Model:
             known = f" You can draw: {', '.join(self.graphs)}." if self.graphs else ' Try .plot(x="k", y="y").'
             raise ValueError(f"There is no graph {graph!r}.{suggest(graph, self.graphs)}{known}")
         if x is None and y is None and self.graphs:
-            return getattr(self, self.graphs[graph or next(iter(self.graphs))])()
+            try:
+                return self._key_graph(graph)
+            except eq.EquationError:  # the student typed only a part of the model, so its graph shows that part
+                if graph is not None or not (pair := self._typed_pair()):
+                    raise
+                return Drawing(self).curve(*pair)
         if y is None:
             y = next((b for a, b in self.axes if b in self._values and (x is None or a == x)), None)
         if y is None:
@@ -499,6 +526,29 @@ class Model:
             return d.curve(x, eq.GREEK.get(y, y))
         return d.curves(x, [y] if isinstance(y, str) else list(y))
 
+    def _typed_pair(self) -> tuple[str, str] | None:
+        """A number and a result that depends on it, for a model that has only some of its usual lines."""
+        for x, y in self.axes:
+            if x in self._numbers and y in self._values and y not in self._numbers:
+                return x, y
+        results = [i for i in self._letters() if i not in self._numbers]
+        needs = Drawing(self).needs(results[-1]) if results else []
+        return (needs[0], results[-1]) if needs else None
+
+    def _key_graph(self, graph: str | None) -> Graph:
+        """The named graph, or the main one. After a change, it is the first one that has a slider for it."""
+        made = getattr(self, self.graphs[graph or next(iter(self.graphs))])()
+        changed = made._scene.moved("any") if graph is None and self._before is not None else []
+        if changed and not set(changed) <= {s["letter"] for s in made._picture.sliders if not s.get("extra")}:
+            for name in list(self.graphs)[1:]:
+                try:
+                    other = getattr(self, self.graphs[name])()
+                except ValueError:  # this graph needs a line that the student did not type
+                    continue
+                if set(changed) <= {s["letter"] for s in other._picture.sliders if not s.get("extra")}:
+                    return other
+        return made
+
     def simulate(self, years: int | None = None, **values) -> Result:
         """Many values of one letter, or many years.
 
@@ -506,14 +556,16 @@ class Model:
         islandia.simulate(years=50)             fifty years, for a model with time
         islandia.simulate(years=9, e={1: 2})    a shock: e is 2 in year 1, and then it is over
         """
-        values = {eq.GREEK.get(i, i): v for i, v in values.items()}
+        values = self._own_names(values)
         if years is not None:
             return self._simulate_years(int(years), values)
         if len(values) != 1:
-            raise ValueError(f"Choose one letter and its values, for example .simulate({self.inputs[0]}=[1, 2, 3]).")
+            raise ValueError(
+                f"Choose one letter and its values, for example .simulate({self._keyword(self.inputs[0])}=[1, 2, 3])."
+            )
         letter, chosen = next(iter(values.items()))
         if isinstance(chosen, (int, float, str, dict)):
-            raise ValueError(f"Write the values in square brackets, for example {letter}=[1, 2, 3].")
+            raise ValueError(f"Write the values in square brackets, for example {self._keyword(letter)}=[1, 2, 3].")
         chosen = [float(v) for v in chosen]
         models = [self.change(**{letter: v}) for v in chosen]
         letters = [i for i in self._letters() if i != letter and len({m[i] for m in models}) > 1]
@@ -544,7 +596,7 @@ class Model:
         if not eq.moves(self._lines):
             raise ValueError(
                 "This model has no time. Add an equation such as Δk = s y − d k, or use the values of one letter, "
-                f"for example .simulate({self.inputs[0]}=[1, 2, 3])."
+                f"for example .simulate({self._keyword(self.inputs[0])}=[1, 2, 3])."
             )
         plan = self._plan()
         for letter, when_and_how in shocks.items():
@@ -552,12 +604,13 @@ class Model:
                 when_and_how = dict(enumerate(when_and_how, start=1))
             if letter not in self.inputs or not isinstance(when_and_how, dict):
                 raise ValueError(
-                    f"Write a shock with its years, for example {self.inputs[-1]}={{1: 2}}. You can use: {', '.join(self.inputs)}."
+                    f"Write a shock with its years, for example {self._keyword(self.inputs[0])}={{1: 2}}. You can use: {self._keywords_said()}."
                 )
             plan[letter] = {"years": {str(int(t)): float(v) for t, v in when_and_how.items()}, "rest": self[letter]}
         stocks = [i for i in eq.moves(self._lines) if not i.startswith("past ")]
         path = Engine(self._lines, self._numbers, plan).path(self._numbers, years)
-        letters = [i for i in self._letters() if i in stocks or len({clean(v[i]) for v in path}) > 1]
+        main = {y for _, y in self.axes if not y.endswith("*")} | set(self.columns)
+        letters = [i for i in self._letters() if i in stocks or i in main or len({clean(v[i]) for v in path}) > 1]
         table = pd.DataFrame(
             {i: [clean(v[i]) for v in path] for i in letters}, index=pd.Index(range(years + 1), name=self.time)
         )

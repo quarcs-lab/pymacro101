@@ -56,6 +56,11 @@ def when(moved: list[str] | str, then: object, otherwise: object = "") -> dict:
     return {"$": "when", "moved": moved, "then": then, "else": otherwise}
 
 
+def pick(by: object, of: object) -> dict:
+    """One part of a list: the first for 0, the second for 1. Real data use it for a year or a country."""
+    return {"$": "pick", "by": by, "from": of}
+
+
 def if_positive(test: object, then: object, otherwise: object = "") -> dict:
     return {"$": "if", "test": test, "then": then, "else": otherwise}
 
@@ -215,6 +220,7 @@ class State:
     start_name: str
     named: bool = False  # True when two different economies stand in the graph
     year: int | None = None
+    tables: dict[str, list] = field(default_factory=dict)  # real data, which several recipes use
 
     def data(self) -> dict:
         return {
@@ -226,6 +232,7 @@ class State:
             "startThe": the(self.start_name),
             "named": self.named,
             "year": self.year,
+            "tables": self.tables,
         }
 
 
@@ -294,6 +301,13 @@ class Scene:
 
     def _clock(self, r):
         return self.state.year
+
+    def _table(self, r):
+        return self.state.tables[r["of"]]
+
+    def _pick(self, r):
+        of = self.resolve(r["from"]) if isinstance(r["from"], dict) else r["from"]
+        return self.resolve(of[round(self.resolve(r["by"]))])
 
     def _calc(self, r):
         a, do = self.resolve(r["a"]), r["do"]

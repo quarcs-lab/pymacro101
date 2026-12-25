@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from pymacro101._data import BANK
 from pymacro101._draw import Drawing
 from pymacro101._equations import ALWAYS
-from pymacro101._live import Graph, calc, if_positive, level, when, words
+from pymacro101._live import THE_NAME, Graph, calc, if_positive, level, when, words
 from pymacro101._look import BLUE, GAP, GRAY, INK, SHIFT, axis
 from pymacro101._model import Model
 from pymacro101._say import compared, goes, minus, output, tenth, total
 from pymacro101.models._make import fast
+from pymacro101.models.countries import RealCycle, money_world, real_cycle, spending_of, spending_places
 
 CLEAR = "rgba(0,0,0,0)"
 
@@ -56,6 +58,28 @@ class Accounts(Model):
     graphs = {"parts": "_draw_parts", "prices": "_draw_prices"}
     speak = "level"
     limits = dict.fromkeys(("C", "I", "G", "exports", "imports"), (0, None, "Nobody can spend less than nothing."))
+    year = 0  # the year of the data, for a real country
+
+    def _draw_country(self, d: Drawing) -> Graph:
+        """The same bars for a real country, in percent of its GDP."""
+        d.layout["yaxis"]["title"]["text"] = "Percent of GDP"
+        nx = d.now("NX")
+        buys = [tenth(d.now(i)) for i in ("C", "I", "G")]
+        first = words(
+            f"In {self.year}, people in ", THE_NAME, " buy ", buys[0], " percent of GDP, firms and families invest ", buys[1],
+            " percent, and the government buys ", buys[2], " percent. The country sells ", tenth(calc("size", nx)),
+            if_positive(nx, " percent more to other countries than it buys from them.", " percent less to other countries than it buys from them."),
+            when("any", "", " Go to another country below: what is different?"),
+        )  # fmt: skip
+        d.source = f"The numbers of {self.year}, at the prices of each country. Data: {BANK}"
+        return d.finish(
+            words("Who buys what ", THE_NAME, " makes?"),
+            d.story([], [], "", [], first),
+            d.sliders(d.shift),
+            d.equation("Y"),
+            "Y = C + I + G + NX",
+            places=spending_places(self.year),
+        )
 
     def _draw_parts(self) -> Graph:
         """Each part of spending stands on the parts before it, and imports go down again."""
@@ -88,6 +112,8 @@ class Accounts(Model):
                 ),
             }
         ]
+        if self.year:
+            return self._draw_country(d)
         still = "A bakery buys an oven from another country: move I to 25 and imports to 23. Does GDP rise?"
         story = d.story([], d.shift, still, notes, tell=[goes(d, "GDP", d.now("Y"), d.start("Y"))])
         return d.finish(
@@ -139,6 +165,8 @@ def accounts(
     imports: float = 18,
     P: float = 1,
     name: str = "Islandia",
+    country: str | None = None,
+    year: int | None = None,
 ) -> Accounts:
     """GDP and its parts: pm.accounts().plot()
 
@@ -148,7 +176,17 @@ def accounts(
     C, I, G: what people, firms, and the government buy
     exports, imports: goods sold to other countries, and bought from them
     P: the price level. 1 is the level of the start.
+    country, year: a real country, for example pm.accounts(country="Bolivia"). Its parts are in percent of GDP.
+        Without a year, you get the newest one up to 2023.
     """
+    if country is not None:
+        if (C, I, G, exports, imports, P) != (60, 20, 18, 20, 18, 1):
+            raise ValueError("The numbers of a country come from the data. Use .change() to try other numbers.")
+        found, year, parts = spending_of(country, year)
+        made = fast(Accounts, found, parts, Accounts.rows[:2])
+        made.year, made.graphs = year, {"parts": "_draw_parts"}
+        made._note = f"The parts of GDP in {year}, in percent of GDP."
+        return made
     return fast(Accounts, name, {"C": C, "I": I, "G": G, "exports": exports, "imports": imports, "P": P})
 
 
@@ -179,9 +217,13 @@ class Money(Model):
     axes = (("money growth", "π"), ("M", "P"))
     reach = {"money growth": (-5.0, 25.0), "output growth": (-5.0, 10.0), "V": (1.0, 8.0)}
     limits = dict.fromkeys(("money growth", "output growth"), (-50, 1000, "It is a growth rate in percent a year."))
-    graphs = {"path": "_draw_path"}
+    graphs = {"path": "_draw_path", "world": "_draw_world"}
     speak = "level"
     years = 10
+
+    def _draw_world(self, country: str = "Japan") -> Graph:
+        """The growth of money and inflation in real countries."""
+        return money_world(self, country)
 
     def _index(self, d: Drawing) -> tuple[list[str], list]:
         names = ["M", "Y", "P"]
@@ -216,6 +258,8 @@ class Money(Model):
                 ),
             )
         ]
+        today = goes(d, "the price level today", d.now("P"), d.start("P"))
+        tell = [when(["M", "Y", "V"], words(today, ", and after that ", tell[0]), tell[0])]
         first = when("any", "", words("Money grows by ", d.now("money growth"), " percent a year, and output by ", d.now("output growth"), " percent. So prices rise by ", tenth(rate), " percent a year."))  # fmt: skip
         notes = [
             {
@@ -224,7 +268,9 @@ class Money(Model):
                     still_prices, "The island makes as much new money as it needs for its new goods.", ""
                 ),
             },
-            {"moved": ["V"], "text": "With another V, prices jump once. After that they grow as before."},
+            {"moved": ["M"], "text": when(["Y"], "", "The island makes the same goods, so only the prices change.")},
+            {"moved": ["Y"], "text": when(["M"], "", "The same money now has to buy a different number of goods.")},
+            {"moved": ["V"], "text": "Another V changes the prices once. It does not make them grow for ever."},
         ]
         still = "Which growth of money keeps prices still? Move it until the black line is flat."
         story = d.story([], d.shift, still, notes, first, tell)
@@ -355,8 +401,15 @@ class Cycle(Model):
 
 
 def cycle(
-    x: float = -4, years: int = 3, g: float = 2, rest: float = 5, start: float = 100, name: str = "Islandia"
-) -> Cycle:
+    x: float = -4,
+    years: int = 3,
+    g: float = 2,
+    rest: float = 5,
+    start: float = 100,
+    name: str | None = None,
+    country: str | None = None,
+    output: object = None,
+) -> Cycle | RealCycle:
     """Output, its trend, and unemployment: pm.cycle().plot()
 
     pm.cycle(x=3, years=2).plot()    two good years
@@ -366,8 +419,16 @@ def cycle(
     g: growth of the trend, in percent a year
     rest: the unemployment rate when the gap is zero
     start: potential output in year 0
+    country: a real country, for example pm.cycle(country="Japan"). You choose how much its trend may bend.
+    output: your own numbers, one for each year, for example a column of a table with the years as its index
     """
-    return fast(Cycle, name, {"x": x, "years of x": years, "g": g, "u*": rest, "potential Y": start})
+    if country is not None or output is not None:
+        if (x, years, g, rest, start) != (-4, 3, 2, 5, 100) or (country is not None and output is not None):
+            raise ValueError(
+                'Real numbers come alone: pm.cycle(country="Japan") or pm.cycle(output=my_table["output"]).'
+            )
+        return real_cycle(country, output, name)
+    return fast(Cycle, name or "Islandia", {"x": x, "years of x": years, "g": g, "u*": rest, "potential Y": start})
 
 
 class Economy(Model):
@@ -380,6 +441,7 @@ class Economy(Model):
     waits = {"years of a": "a"}
     whole = ("years of a",)
     example = "y = potential y × (1 + x / 100)"
+    columns = ("potential y", "x")
     meaning = {
         "e": "price shock in year 1",
         "a": "demand shock from year 1",

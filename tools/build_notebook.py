@@ -379,10 +379,76 @@ You can skip this part. The library writes the program for you:""",
     ("python", "pm.money(money=10, output=3).python(years=10)"),
 ]
 
+REAL = [
+    f"""# Do the models work in real countries?
+
+{badge("models-and-real-countries")}
+
+A model is a small story about a large world. In this notebook you check five of these stories with real numbers. Every graph has a list of countries, so look for your own.
+
+You need no Python for this. Press the ▶ button at the left of each gray cell, from top to bottom. Answer each question aloud before you move something.
+
+The numbers come from the World Development Indicators of the World Bank and from the Penn World Table 11.0. Both allow everybody to use them, with credit to the source.""",
+    ("python", INSTALL),
+    AGAIN,
+    """## 1. Who buys what a country makes?
+
+These are the parts of the GDP of Bolivia. All numbers are in percent of GDP, so together they are close to 100.
+
+**Predict:** which part is the largest in every country? Then go to three other countries with the list, and look for one that sells more to other countries than it buys from them.""",
+    ("python", 'pm.accounts(country="Bolivia").plot()'),
+    """**What happened?** What people buy is the largest part almost everywhere. The other parts differ a lot. In Singapore, exports are larger than the whole GDP. This is possible because many goods arrive from other countries, get a small change, and leave again. The imports take them out.""",
+    """## 2. Who sells more than it buys?
+
+Each point is a country. A country above the line sells more to the others than it buys from them.
+
+**Predict:** do large countries trade a larger or a smaller part of their GDP than small countries? Find the United States, and then a small country such as Belgium.
+
+**Try this:** press **Play**. Does your country cross the line?""",
+    ("python", 'pm.trade().plot("world", country="Japan")'),
+    """**What happened?** A large country finds most goods at home, so it trades a smaller part of its GDP. Many countries stay below the line for years. They pay with borrowed money, or with money that people send home from abroad.""",
+    """## 3. Do prices follow money?
+
+The model says: inflation is the growth of money minus the growth of output. This is the black line. In the first graph, each point shows only one year.
+
+**Predict:** do the points come closer to the line when each point is an average over many years?
+
+Press **Play**, and read how far the countries are from the line.""",
+    ("python", 'pm.money().plot("world", country="Bolivia")'),
+    """**What happened?** In one year, the growth of money says little about inflation. Over ten or more years, the countries with fast money are also the countries with fast prices.
+
+But look again after 30 years. Most points are *below* the line, so prices rose less than the model says. When people hold more money for each good that they buy, V falls. The model keeps V still.""",
+    """## 4. What happens to a currency when prices rise?
+
+When prices at home rise faster than in the United States, the model says that a dollar becomes more expensive by the same percentage.
+
+**Predict:** is this true in one year? And over 30 years?""",
+    ("python", 'pm.currency().plot("world", country="Mexico")'),
+    """**What happened?** In one year, a currency can go anywhere. Over 30 years, almost all countries are close to the line. This model is a good guide for the long run and a bad guide for next year.""",
+    """## 5. When were the bad years?
+
+The blue line is the output of Japan. The black line is its trend, and the bars show the distance between the two.
+
+Nobody can see a trend. Economists have to choose how much it may bend.
+
+**Predict:** you let the trend bend more. Do the bad years become worse or milder? Move **bend** to find out.""",
+    ("python", 'pm.cycle(country="Japan").plot()'),
+    """**What happened?** With a straight trend, Japan has one very long good time and then a very long bad time. With a trend that bends, only short bad times are left, such as 2009 and 2020. The numbers of output did not change. Your choice of the trend did.
+
+**Your task:** write the name of your own country in the cell above, and run it again. Which bad years stay bad with every trend?""",
+    """## Use your own numbers
+
+`pm.data()` lists the tables behind these graphs, and each table is ready for your own questions.""",
+    ("python", 'spending = pm.data("spending")\nspending[spending.country == "Kenya"].tail()'),
+    """You can also give the numbers of any economy to the graph of good and bad years, one number for each year:""",
+    ("python", 'pm.cycle(output=[100, 103, 107, 104, 105, 110, 114, 118, 113, 117], name="My town").plot()'),
+]
+
 NOTEBOOKS = {
     "try-the-production-model": PRODUCTION,
     "move-an-economy": MOVE,
     "money-trade-and-the-world": WORLD,
+    "models-and-real-countries": REAL,
 }
 
 

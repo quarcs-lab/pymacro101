@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from functools import lru_cache
 from importlib.resources import files
 
@@ -13,16 +14,21 @@ SMALLEST = 1  # million people
 LEFT_OUT = {"VEN": "very high inflation broke its price data"}
 
 PENN = "Penn World Table 11.0 (Feenstra, Inklaar, and Timmer 2015), CC BY 4.0"
-TABLES = {
-    "production": f"income (y) and tools (k) per person in {YEAR}, as shares of the United States",
-    "penn": "output, capital, and population of 185 countries, 1970 to 2023",
-}
+BANK = "World Development Indicators, World Bank, CC BY 4.0"
 
 
 @lru_cache
-def _penn() -> pd.DataFrame:
-    with (files("pymacro101") / "datasets" / "penn_110.csv").open(encoding="utf-8") as file:
+def _file(name: str) -> pd.DataFrame:
+    with (files("pymacro101") / "datasets" / name).open(encoding="utf-8") as file:
         return pd.read_csv(file)
+
+
+def _penn() -> pd.DataFrame:
+    return _file("penn_110.csv")
+
+
+def _bank() -> pd.DataFrame:
+    return _file("world_bank.csv")
 
 
 @lru_cache
@@ -42,39 +48,116 @@ def _production() -> pd.DataFrame:
     return table.sort_index()
 
 
+@lru_cache
+def _spending() -> pd.DataFrame:
+    d = _bank().dropna(subset=["consumption", "investment", "government", "exports", "imports"])
+    parts = {"consumption": "C", "investment": "I", "government": "G"}
+    return _by_country(d.rename(columns=parts)[["country", "iso3", "year", *parts.values(), "exports", "imports"]])
+
+
+@lru_cache
+def _money() -> pd.DataFrame:
+    d = _bank().dropna(subset=["money_growth", "inflation"])
+    return _by_country(d[["country", "iso3", "year", "money_growth", "inflation"]])
+
+
+@lru_cache
+def _output() -> pd.DataFrame:
+    d = _penn()
+    d = d.assign(output=d.output_millions / 1000)
+    return _by_country(d[["country", "iso3", "year", "output"]])
+
+
+@lru_cache
+def _currency() -> pd.DataFrame:
+    prices = _bank()[["iso3", "year", "inflation"]].dropna()
+    d = _penn()[["country", "iso3", "year", "dollar_price"]].merge(prices, on=["iso3", "year"])
+    return _by_country(d)
+
+
+def _by_country(d: pd.DataFrame) -> pd.DataFrame:
+    return d.rename(columns={"iso3": "code"}).sort_values(["country", "year"]).reset_index(drop=True)
+
+
+TABLES: dict[str, tuple[str, str, Callable[[], pd.DataFrame]]] = {
+    "production": (
+        f"income (y) and tools (k) per person in {YEAR}, as shares of the United States",
+        PENN,
+        _production,
+    ),
+    "spending": ("the parts of GDP in percent: C, I, G, exports, and imports, by country and year", BANK, _spending),
+    "money": ("growth of money and inflation in percent, by country and year", BANK, _money),
+    "output": ("output in billions of dollars of 2021, by country and year", PENN, _output),
+    "currency": (
+        "price of one US dollar and inflation in percent, by country and year",
+        f"{PENN}; {BANK}",
+        _currency,
+    ),
+    "penn": ("the first database behind these tables: 185 countries, 1970 to 2023", PENN, _penn),
+    "world bank": ("the second database behind these tables: 208 countries, 1980 to 2024", BANK, _bank),
+}
+
+
 def data(name: str | None = None) -> pd.DataFrame:
     """Load a table of real data.
 
     pm.data()              the list of tables
     pm.data("production")  the countries of the production model, one row for each country
-    pm.data("penn")        the database behind it, for all years
+    pm.data("spending")    the parts of GDP, one row for each country and year
 
     The source of a table is in `.attrs["source"]`.
     """
     if name is None:
-        return pd.DataFrame({"table": TABLES.keys(), "what it holds": TABLES.values()}).set_index("table")
+        what = [words for words, _, _ in TABLES.values()]
+        return pd.DataFrame({"table": TABLES.keys(), "what it holds": what}).set_index("table")
     from pymacro101._model import suggest
 
     if name not in TABLES:
         raise ValueError(f"There is no table {name!r}.{suggest(name, list(TABLES))} You can load: {', '.join(TABLES)}.")
-    table = (_production() if name == "production" else _penn()).copy()
-    table.attrs["source"] = PENN
+    _, source, load = TABLES[name]
+    table = load().copy()
+    table.attrs["source"] = source
     return table
+
+
+def country_name(name: str, names: pd.Series, codes: pd.Series, table: str) -> str:
+    """The name of a country as the table writes it, from a name or from a code such as JPN."""
+    from pymacro101._model import suggest
+
+    word = str(name).strip()
+    lower = names.str.lower()
+    short = {"usa": "united states", "us": "united states", "uk": "united kingdom", "korea": "south korea"}
+    found = names[(lower == short.get(word.lower(), word.lower())) | (codes == word.upper())]
+    if len(found) == 0:
+        raise ValueError(
+            f"There is no country {name!r} in this table.{suggest(word, list(names.unique()))} "
+            f'pm.data("{table}") lists all of them.'
+        )
+    return str(found.iloc[0])
 
 
 def find_country(name: str) -> tuple[str, float, float]:
     """The name of a country in the data, its income, and its tools per person (United States = 1)."""
-    from pymacro101._model import suggest
-
-    d = _production()
-    word = str(name).strip()
-    match = d.index[(np.char.lower(d.index.to_numpy(str)) == word.lower()) | (d.code == word.upper())]
-    if word.lower() in {"venezuela", "ven"}:
+    if str(name).strip().lower() in {"venezuela", "ven"}:
         raise ValueError("Venezuela is left out, because very high inflation broke its price data.")
-    if len(match) == 0:
-        raise ValueError(
-            f"There is no country {name!r} in the data.{suggest(word, list(d.index))} "
-            'pm.data("production") lists all of them.'
-        )
-    row = d.loc[match[0]]
-    return match[0], float(row.y), float(row.k)
+    d = _production()
+    found = country_name(name, d.index.to_series(), d.code, "production")
+    return found, float(d.loc[found].y), float(d.loc[found].k)
+
+
+# Tables for the graphs with many countries ----------------------------------------------------------
+
+
+@lru_cache
+def full_years(table: str, columns: tuple[str, ...], first: int, last: int) -> tuple[pd.DataFrame, ...]:
+    """One table for each column, with the years in rows, and only the countries that have every year."""
+    d = data(table)
+    d = d[d.year.between(first, last)].pivot(index="year", columns="country", values=list(columns))
+    d = d.dropna(axis=1)
+    full = [c for c in d[columns[0]] if all(c in d[i] for i in columns)] if len(d) == last - first + 1 else []
+    return tuple(d[i][full] for i in columns)
+
+
+def average_growth(rates: pd.DataFrame, years: int) -> pd.Series:
+    """The steady rate that brings the same result as the rates of the last years, in percent."""
+    return 100 * (np.exp(np.log1p(rates.tail(years) / 100).mean()) - 1)

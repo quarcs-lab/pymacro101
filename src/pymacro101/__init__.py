@@ -1,0 +1,26 @@
+"""pymacro101: the models of a first course in macroeconomics, to learn and to simulate.
+
+Learn: write the numbers and the equations in normal mathematics.
+
+
+    import pymacro101 as pm
+
+    islandia = pm.learn.production('''
+        A = 2                 # productivity
+        k = 8                 # tools per person
+        y = A k^(1/3)         # income per person
+    ''')
+    islandia.steps()          # each equation with its numbers
+
+Simulate: get the same results in one line.
+
+    pm.production(A=2, k=8).plot()
+"""
+
+from pymacro101 import learn
+from pymacro101._data import data
+from pymacro101._look import save
+from pymacro101.models.production import production
+
+__version__ = "0.1.0"
+__all__ = ["data", "learn", "production", "save"]

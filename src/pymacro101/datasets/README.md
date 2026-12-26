@@ -94,6 +94,14 @@ The growth of GDP in money, in the graph of `pm.accounts(country="Germany").plot
 - **Do not use this file for growth over the years.** Each year has its own prices.
 - **Changes:** this file divides GDP by the population, rounds to whole dollars, leaves out the euro area as a group, and uses short names for some countries.
 
+## norway_1970s.csv
+
+- **Source:** World Bank, World Development Indicators, series NE.GDI.TOTL.ZS, "Gross capital formation (% of GDP)", https://data.worldbank.org/indicator/NE.GDI.TOTL.ZS, NE.EXP.GNFS.ZS, "Exports of goods and services (% of GDP)", https://data.worldbank.org/indicator/NE.EXP.GNFS.ZS, and NE.IMP.GNFS.ZS, "Imports of goods and services (% of GDP)", https://data.worldbank.org/indicator/NE.IMP.GNFS.ZS. Update of December 16, 2026, read on December 26, 2026.
+- **License:** Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/. The page of the first series says so, and it is the usual license of this database.
+- **What it holds:** Norway, 1970 to 1979, the ten years before `world_bank.csv` begins. The years 1980 and 1981 of the source are the same as in that file.
+- **Changes:** this file rounds to two decimals.
+- **Saving** in `pm.data("trade")` is investment plus exports minus imports. For some countries, output minus consumption and government gives another number, because the statistics come from different sources.
+
 ## public_debt.csv
 
 - **Source:** World Bank, A Cross-Country Database of Fiscal Space, version of Fall 2026, series `ggdy`, "General government gross debt, % of GDP". Read on December 26, 2026 from the public API of World Bank Data360 (`DATABASE_ID=WB_CCDFS`, `INDICATOR=WB_CCDFS_GGDY`). The database is described in Kose, M. Ayhan, Sergio Kurlat, Franziska Ohnsorge, and Naotaka Sugawara (2022), "A Cross-Country Database of Fiscal Space", Journal of International Money and Finance, 128, 102682.

@@ -78,6 +78,14 @@ def _spending() -> pd.DataFrame:
     return _by_country(d.rename(columns=parts)[["country", "iso3", "year", *parts.values(), "exports", "imports"]])
 
 
+@lru_cache
+def _trade() -> pd.DataFrame:
+    """Exports, imports, investment, and what this means for saving. Norway has ten more years, from before 1980."""
+    d = pd.concat([_file("norway_1970s.csv"), _bank()]).dropna(subset=["exports", "imports"])
+    d = d.assign(saving=(d.investment + d.exports - d.imports).round(2))
+    return _by_country(d[["country", "iso3", "year", "exports", "imports", "investment", "saving"]])
+
+
 def _bolivia() -> pd.DataFrame:
     """The growth of money in Bolivia before 1990, from the amount of money at the end of each year."""
     d = _file("money_bolivia.csv").sort_values("year")
@@ -220,6 +228,11 @@ TABLES: dict[str, tuple[str, str, Callable[[], pd.DataFrame]]] = {
         _production,
     ),
     "spending": ("the parts of GDP in percent: C, I, G, exports, and imports, by country and year", BANK, _spending),
+    "trade": (
+        "exports, imports, investment, and saving in percent of GDP, by country and year",
+        BANK,
+        _trade,
+    ),
     "prices": ("inflation in percent, by country and year", BANK, _prices),
     "money": ("growth of money and inflation in percent, by country and year", BANK, _money),
     "interest": (
@@ -292,6 +305,12 @@ COLUMNS: dict[str, dict[str, str]] = {  # what stands in each column
         "G": "government, percent of GDP",
         "exports": "percent of GDP",
         "imports": "percent of GDP",
+    },
+    "trade": {
+        "exports": "percent of GDP",
+        "imports": "percent of GDP",
+        "investment": "percent of GDP",
+        "saving": "investment plus exports minus imports, percent of GDP",
     },
     "prices": PRICES,
     "money": PRICES | {"money_growth": "percent a year"},

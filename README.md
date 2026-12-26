@@ -15,7 +15,7 @@ Every model comes in two forms that give the same numbers and the same graphs:
 - **Learn:** write the numbers and the equations in normal mathematics, and see each step.
 - **Simulate:** get the results in one line.
 
-Sixteen notebooks open in Google Colab, with nothing to install on your computer:
+Seventeen notebooks open in Google Colab, with nothing to install on your computer:
 
 - [Start here: four big questions](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/start-here.ipynb) The first lesson, for students who have never used Python: growth, bad years, prices, and trade.
 - [What does a whole country make?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/count-an-economy.ipynb) One lesson about GDP, prices, and a first model of your own, with data for 191 countries.
@@ -33,6 +33,7 @@ Sixteen notebooks open in Google Colab, with nothing to install on your computer
 - [When prices speed up](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/when-prices-speed-up.ipynb) One lesson about firms, memory, trust, and the cost of lower inflation, with the wave of 2022 in 117 countries.
 - [When a shock hits an island](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/when-a-shock-hits.ipynb) One lesson about demand shocks, price shocks, the rule of a central bank, and trust, with the years 2008 and 2009 in 120 countries.
 - [Can a government borrow forever?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/can-a-government-borrow-forever.ipynb) One lesson about interest against growth, nervous lenders, and the question who pays, with the public debt of 191 countries.
+- [What can a small island sell?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/what-can-an-island-sell.ipynb) One lesson about trade: what to sell, who wins and who loses, and what a trade deficit means, with data for 144 countries.
 
 This is an early version, so names can still change.
 
@@ -54,7 +55,8 @@ This is an early version, so names can still change.
 - `pm.loan()`: what a loan pays in coins and in goods, and who wins when prices rise by surprise. `pm.loan(country="Türkiye")` shows savings in a real bank.
 - `pm.budget()`: a government that pays with new coins, and the inflation that follows
 - `pm.cycle()`: output around its trend, and the unemployment rate. `x=[-2, -4, -2]` gives each year its own gap, and `.plot("map")` shows the way from the interest rate to jobs and prices.
-- `pm.trade()`: two countries, two goods, and why both can win
+- `pm.trade()`: fish and shoes, two countries, and why both can win. `.plot("limits")` shows between which prices they trade, `.plot("workers")` the same workers in other jobs, and `.plot("winners")` who wins, who loses, and what a tariff does. `pm.trade(country="Kenya")` shows the exports and imports of a real country.
+- `pm.balance()`: saving, new tools, and the trade balance, NX = S − I. `.plot("uses")` shows where the savings go, `.plot("tariff")` why a tariff can leave a deficit as it is, and `.plot("loan")` how a country pays its loans back. `pm.balance(country="Norway")` shows a real country.
 - `pm.currency()`: the currency, the border, and the interest rate abroad. Two boxes to tick show what a country can choose.
 - `pm.economy()`: saving and shocks in one model, so that the long run and the short run meet
 
@@ -117,7 +119,7 @@ islandia.change("y = A k^(1/2)").check()  # compare your own equation with the l
 islandia.python()  # the same calculation in Python
 ```
 
-A change of a number needs no quotation marks, and a new equation does. The same works for `pm.learn.saving`, `ideas`, `jobs`, `labor`, `debt`, `spending`, `policy`, `inflation`, `shocks`, `accounts`, `money`, `loan`, `budget`, `cycle`, `trade`, `currency`, and `economy`. `help(pm.learn.shocks)` shows the equations to type.
+A change of a number needs no quotation marks, and a new equation does. The same works for `pm.learn.saving`, `ideas`, `jobs`, `labor`, `debt`, `spending`, `policy`, `inflation`, `shocks`, `accounts`, `money`, `loan`, `budget`, `cycle`, `trade`, `balance`, `currency`, and `economy`. `help(pm.learn.shocks)` shows the equations to type.
 
 `pm.learn.model` does the same for a model of your own, with any letters. It gets its sliders from the numbers that you type:
 
@@ -206,6 +208,7 @@ pm.money().plot("world")  # do prices follow money?
 pm.loan().plot("world")  # do banks pay more where prices rise faster?
 pm.currency().plot("world", country="Mexico")  # does a currency lose value when prices rise?
 pm.trade().plot("world")  # who sells more than it buys?
+pm.balance().plot("world", country="India")  # who saves more than it invests?
 pm.policy().plot("world", country="Peru")  # which central banks lowered their rates in 2020?
 pm.inflation(country="Chile").plot("wave")  # the wave of 2022, in one country and in the middle of all
 pm.inflation(country="Canada").plot("world")  # does inflation rise in good years?

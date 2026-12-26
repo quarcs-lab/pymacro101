@@ -208,45 +208,6 @@ def currency_world(country: str) -> Graph:
     )
 
 
-def trade_world(country: str) -> Graph:
-    """What each country sells to the others, and what it buys from them."""
-    sells, buys = full_years("spending", ("exports", "imports"), FIRST_TRADE, LAST)
-    names = list(sells.columns)
-    me = _find(country, names, "spending")
-    _, d, places = _cloud(me, names, {}, LAST - FIRST_TRADE)
-    xs, ys = (pick(CLOCK, d.table(i, _lists([t.loc[y] for y in t.index]))) for i, t in (("x", buys), ("y", sells)))
-    ends = (0, 110)
-    d.line(list(ends), list(ends), INK, width=2)
-    d.note(30, 86, "sells more than it buys", INK)
-    d.note(86, 22, "buys more than it sells", INK)
-    x, y = _points(d, xs, ys, names, "imports", "exports")
-    d.layout["xaxis"] = axis("Imports (percent of GDP)", range=list(ends))
-    d.layout["yaxis"] = axis("Exports (percent of GDP)", range=list(ends))
-    d.layout["margin"] |= {"r": 24}
-    buyers = calc("sum", calc("above", xs, ys))
-    gap = calc("-", y, x)
-    year = words("In ", pick(CLOCK, [str(t) for t in range(FIRST_TRADE, LAST + 1)]))
-    nx = if_positive(
-        gap,
-        words("It sold more than it bought, so NX = ", tenth(gap), "."),
-        words("It bought more than it sold, so NX = ", tenth(gap), "."),
-    )
-    first = words(year, ", ", THE_NAME, " sold ", tenth(y), " percent of its GDP to other countries and bought ", tenth(x), " percent. ", nx, " ", buyers, " of ", len(names), " countries bought more than they sold.", _outside(xs, ys, ends))  # fmt: skip
-    still = "Find a large country and a small one. Which one trades more?"
-    story = d.story([], [], still, [], first)
-    d.source = f"{SAMPLE} from {FIRST_TRADE} to {LAST}. Data: {BANK}"
-    return d.finish(
-        f"Who sells more than it buys? {len(names)} countries",
-        story,
-        [],
-        [],
-        "NX = exports − imports",
-        places=places,
-        clock={"last": LAST - FIRST_TRADE, "zero": FIRST_TRADE, "unit": "", "pace": 450},
-        height=470,
-    )
-
-
 def _find(country: str, names: list[str], table: str, why: str = "") -> str:
     """The country in the picture. Some countries are in the data, but not for all years."""
     every = data(table).drop_duplicates("country")

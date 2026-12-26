@@ -74,7 +74,7 @@ def with_article(what: str) -> str:
         what
         if many(what)
         or what in ("consumption", "investment")
-        or what.startswith("GDP")
+        or what.startswith(("GDP", "what ", "how "))
         or what.startswith("inflation")
         and not what.startswith("inflation target")
         else f"the {what}"

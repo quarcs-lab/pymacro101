@@ -23,8 +23,8 @@ FIRST_MODEL = """
     C = share Y           # consumption
     I = Y - C - G - NX    # new tools
 """
-WORKER = """apples per worker = 4, computers per worker = 1
-price of a computer = apples per worker / computers per worker"""
+WORKER = """fish = 4, shoes = 1
+price of shoes = fish / shoes"""
 
 
 NERVOUS = pm.learn.debt("debt = 0.5, deficit = 0.01, i = 0.04, g = 0.05 \n Δdebt = (i - g) debt + deficit").change(
@@ -95,6 +95,11 @@ def all_graphs() -> dict:
         "typed": pm.learn.money("M = 100, V = 4, Y = 200 \n M V = P Y \n P = ?"),
         "real cycle": pm.cycle(country="Japan"),
         "trade": pm.trade(),
+        "trade at work": pm.trade(p=3, n=3, m=1),
+        "exports and imports": pm.trade(country="Kenya", other="Viet Nam"),
+        "balance": pm.balance(I=175).change(C=430),
+        "saving and investment": pm.balance(country="Norway"),
+        "saving of two countries": pm.balance(country="Kenya", other="Thailand"),
         "real growth": pm.growth(country="Bolivia"),
         "two real countries": pm.growth(country="South Korea", other="Ghana").change(growth=3),
         "currency": pm.currency().change(foreign=5),

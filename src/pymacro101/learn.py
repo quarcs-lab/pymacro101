@@ -21,6 +21,7 @@ from collections.abc import Callable
 from pymacro101 import _equations as eq
 from pymacro101._draw import UNNAMED
 from pymacro101._model import Model
+from pymacro101.models import balance as _balance
 from pymacro101.models import debts as _debts
 from pymacro101.models import island as _island
 from pymacro101.models import jobs as _jobs
@@ -28,11 +29,13 @@ from pymacro101.models import longrun as _long
 from pymacro101.models import production as _production
 from pymacro101.models import promises as _promises
 from pymacro101.models import shortrun as _short
+from pymacro101.models import trading as _trading
 from pymacro101.models import world as _world
 
 __all__ = [
     "accounts",
     "budget",
+    "balance",
     "currency",
     "cycle",
     "debt",
@@ -344,20 +347,32 @@ def trade(text: str, name: str = "Islandia") -> Model:
     """One worker and two goods, or two countries and two goods, written by you.
 
     pm.learn.trade('''
-        apples per worker = 4
-        computers per worker = 1
-        price of a computer = apples per worker / computers per worker
+        fish = 4
+        shoes = 1
+        price of shoes = fish / shoes
     ''').plot()
 
     pm.learn.trade('''
-        a = 4, c = 1, A = 6, C = 3, p = 3
-        price here = a / c
-        price there = A / C
+        fish = 4, shoes = 1, foreign fish = 16, foreign shoes = 8, p = 3
+        price here = fish / shoes
+        price there = foreign fish / foreign shoes
     ''').plot()
     """
-    if "per worker" in text:
-        return _typed(_world.Worker, text, name, _world.worker)
-    return _typed(_world.Trade, text, name, _world.trade)
+    if "foreign" in text or "price here" in text:
+        return _typed(_trading.Trade, text, name, _trading.trade)
+    return _typed(_trading.Worker, text, name, _trading.worker)
+
+
+def balance(text: str, name: str = "Islandia") -> Model:
+    """The trade balance of a country, written by you.
+
+    pm.learn.balance('''
+        Y = 700, C = 420, G = 126, I = 140
+        S = Y - C - G
+        NX = S - I
+    ''').plot()
+    """
+    return _typed(_balance.Balance, text, name, _balance.balance)
 
 
 def currency(text: str, name: str = "Islandia") -> Model:

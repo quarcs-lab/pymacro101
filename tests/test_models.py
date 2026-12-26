@@ -8,7 +8,7 @@ import pymacro101 as pm
 from pymacro101._live import Graph
 
 MODELS = ("growth", "saving", "ideas", "jobs", "labor", "debt", "spending", "policy", "inflation", "shocks")
-MODELS += ("accounts", "money", "loan", "budget", "cycle", "economy", "trade", "currency")
+MODELS += ("accounts", "money", "loan", "budget", "cycle", "economy", "trade", "balance", "currency")
 
 
 def end(model, letter, years, plan=None):
@@ -275,6 +275,8 @@ def test_every_slider_changes_the_picture(name):
             graph = moved(graph, i, 2)
     if name == "policy":
         graph = moved(graph, "i", 6)
+    if name == "trade":  # at the first price, nobody trades yet
+        graph = moved(graph, "p", 3)
     if name == "spending":
         graph = moved(graph, "R", 4)
     if name == "currency":  # with an open border and a fixed currency, the island has no rate of its own
@@ -414,18 +416,6 @@ def test_a_typed_model_without_a_name_has_a_short_title():
     lines = "Y = 690.4 \n potential Y = 704.5 \n x = 100 × (Y − potential Y) / potential Y  # output gap"
     assert pm.learn.model(lines).plot(x="Y", y="x").title == "Output gap"
     assert pm.learn.model(lines, name="Islandia").plot(x="Y", y="x").title == "Output gap in Islandia"
-
-
-def test_trade_helps_both():
-    two = pm.trade()
-    assert (two["price here"], two["price there"]) == (4, 2)
-    world = two.change(n=2, m=1)
-    assert (world["extra apples"], world["extra computers"]) == (2, 1)
-    assert "2 more apples and 1 more computer." in world.plot("workers").text
-    graph = two.plot()
-    for p, words in ((2.5, "both have more"), (3.9, "both have more"), (4.5, "wants to make apples"), (1.5, "wants to make computers")):  # fmt: skip
-        assert words in moved(graph, "p", p).text
-    assert "trade brings nothing" in moved(graph, "c", 2).text
 
 
 def test_a_country_can_choose_two_of_three():

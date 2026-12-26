@@ -105,18 +105,5 @@ def test_growth_that_fades_and_growth_that_goes_on():
     assert "goes on" in result.plot().title
 
 
-def test_the_price_of_a_computer():
-    text = "apples per worker = 4, computers per worker = 1 \n price of a computer = apples per worker / computers per worker"
-    worker = pm.learn.trade(text)
-    assert worker["price of a computer"] == pm.trade()["price here"] == 4
-    assert worker.check().good
-    assert not pm.learn.trade(text.replace("/", "×")).check().good
-    assert "prediction is right" in worker.predict(computers_per_worker=2, price_of_a_computer=2).text
-    assert (
-        "makes computers and buys apples"
-        in pm.learn.trade(text + " \n world price = 3").change(world_price=5).plot().text
-    )
-
-
 def test_a_free_model_finds_a_first_graph():
     assert "y" in pm.learn.model("a = 2 \n y = 3 a").plot().title

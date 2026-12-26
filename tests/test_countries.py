@@ -112,7 +112,7 @@ def test_a_change_without_a_slider_also_gets_its_finding():
     text = pm.money().change(M=684).plot().text
     assert "the price of one unit today rises from 2 to 4" in text
     assert "?" not in text
-    assert "4 more apples" in pm.trade().change(n=1).plot().text
+    assert "4 more baskets of fish" in pm.trade().change(n=1).plot().text
     assert "nominal GDP rises from 400 to 800" in pm.accounts().change(P=2).plot().text
 
 

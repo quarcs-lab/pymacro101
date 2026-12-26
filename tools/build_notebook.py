@@ -1156,25 +1156,26 @@ The island made 684 units last year, and its trend grows by 3 percent a year. In
     ("python", "pm.cycle().plot()"),
     """## 5. Why does a strong country trade with a weak one?
 
-One worker of Mainland makes 6 apples or 3 computers. One worker of Islandia makes only 4 apples or 1 computer. Mainland is better at both.
+In one week, a worker of Mainland catches 16 baskets of fish or makes 8 pairs of shoes. A worker of Islandia catches only 4 baskets or makes 1 pair. Mainland is better at both.
 
-**Predict:** can Islandia still offer something to Mainland? Move the world price **p** of a computer. For which prices do both countries have more than alone?""",
+**Predict:** can Islandia still offer something to Mainland? Move the world price **p** of a pair of shoes. For which prices can both have more than alone?""",
     ("python", "pm.trade().plot()"),
-    """**What happened?** Both win when the price is between 2 and 4 apples. For one computer, Islandia gives up 4 apples and Mainland only 2. So Mainland makes computers, and Islandia makes apples. Economists call this *comparative advantage*.
+    """**What happened?** Both win when the price is between 2 and 4 baskets. For one pair, Islandia gives up 4 baskets of fish and Mainland only 2. So Mainland makes shoes, and Islandia fishes. Economists call this *comparative advantage*.
 
-**Your task:** move workers to other jobs, until the world has more apples *and* more computers. Nobody works more.""",
+**Your task:** move workers to other jobs, until the world has more fish *and* more shoes. Nobody works more.""",
     ("python", 'pm.trade().plot("workers")'),
-    """**Write it yourself:** the price of a computer is what a worker gives up to make one. Change the numbers, and see when a computer becomes cheap.""",
+    """**Write it yourself:** the price of a pair is what a worker gives up to make it. Change the numbers, and see when shoes become cheap.""",
     (
         "python",
         """worker = pm.learn.trade(\"\"\"
-    apples per worker = 4
-    computers per worker = 1
-    price of a computer = apples per worker / computers per worker
+    fish = 4
+    shoes = 1
+    price of shoes = fish / shoes
 \"\"\")
 
 worker.plot()""",
     ),
+    """A whole lesson about trade, with the people who win and the people who lose, is in [What can a small island sell?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/what-can-an-island-sell.ipynb)""",
     """## 6. What is a currency worth?
 
 The same basket of goods costs 2 coins on Islandia and 200 yen abroad. So one coin is worth 100 yen, and the basket costs the same everywhere.
@@ -3147,6 +3148,242 @@ pm.table({"2019": before[change.index[:8]], "2020": after[change.index[:8]]}, ti
 ]
 
 
+TRADE = [
+    f"""# What can a small island sell?
+
+{badge("what-can-an-island-sell")}
+
+Look at the label in your shirt, and then at the back of your phone. You probably made neither of them. Somebody far away did it for you, and you did something for somebody else.
+
+A class in the school of Islandia has a radical idea: *let us buy nothing from others for one year!* The children make a list. Bread is easy. Shoes are hard. And a phone?
+
+"Mainland should make everything," says one girl. "They are better at everything." "Then what do we give them?" asks the boy beside her. Nobody has an answer.
+
+In this notebook you find the answer. You also find out why some people on both sides do not like it. In the second half, you look at the whole island for one year, and you ask whether a country should worry when more boxes come in than go out.
+
+{HOW}""",
+    ("python", INSTALL),
+    AGAIN,
+    """## 1. Two workers, two goods
+
+For the first five sections, the world has only two goods: fish, in baskets, and shoes, in pairs. In one week, a worker of Islandia catches 4 baskets **or** makes 1 pair. A worker of Mainland catches 16 baskets **or** makes 8 pairs.
+
+(These baskets are small, because they are for one person and one week. The units of a whole island, as in Section 6, are something else.)
+
+The black lines show what one worker can have alone. With half of the week for each good, the worker of Islandia has 2 baskets and half a pair. The letter **p** is the world price: so many baskets of fish for one pair of shoes.
+
+**Predict:** Mainland is better at both goods. Is there a price at which *both* workers can have more than alone?
+
+**Try this:** move **p** slowly from 2 to 5.""",
+    ("python", "pm.trade().plot()"),
+    """**What happened?** Between 2 and 4, a blue line appears in both pictures, and it lies outside the black one. At a price of 3, the worker of Islandia only fishes and can buy up to 1.33 pairs. The worker of Mainland only makes shoes and can buy up to 24 baskets. The week is not longer, and there is no new machine.
+
+At 5, the blue lines are gone. So it is not enough that there is a price. It has to be the right one.""",
+    """## 2. What does a pair of shoes cost at home?
+
+Nobody on Islandia needs a shop to know this. Whoever makes a pair needs a week for it, and a week is also 4 baskets of fish. So this is the price. You can write this rule yourself.
+
+**Predict:** what does a pair cost on Mainland, where a worker makes 16 baskets or 8 pairs? Change the last number, and run the cell.""",
+    (
+        "python",
+        """worker = pm.learn.trade(\"\"\"
+    fish = 4                        # baskets in one week
+    shoes = 1                       # or pairs in one week
+    price of shoes = fish / shoes   # what we give up for one pair
+\"\"\")
+
+worker.predict(fish=16, shoes=8, price_of_shoes=8)""",
+    ),
+    """**What happened?** On Mainland, a pair costs only 2 baskets. This number has a name, *opportunity cost*: what you give up to get something.
+
+Now you can answer the children. For one pair, Mainland loses 2 baskets and Islandia loses 4. So shoes are cheap on Mainland, and this makes its fish expensive. Islandia sells fish, although its workers catch less. Economists call this a *comparative advantage*. As long as the two prices differ, each country has one.
+
+**Try this:** make the worker of Islandia twice as good at both goods, with `worker.change(fish=8, shoes=2).plot()`. Does the island sell something else now?""",
+    """## 3. Who gets the larger part?
+
+The next graph shows every possible price at once. Each line says how much more a worker can have than alone.
+
+**Predict:** which price is the best one for Islandia? And which one is the best for Mainland?""",
+    ("python", 'pm.trade(p=3).plot("limits")'),
+    """**What happened?** Islandia wins the most when shoes cost hardly more than on Mainland. Mainland wins the most when they cost almost as much as on Islandia. So both want to trade, and still they argue about the price.
+
+Read the words above the graph too. At a price of 3, the pay on Mainland is six times the pay on Islandia. Trade makes both richer, but it does not make them equal. In shoes, Mainland is eight times as good, so it can pay six times as much and still sell. In fish, it is only four times as good, and its fish becomes too expensive.
+
+**Try this:** give Mainland better boats. Move **foreign fish** from 16 to 32. What happens to trade?""",
+    """## 4. Nobody works more
+
+Where do the extra goods come from? Let some people change their jobs. On Islandia, **n** shoemakers begin to fish. On Mainland, **m** fishers begin to make shoes.
+
+**Your task:** find numbers so that the world has more fish *and* more shoes.""",
+    ("python", 'pm.trade().plot("workers")'),
+    """**What happened?** With one person on Mainland, you need five, six, or seven people on Islandia. With six, the world gets 8 more baskets and 2 more pairs every week. No machine is new, and nobody works on Sunday. Only the work is in better places.""",
+    """## 5. The one who stays
+
+Until now, everybody changed the job on a Monday morning. Real people have a workshop, a family, and one thing that they do well.
+
+Look at a street of Islandia with ten workers. On the day of the first ship, half of them fish, and the other half make shoes. All of them earn 4 baskets a week, and all of them buy the same: 2 baskets of fish and half a pair of shoes. The dashed line shows what this shopping costs now.
+
+**Predict:** shoes become cheaper, and everybody buys shoes. Is everybody better off?""",
+    ("python", 'pm.trade(p=3).plot("winners")'),
+    """**What happened?** The fishers have something left. A shoemaker who stays gets only 3 baskets for a pair and cannot pay for the old shopping any more. On Mainland, the same happens to the fishers. So trade does not divide the world into winning and losing *countries*. It divides people, on both sides.
+
+**Try this:** move **n**. With every shoemaker who learns to fish, there is one more winner and one less loser. With three, the gains of the eight are 4 baskets, and the losses of the two are 1 basket. So the street could pay for the two and still be richer. Whether it does so is a decision, and no graph makes it.
+
+**Try this too:** the shoemakers ask for a tax on foreign shoes, a *tariff*. Move **tariff** to 0.5. Who is happier now, and who is not? What happens at 1?
+
+People disagree about tariffs, and there are good reasons on both sides. With a tariff, a shoemaker has more time to change, a new industry can grow up, and a country can keep some goods at home for a bad day. But every family pays more, firms that need foreign parts pay more, and other countries may answer in the same way. The graph shows who pays and who receives. It cannot tell you what is fair.""",
+    """## 6. The whole island, one year later
+
+Now forget the baskets. We look at everything that the island makes in one year, and we count in units.
+
+Output **Y** is 700 units. Families consume 420 (**C**), and the government uses 126 (**G**). What is left is the saving of the island: S = 700 − 420 − 126 = 154. Of this, 140 units become new tools at home (**I**). And the last 14? They leave on ships. This is the *trade balance* **NX**, exports minus imports.
+
+**Predict:** the island builds a new fishing fleet, and new tools rise from 140 to 175 units. What happens to the trade balance?""",
+    (
+        "python",
+        """island = pm.learn.balance(\"\"\"
+    Y = 700            # what the island makes
+    C = 420            # families
+    G = 126            # government
+    I = 140            # boats, nets, and machines
+    S = Y - C - G      # what is left: saving
+    NX = S - I         # and what is left after the new tools
+\"\"\")
+
+island.predict(I=175, NX=0)""",
+    ),
+    """**What happened?** The trade balance falls to −21. The island uses more than it makes, so 21 units have to come from others.
+
+**Predict:** this time there is no fleet. The families have a very good summer and consume 35 units more. How does the trade balance look now? Say it aloud, and then move **C** to 455.""",
+    ("python", "island.plot()"),
+    """**What happened?** It is −21 again. From the harbor, a fleet and a good summer look exactly the same: the same ships bring the same number of boxes. But after the fleet, there are 35 units more of tools. After the summer, there are photos.
+
+So when somebody says that a trade deficit is bad, or that it is good, ask one question first: *what did they do with it?*""",
+    """## 7. Where do the savings go?
+
+Families, the government, and other countries meet in one place. The left column shows who saves or lends. The right column shows who uses it.
+
+**Predict:** which slider brings other countries from the right side to the left side?""",
+    ("python", 'pm.balance().plot("uses")'),
+    """**What happened?** More new tools can do it, and so can more consumption, more goods for the government, or less output. Lower taxes alone cannot. Move **T** and look: the government saves less, families save more, and the ships do not notice. In this graph, families keep every coin of a lower tax. What would happen if they spent it?""",
+    """## 8. Can a tariff close the gap?
+
+It is the year of the fleet, with a deficit of 21 units. A politician says: "Tax the foreign goods! Then we import less, and the deficit is gone." The tariff works, and it keeps 21 units of imports away.
+
+**Predict:** is the trade balance now 0?
+
+**Try this:** move **cut** to 21.""",
+    ("python", 'pm.balance(I=175).plot("tariff")'),
+    """**What happened?** Imports fall, exports fall as much, and the deficit stays. The equation NX = S − I leaves no choice: people save as before, and the shipyard builds as before. The people who now make shoes at home cannot fish at the same time, so there is less to sell.
+
+Be careful, because this is a model. If the tariff makes families consume less, or if the fleet becomes too expensive, then S or I moves, and the deficit falls. And in a bad year, many people look for work. They can take the new jobs, and nobody has to leave a boat. So the right question is not "how much do we import?" but "what happens to saving and to new tools?"
+
+**Your task:** close the deficit without the tariff. How much less do families have to consume?""",
+    """## 9. Goods now, goods later
+
+The fleet came on credit. The island owes 21 units to others, and they want 4 percent interest. From next year on, there are calm years again, with a trade balance of +14.
+
+**Predict:** when is the loan gone? And how do you pay back a loan with fish?""",
+    ("python", 'pm.balance(I=175).plot("loan")'),
+    """**What happened?** After two calm years, nothing is left of the loan. The island paid with 28 units of goods, more than the 21 that it got, because lenders want interest. So a deficit of today is a surplus of tomorrow, if the lenders want their goods back.
+
+**Try this:** move **later** to −5. The island borrows a little more every year. What does the blue line do?
+
+You can write the rule for the loan too. A line with Δ says how a number changes from one year to the next.
+
+**Predict:** what does the island own or owe after three calm years?""",
+    (
+        "python",
+        """loan = pm.learn.model(\"\"\"
+    assets = -21                     # what the island owns abroad, minus what it owes
+    return = 0.04                    # interest, as a part of one
+    NX = 14                          # trade balance of each year
+    Δassets = return assets + NX
+\"\"\", name="Islandia")
+
+loan.predict(assets=0, after=3)""",
+    ),
+    """## 10. Real countries
+
+Now real numbers from the World Bank. Exports and imports are in percent of GDP.
+
+**Predict:** in 2023, Ireland exported goods and services for 137 percent of its GDP. How can a country sell more than it makes?""",
+    ("python", 'pm.trade(country="Ireland", other="Bolivia").plot()'),
+    """**What happened?** GDP counts only what is added in the country. Exports count the whole box, also the parts that came from abroad a week before. Look at the imports of Ireland: they are above 100 percent too.
+
+In Bolivia, the two lines cross several times. Compare them with the years in which gas and metals were expensive, from about 2004 to 2014.
+
+Now all countries together.
+
+**Predict:** how many of 144 countries buy more than they sell? A few, half of them, or most of them?""",
+    ("python", 'pm.trade().plot("world", country="Philippines")'),
+    """**What happened?** In 2023, it was 80 of 144, so a trade deficit is nothing special. The Philippines are one of them, with a deficit of 14 percent of GDP. Many of their people work abroad and send money home, and this pays for a part of the foreign goods. Our small model does not know this money. So a deficit is not always a loan.
+
+**Try this:** choose Singapore. The picture has to become larger for it.
+
+Section 6 says: look at saving and new tools, and not at the harbor.
+
+**Predict:** China invests more than almost everybody else. Does it buy or sell more?""",
+    ("python", 'pm.balance().plot("world", country="China")'),
+    """**What happened?** China invests 41 percent of its GDP, and it saves even more. So it sells more than it buys. The United States invest about half as much and save even less, so they buy more than they sell. Neither the size nor the income of a country decides this.
+
+Our last picture shows two countries that built very much with goods of others.
+
+**Predict:** find the year in which the lenders of Thailand became afraid.""",
+    ("python", 'pm.balance(country="South Korea", other="Thailand").plot()'),
+    """**What happened?** In 1980, South Korea invested 34.5 percent of its GDP and saved only 25.7. The rest came from abroad. Since 1998, it has sold more than it bought in almost every year. This is Section 9 in real life.
+
+Thailand borrowed too. In 1997, lenders took their money back in a few months, and the value of the currency fell. Investment dropped from 42.5 percent of GDP in 1996 to 20 percent in 1998. The trade balance became positive, but nobody celebrated. So a surplus can also be a sign of trouble.
+
+*In these data, saving is investment plus exports minus imports.*""",
+    """## 11. Your own experiment
+
+1. Two students share a flat. In one hour, Aiko cooks 4 meals or cleans 4 rooms. Ben cooks 1 meal or cleans 2 rooms. Use `pm.trade(fish=..., shoes=..., foreign_fish=..., foreign_shoes=...)`, with meals as fish and rooms as shoes. Who should cook? Does Ben need to be better at something?
+2. Your island has to earn money for a hospital, and the machines come from abroad for 40 units. Use `pm.balance(I=180).plot("loan")`. How large does the later trade balance have to be, so that the loan is gone after four years? What do the people give up for it?
+3. Choose your country with `pm.balance(country="...").plot()`. Find the year with the largest distance between the two lines. What was built, bought, or lost in this year? Ask somebody who remembers it.
+
+**Where to go next:** find out how a *government* lives with its loans in [Can a government borrow forever?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/can-a-government-borrow-forever.ipynb), or what a currency is worth in [Money, trade, and the whole economy](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/money-trade-and-the-world.ipynb).""",
+    """## 12. Extra: a table in plain Python
+
+You can skip this part. Real data often come as a table, and `pandas` is the tool for tables. The first line loads one with exports, imports, and investment for each country and each year.""",
+    (
+        "python",
+        """table = pm.data("trade")
+table[(table.country == "Thailand") & (table.year >= 1996)].head(4)""",
+    ),
+    """Each column works like one long number. You subtract one column from another one, and Python does it for all rows at once.""",
+    (
+        "python",
+        """table["NX"] = table.exports - table.imports
+year = table[table.year == 2023].set_index("country")
+
+print("Countries with a deficit:", (year.NX < 0).sum(), "of", len(year))
+year.NX.sort_values().head(5)""",
+    ),
+    """This count has more countries than Section 10, because here one year of data is enough.
+
+Do countries with a deficit invest a lot, or do they save little? Put the countries into two groups, and look at the one in the middle of each group.""",
+    (
+        "python",
+        """year["group"] = year.NX.apply(lambda nx: "surplus" if nx > 0 else "deficit")
+year.groupby("group")[["saving", "investment"]].median().round(1)""",
+    ),
+    """**What happened?** Both groups invest about the same. The difference is in the saving. This is only a picture of one year, and it proves no cause. But it tells you where to look.
+
+And here is the loan of Section 9 as a loop, with one line for each year.""",
+    (
+        "python",
+        """assets = -21
+
+for year_number in range(1, 5):
+    assets = assets * 1.04 + 14
+    print("Year", year_number, "->", round(assets, 2))""",
+    ),
+    """**Your task:** change the 14 into a 5, and add more years. When is the loan gone? Then let the loop stop by itself, with `while assets < 0:`.
+
+*Sources: the World Development Indicators of the World Bank (CC BY 4.0). The idea of comparative advantage comes from D. Ricardo, "On the Principles of Political Economy and Taxation", 1817, Chapter 7.*""",
+]
+
 NOTEBOOKS = {
     "start-here": START,
     "count-an-economy": COUNT,
@@ -3161,6 +3398,7 @@ NOTEBOOKS = {
     "when-prices-speed-up": PRICES,
     "when-a-shock-hits": SHOCKS,
     "can-a-government-borrow-forever": DEBT,
+    "what-can-an-island-sell": TRADE,
     "move-an-economy": MOVE,
     "money-trade-and-the-world": WORLD,
     "models-and-real-countries": REAL,

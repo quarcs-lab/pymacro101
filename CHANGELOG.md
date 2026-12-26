@@ -1,5 +1,16 @@
 # Changes
 
+## 0.21.0
+
+- A new notebook, "What can a small island sell?", is a lesson about trade. Students find out why an island that is worse at everything still has something to sell, look for the winners and the losers, test a tariff, follow a loan until it is paid back, and look at saving and investment in real countries.
+- **Changed:** the two goods of `pm.trade()` are fish and shoes now, and no longer apples and computers. The letters are `fish`, `shoes`, `foreign_fish`, and `foreign_shoes` in place of `a`, `c`, `A`, and `C`. A worker of Mainland makes 16 baskets of fish or 8 pairs of shoes, and the world price starts at 2, where nobody trades yet. In `pm.learn.trade`, the price of one worker is `price of shoes = fish / shoes`.
+- `pm.trade(p=3).plot("limits")` shows how much each country wins at every price, and `.plot("winners")` compares the pay of people who change their job with the pay of people who stay, with a slider for a tariff
+- `pm.balance()` and `pm.learn.balance` are new: saving, new tools, and the trade balance. `.plot("uses")` shows where the savings go, `.plot("tariff")` shows exports and imports when a tariff keeps goods away, and `.plot("loan")` shows what a country owes or owns abroad over ten years.
+- `pm.trade(country="Kenya", other="Bolivia")` shows exports and imports since 1980, `pm.balance(country="Norway")` shows saving and investment, and `pm.balance().plot("world")` compares 144 countries
+- In the graph `pm.trade().plot("world")`, the words name the countries outside the picture. When a student chooses one of them, such as Singapore, the picture becomes larger.
+- `pm.data("trade")` is a new table of the World Bank (CC BY 4.0): exports, imports, investment, and saving. Norway begins in 1970.
+- In a model of your own, a comment such as `# what we owe` reads well in the words above the graph
+
 ## 0.20.0
 
 - A new notebook, "Can a government borrow forever?", is a lesson about public debt. Students find out why the same budget can have two futures, let interest run against growth, make lenders nervous, ask who pays in the end, and look at the debt of 191 countries.

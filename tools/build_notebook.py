@@ -32,7 +32,7 @@ START = [
 
 {badge("start-here")}
 
-Why are some countries rich? Why do bad years come? Why do prices rise? And what do countries do for each other? These are four big questions about the economy, and you will look at each of them with a graph that moves.
+Why are some countries rich? Why do economies stop growing for a while? Why do prices rise? And how are countries connected? These are four big questions about the economy, and you will look at each of them with a graph that moves.
 
 This is a **notebook**: a page with text and with gray boxes, which are called cells. Each cell holds a short program in the language Python.
 
@@ -60,9 +60,9 @@ The line has four parts. `pm` is the short name of the library, a box of tools f
 
 You can give the islands names. This table shows their income in the first years.
 
-**Predict:** in the first year, Mainland gains 3. Does it gain 3 in the second year too?""",
-    ("python", 'pm.growth(1, 3, names=["Islandia", "Mainland"]).table("y1", "y2", years=5)'),
-    """**What happened?** Mainland gains 3.00 in the first year and 3.09 in the second one, because 3 percent of 103 is more than 3 percent of 100. So growth also grows. Economists call this **compound growth**. In one year you do not see it, but after 60 years it is the larger part of the gain.
+**Predict:** in the first year, South gains 3. Does it gain 3 in the second year too?""",
+    ("python", 'pm.growth(1, 3, names=["North", "South"]).table("y1", "y2", years=5)'),
+    """**What happened?** South gains 3.00 in the first year and 3.09 in the second one, because 3 percent of 103 is more than 3 percent of 100. So growth also grows. Economists call this **compound growth**. In one year you do not see it, but after 60 years it is the larger part of the gain.
 
 **Predict:** now both islands are faster, with growth of 2 and of 4 percent. Again there are 2 points between them. Does the gap become wider than before, or not? Replace the 5 by your own number, and run the cell.""",
     ("python", "pm.growth(2, 4).predict(gap=5)"),
@@ -119,7 +119,7 @@ Each point is a country. A point at the right side was rich in 1950. A point hig
     """**What happened?** Most points climb far above the black line. More than half of the countries have over four times their income of 1950. But eight countries are poorer than they were.
 
 The graph shows who became rich, and it does not say why. For this we need models, small economies that we can move and test. The islands of the first sections were such a model.""",
-    """## 7. Why do bad years come?
+    """## 7. Why do economies stop growing for a while?
 
 The **output** of a country is all that its people make in a year: bread, haircuts, software, and much more. It grows in most years. When it falls, many people lose their job.
 
@@ -147,7 +147,7 @@ Imagine a shopping basket that cost 100 coins in 1999. You buy the same things a
 Does this mean that people in Egypt are poorer than before? The graph cannot tell you, because wages changed too.
 
 **Your task:** choose the United States in the list, and then your own country. Is there a country where the basket became cheaper?""",
-    """## 9. What do countries do for each other?
+    """## 9. How are countries connected?
 
 What a country sells abroad are its **exports**, and what it buys abroad are its **imports**. Goods count, and services such as travel too. The graph measures both in percent of **GDP**, which is another name for output.
 

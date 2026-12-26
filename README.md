@@ -32,7 +32,7 @@ This is an early version, so names can still change.
 ## The models
 
 - `pm.production(A=2, k=8)`: tools, people and productivity become income
-- `pm.growth(1, 3)`: two islands that grow at different rates. `names=["Islandia", "Mainland"]` gives them names.
+- `pm.growth(1, 3)`: two islands that grow at different rates. `names=["North", "South"]` gives them names.
 - `pm.saving(k=1)`: saving, wear, and the way to the resting point. **Play** lets the years pass.
 - `pm.ideas()`: more research means less income today and more income later. `.plot("share")` shows the best share of researchers.
 - `pm.jobs()`: the unemployment rate, month by month. `pm.jobs().plot("diagram")` shows why it stops above zero, and `pm.jobs(country="Spain", other="Japan")` shows real countries.

@@ -137,3 +137,10 @@ def test_the_meanings_in_print_begin_at_the_same_height():
     made = pm.saving(k=1).simulate(years=5).table().latex()
     meaning = r"\begin{tabular}[t]{@{}r@{}}\footnotesize tools per \\ \footnotesize person\end{tabular}"
     assert meaning in made and "shortstack" not in made
+
+
+def test_a_table_of_dictionaries():
+    """A loop in plain Python often fills one dictionary for each letter."""
+    made = pm.table({"gap": {1: -2, 2: 2 / 3}, "inflation": {1: 1, 2: 4 / 3}}, title="Two years")
+    shown = made._repr_html_().lower()
+    assert [i for i in ("−2", "0.67", "inflation", "two years") if i not in shown] == []

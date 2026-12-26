@@ -1677,9 +1677,15 @@ class RealPolicy(Model):
 
     speak = "level"
     meaning = {"me": "the country"}
-    graphs = {"path": "_draw_path"}
+    graphs = {"path": "_draw_path", "rule": "_draw_rule"}
     country = ""
     other: str | None = None
+
+    def _draw_rule(self) -> Graph:
+        """The rate of the bank beside the rate that a simple rule asks for."""
+        from pymacro101.models.realshocks import bank_rule  # it needs the tables of this file
+
+        return bank_rule(self.country)
 
     @property
     def data(self) -> pd.DataFrame:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import re
 
 from pymacro101 import _equations as eq
@@ -10,7 +11,7 @@ from pymacro101._equations import ALWAYS
 from pymacro101._live import CLOCK, Graph, calc, if_positive, level, when, words
 from pymacro101._look import ALONG, BLUE, GAP, GRAY, INK, QUIET, SHIFT, axis
 from pymacro101._model import Model
-from pymacro101._say import minus, output, total
+from pymacro101._say import minus, output, tenth, total
 from pymacro101._words import typed
 from pymacro101.models._make import fast
 from pymacro101.models.bank import EXPECTED, ZERO, filled_graph, late_graph, room_graph, strict_graph
@@ -38,6 +39,16 @@ from pymacro101.models.countries import (
 )
 from pymacro101.models.prices import busy_graph, firms_graph, lines_graph, plans_graph, rate_graph, trust_graph
 from pymacro101.models.realprices import inflation_wave, prices_line
+from pymacro101.models.realshocks import shocks_world
+from pymacro101.models.shocks import (
+    FUEL,
+    TOURISTS,
+    banks_graph,
+    bills_graph,
+    loop_graph,
+    rate_path_graph,
+    rule_graph,
+)
 
 X = "Output gap, x (percent)"
 STAR = "#0f8a6d"
@@ -554,6 +565,7 @@ def policy(
     pm.policy(a=-2).plot("late")                    help that comes one year late
     pm.policy(a=-10).plot("room")                   how much can the bank undo before its rate is at zero?
     pm.policy(country="Brazil").plot()              the central bank of a real country
+    pm.policy(country="Brazil").plot("rule")        its rate, and the rate of a simple rule
     pm.policy().plot("world", country="Peru")       39 central banks in the bad year of 2020
 
     i: the interest rate of the central bank, in percent. It cannot go below zero.
@@ -847,20 +859,68 @@ class Shocks(Model):
         "b": (0.0, 4.0),
         "past π": (0.0, 8.0),
     }
-    graphs = {"diagram": "_draw_diagram", "path": "_draw_path"}
+    graphs = {"diagram": "_draw_diagram", "path": "_draw_path", "loop": "_draw_loop", "rate": "_draw_rate", "rule": "_draw_rule", "banks": "_draw_banks", "trust": "_draw_trust", "world": "_draw_world"}  # fmt: skip
+    worlds = ("world",)
     speak = "level"
     years = 20
     when = 1
 
     def _plan(self) -> dict:
+        """Year 0 is the calm year before anything changes: inflation is on the target that the bank had then."""
         last = "years of a" if "years of a" in self._numbers else 1
-        old = (self._before or self)._numbers.get("target", 0.0)  # year 0 is the calm year before anything changes
+        old = "past π" if "past π" in self._numbers else (self._before or self)._numbers.get("target", 0.0)
         plan = {
             "target": {"first": 1, "last": ALWAYS, "rest": old},
             "a": {"first": 1, "last": last, "rest": 0.0},
             "e": {"first": 1, "last": 1, "rest": 0.0},
         }
         return {i: p for i, p in plan.items() if i in self._numbers}
+
+    def _right_of(self, name: str) -> str:
+        """The right side of an equation as a text, and nothing for a letter without an equation."""
+        line = next((i for i in self._lines if i.name == name and not i.is_number), None)
+        return eq.text(line.right) if line is not None and line.right is not None else ""
+
+    def _trusts(self) -> bool:
+        """True when people expect the target, and not the inflation of last year."""
+        right = self._right_of("π")
+        return "target" in right and "past π" not in right
+
+    def _now(self, graph: str) -> dict[str, float]:
+        """The numbers for a graph that asks another question about the same island."""
+        self._need(graph, "m", "v", "target", "b", "past π")
+        return {"a": 0.0, "e": 0.0, "years of a": 1.0} | {i: self[i] for i in self.keywords if i in self._values}
+
+    def _draw_loop(self) -> Graph:
+        """The gap and inflation in one picture, with one point for each year."""
+        self._need("loop", "target", "past π", "π", "x")
+        m = self
+        if not any(self._numbers.get(i) for i in ("a", "e")) and self["target"] == self["past π"]:
+            new = {"a": TOURISTS, "years of a": 3.0} if "years of a" in self._numbers else {"e": FUEL}
+            m = self.change(**{self._keyword(i): v for i, v in new.items() if i in self._numbers})
+        m = copy.copy(m)
+        m._before = None
+        return loop_graph(m, m._plan())
+
+    def _draw_rate(self) -> Graph:
+        """The rate of the bank in each year, with or without the limit at zero."""
+        return rate_path_graph(self.place, self._now("rate"), self._trusts())
+
+    def _draw_rule(self) -> Graph:
+        """The real rate that the bank wants for each inflation."""
+        return rule_graph(self.place, self._now("rule"))
+
+    def _draw_banks(self) -> Graph:
+        """The same shock with a patient and with a strict bank."""
+        return banks_graph(self.place, self._now("banks"))
+
+    def _draw_trust(self) -> Graph:
+        """What a shock and a new target cost, with memory and with trust."""
+        return bills_graph(self.place, self._now("trust"))
+
+    def _draw_world(self, country: str = "Peru") -> Graph:
+        """The gap and inflation of real countries: which shock does a year look like?"""
+        return shocks_world(country)
 
     def _drawn(self, year: int | None = None) -> tuple[Drawing, list[str]]:
         d = Drawing(self, plan=self._plan(), year=year)
@@ -873,13 +933,51 @@ class Shocks(Model):
             *name, "inflation is ", d.now("π", year=year), " percent, and ", output(d, d.now("x", year=year)), "."
         )
         calm = calc("-", 0.0005, calc("+", calc("size", d.now("e")), calc("size", d.now("a"))))
+        still = "Fuel becomes expensive: move e to 3. How does the island come back to normal?"
+        if {"target", "past π"} <= set(d.now_numbers):
+            fall = d.now("past π − target")
+            calm = calc("-", calm, calc("size", fall))
+            down = words("Inflation was ", d.now("past π"), " percent, and the new target is ", d.now("target"), " percent.")  # fmt: skip
+            new = words(down, " What does the way to the new target cost, and in which years?")
+            still = if_positive(calc("-", calc("size", fall), 0.0005), new, still)
         calm = if_positive(calm, when(["target"], 0, 1), 0)
         notes = [
             {"moved": letters, "text": total(d, d.years(self.years, "x"), self.years)},
+            {"moved": letters, "text": self._never(d)},
+            {"moved": letters, "text": self._below(d)},
             {"moved": letters, "text": if_positive(calm, "Without a shock, nothing changes. Move e first.", "")},
         ]
-        still = "Fuel becomes expensive: move e to 3. How does the island come back to normal?"
         return d.story([], letters, still, notes, first)
+
+    def _never(self, d: Drawing) -> object:
+        """A bank that does not answer leaves inflation where the shock has put it."""
+        if "target" not in d.now_numbers:
+            return ""
+        last = d.now("π", year=self.years)
+        far = calc("size", calc("-", last, d.now("target")))
+        return if_positive(
+            calc("-", far, 0.05),
+            words(f"After {self.years} years, inflation is still ", tenth(last), " percent, and the target is ", d.now("target"), " percent."),
+            "",
+        )  # fmt: skip
+
+    def _below(self, d: Drawing) -> object:
+        """The rule can ask for a rate below zero, and no bank can do that."""
+        if (
+            not {"m", "target", "v"} <= set(d.now_numbers)
+            or self._right_of("x") != "a − b m (π − target)"
+            or "π" not in d.names
+        ):
+            return ""
+        waits = "π − v x − e" if "e" in d.now_numbers else "π − v x"
+        rates = d.years(self.years, f"2 + {waits} + m (π − target)")
+        lowest = calc("min", rates)
+        many = calc("sum", calc("above", -0.005, rates))
+        return if_positive(
+            calc("-", -0.005, lowest),
+            words("But the rule asks for a rate below zero in ", many, if_positive(calc("-", many, 1), " years", " year"), ", down to ", tenth(lowest), ' percent, and a real bank stops near zero. See .plot("rate").'),
+            "",
+        )  # fmt: skip
 
     def _draw_diagram(self) -> Graph:
         """Demand and supply in one year, beside the paths of inflation and of the gap."""
@@ -904,15 +1002,29 @@ class Shocks(Model):
         d.line(widths, supply_line(start=True, year=0), GRAY, dash="dash", width=2)
         d.line(demand_line(**at), heights, BLUE, "demand<br>x = %{x:.3~g}<br>π = %{y:.3~g}")
         d.line(widths, supply_line(**at), INK, "supply<br>x = %{x:.3~g}<br>π = %{y:.3~g}")
+        ends = [d.now(demand, at={"height": h}, **at) for h in (high, low)]
+        inside = calc("+", calc("-", ends[0], near), 1e-9)  # positive when the line leaves the picture at the top
+        fall = calc("-", ends[1], ends[0])
+        flat = calc("-", ends[1], far)  # positive when it reaches the right side
+
+        def height(x: object) -> dict:
+            """How high the line is on one side of the picture."""
+            return calc(
+                "+", high, calc("*", calc("-", high, low), calc("/", calc("-", ends[0], x), calc("most", fall, 1e-9)))
+            )
+
+        def choose(top: object, right: object, left: object) -> dict:
+            return if_positive(inside, top, if_positive(flat, right, left))
+
         d.note(
-            d.now(demand, at={"height": high}, **at),
-            high,
+            choose(ends[0], far, near),
+            choose(high, height(far), height(near)),
             "demand",
             BLUE,
-            xanchor="left",
-            yanchor="top",
-            xshift=8,
-            yshift=-1,
+            xanchor=choose("left", "right", "left"),
+            yanchor=choose("top", "top", "bottom"),
+            xshift=choose(8, -3, 8),
+            yshift=choose(-1, -6, 1),
         )
         d.note(
             far,
@@ -920,17 +1032,17 @@ class Shocks(Model):
             "supply",
             INK,
             xanchor="right",
-            yanchor="bottom",
-            yshift=4,
+            yanchor="top",
+            xshift=-3,
+            yshift=-9,
         )
         d.dot(d.start("x", year=0), d.start("π", year=0), color=QUIET, hollow=True, hover="<b>start</b>")
         d.dot(
             d.now("x", **at),
             d.now("π", **at),
-            words("year ", CLOCK),
-            "bottom center",
             hover=words("year ", CLOCK, "<br>x = ", d.now("x", **at), "<br>π = ", d.now("π", **at)),
         )
+        d.note(d.now("x", **at), d.now("π", **at), words("year ", CLOCK), INK, yanchor="bottom", xshift=9, yshift=15)
         d.layout["xaxis"] = axis("Output gap, x", range=[near, far])
         d.layout["yaxis"] = axis("Inflation, π", range=[low, high])
         d.time(
@@ -949,7 +1061,7 @@ class Shocks(Model):
             self._story(d, letters, CLOCK, ("Year ", CLOCK, ": ")),
             d.sliders(letters),
             [*d.equation("x"), *d.equation("π")],
-            "demand: x = a − b m (π − target) &nbsp; supply: π = past π + v x + e",
+            "demand line: x = a − b m (π − target) &nbsp; supply line: π = past π + v x + e",
             clock={"last": self.years, "unit": "year", "pace": 600},
         )
 
@@ -989,6 +1101,13 @@ def shocks(
 
     pm.shocks().change(e=3).plot()       a price shock
     pm.shocks(m=2).change(e=3).plot()    the same shock with a strict central bank
+    pm.shocks(target=5, start=5).change(target=2).plot()    a new target
+    pm.shocks(a=-3, years=3).plot("loop")    the gap and inflation in one picture
+    pm.shocks(e=3).plot("rate")          the rate of the bank in each year, and its limit at zero
+    pm.shocks(m=2).plot("rule")          the rate that the bank wants for each inflation
+    pm.shocks(e=3).plot("banks")         a patient and a strict bank beside each other
+    pm.shocks(e=3).plot("trust")         the bill with memory and with trust
+    pm.shocks().plot("world", country="Peru")    real countries, year by year
 
     e: a shock to prices in year 1
     a: a shock to demand from year 1
@@ -997,7 +1116,7 @@ def shocks(
     v: how strongly inflation answers to the output gap
     target: the inflation target
     b: how strongly spending answers to the interest rate
-    start: inflation in year 0
+    start: inflation in year 0, the calm year before anything changes
     """
     numbers = {"e": 0, "a": 0, "years of a": years, "m": m, "v": v, "target": target, "b": b, "past π": start}
     return _calm(fast(Shocks, name, numbers), e=e, a=a)

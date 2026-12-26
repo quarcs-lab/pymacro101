@@ -68,6 +68,11 @@ def all_graphs() -> dict:
         ).change(x=2),
         "shocks": pm.shocks(e=3),
         "demand shock": pm.shocks(a=2, years=4),
+        "terrible years": pm.shocks(a=-10, years=2),
+        "new target": pm.shocks(target=1),
+        "typed trust": pm.learn.shocks(
+            "m = 1/2, target = 2, b = 2, v = 1/2, past π = 2, a = 0, e = 0 \n x = a - b m (π - target) \n π = target + v x + e"
+        ).change(e=3),
         "accounts": pm.accounts().change(I=90, imports=82),
         "money": pm.money(),
         "cycle": pm.cycle(),

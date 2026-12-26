@@ -1,0 +1,408 @@
+"""Behind the graph of shocks: the rule of the bank, two banks, the rate at zero, trust, and the path of the island."""
+
+from __future__ import annotations
+
+from pymacro101._draw import Drawing
+from pymacro101._equations import ALWAYS
+from pymacro101._live import CLOCK, Graph, calc, if_positive, level, when, words
+from pymacro101._look import ALONG, BLUE, GAP, GRAY, INK, QUIET, SHIFT, axis
+from pymacro101._model import Model
+from pymacro101._say import minus, tenth
+from pymacro101._words import typed
+from pymacro101.models.prices import _ask
+
+R = 2.0  # the normal real interest rate of Islandia
+SMALL = 0.0005
+FUEL, FALL, TOURISTS = 3.0, 3.0, -3.0  # the shocks of a graph when the student names none
+LONG = 60  # after so many years, what is left of a shock is too small to see
+POINTS = {"mode": "lines+markers", "marker": {"size": 7}}
+NEVER = "With m = 0, the bank never answers to inflation, and this graph shows its answers. Choose m = 0.1 or more."
+
+
+class Answers(Model):
+    """The numbers of pm.shocks() with other questions."""
+
+    speak = "level"
+    whole = ("years of a",)
+    waits = {"years of a": "a"}
+    switches = {"zero limit": ("the rate has no limit", "the rate stops at zero")}
+    limits = {
+        "v": (0.05, 5, "This graph needs prices that answer to the gap, so v is 0.05 or more."),
+        "b": (0.05, 10, "This graph needs people who answer to the interest rate, so b is 0.05 or more."),
+        "fall": (0, 20, "It is a number of points."),
+    }
+    meaning = {
+        "e": "price shock in year 1",
+        "a": "demand shock from year 1",
+        "years of a": "years that the demand shock lasts",
+        "m": "how strongly the central bank answers",
+        "m1": "answer of the first bank",
+        "m2": "answer of the second bank",
+        "v": "how strongly inflation answers to the gap",
+        "target": "inflation target",
+        "b": "interest sensitivity",
+        "past π": "inflation of last year",
+        "π": "inflation",
+        "r": "normal real interest rate",
+        "fall": "how far the target falls",
+        "zero limit": "hold the rate at zero",
+        "gap": "output gap",
+    }
+    reach = {
+        "e": (-4.0, 4.0),
+        "a": (-10.0, 10.0),
+        "years of a": (1.0, 5.0),
+        "m": (0.0, 2.5),
+        "m1": (0.0, 3.0),
+        "m2": (0.0, 3.0),
+        "v": (0.1, 1.5),
+        "target": (0.0, 6.0),
+        "b": (0.5, 4.0),
+        "past π": (0.0, 8.0),
+        "π": (0.0, 8.0),
+        "r": (0.0, 4.0),
+        "fall": (0.0, 6.0),
+    }
+
+
+def _answers(name: str, numbers: dict[str, float], rows: list[str], **own) -> Answers:
+    made = Answers("\n".join([*(f"{i} = {typed(float(v))}" for i, v in numbers.items()), *rows]), name)
+    for word, rules in own.items():
+        setattr(made, word, getattr(Answers, word) | rules)
+    return made
+
+
+def _plan(*letters: str) -> dict:
+    once = {"first": 1, "last": 1, "rest": 0.0}
+    every = {"e": once, "a": once | {"last": "years of a"}, "fall": once, "target": once | {"last": ALWAYS, "rest": "past π"}}  # fmt: skip
+    return {i: every[i] for i in letters}
+
+
+def _in_order(d: Drawing, letters: list[str]) -> list[str]:
+    return [i for i in letters if i in d.now_numbers]
+
+
+def rule_graph(name: str, now: dict[str, float]) -> Graph:
+    """The rule of the bank: the real rate that it wants for each inflation."""
+    here = now["target"] + 2 if now["past π"] == now["target"] else now["past π"]
+    numbers = {i: now[i] for i in ("m", "target")} | {"π": here, "past π": now["target"], "r": R}
+    rows = ["R = r + m (π − target)", "i = R + past π"]
+    m = _answers(name, numbers, rows, reach={"m": (-0.5, 2.5)}, meaning={"π": "inflation of this year", "R": "real interest rate", "i": "rate of the bank"})  # fmt: skip
+    d = Drawing(m)
+    letters = ["m", "target", "π", "past π", "r"]
+    ends = [-1, 9]
+    old, new = (d.at("π", ends, "r + m (π − target)", **more) for more in ({"start": True}, {}))
+    d.line(ends, old, GRAY, dash="dash", width=2, visible=when(["m", "target", "r"], True, False))
+    d.line([d.now("target")] * 2, [-3, 12], QUIET, "", width=1.4, dash="dot")
+    d.line(ends, new, BLUE, "inflation: %{x:.3~g} percent<br>real rate: %{y:.3~g} percent")
+    d.dot(d.now("target"), d.now("r"), color=INK, hollow=True, hover="inflation on target: the real rate is normal")
+    d.dot(d.now("π"), d.now("R"), words("R = ", d.now("R")), "top left", color=ALONG, hover=words("inflation: ", d.now("π"), "<br>real rate: ", d.now("R")))  # fmt: skip
+    top = level(6, calc("*", calc("most", d.now("R"), d.now("r")), 1.2))
+    low = if_positive(minus(d.now("R")), minus(level(2, calc("*", minus(d.now("R")), 1.3))), 0)
+    d.layout["xaxis"] = axis("Inflation, π (percent)", range=[0, 8.4])
+    d.layout["yaxis"] = axis("Real interest rate, R (percent)", range=[low, top], zerolinewidth=1.6)
+    d.layout["margin"] |= {"r": 20}
+    d.note(d.now("target"), low, "target", QUIET, xanchor="left", yanchor="bottom", xshift=5, yshift=3)
+    one, more = calc("+", 1, d.now("m")), d.now("m")
+    far = d.now("π − target")
+    side = if_positive(
+        calc("-", far, SMALL), words(far, " above the target"),
+        if_positive(calc("-", minus(far), SMALL), words(minus(far), " below the target"), "on target"),
+    )  # fmt: skip
+    told = words("Inflation is ", d.now("π"), " percent, ", side, ". The rule asks for a real rate of ", d.now("R"), " percent. People expect ", d.now("past π"), " percent, so the bank announces ", d.now("i"), " percent.")  # fmt: skip
+    law = if_positive(
+        calc("-", more, SMALL),
+        words(" After one more point of inflation that lasts, this bank raises its rate by ", one, " points, so loans really become more expensive. This is the Taylor principle."),
+        if_positive(
+            calc("-", minus(more), SMALL),
+            words(" This bank breaks the Taylor principle: after one more point of inflation that lasts, it raises its rate by only ", one, " points. Loans become cheaper when prices run fast."),
+            " After one more point of inflation that lasts, this bank raises its rate by 1 point. The real rate does not move, so the bank does not slow prices down.",
+        ),
+    )  # fmt: skip
+    still = "Make this bank more strict. For which inflation does it still do the same as before?"
+    return d.finish(
+        words("The rule of the central bank of ", d.place()),
+        d.story([], [], "", [], if_positive(when("any", 1, -1), words(told, law), words(told, " ", still))),
+        d.sliders(letters),
+        [*d.equation("R"), *d.equation("i")],
+        "R = r + m (π − target) &nbsp; and &nbsp; i = R + past π",
+    )
+
+
+def _lost(gaps: object) -> dict:
+    """All gaps together, as output that the island loses."""
+    return minus(calc("sum", gaps))
+
+
+def _bill(lost: object) -> dict:
+    """It loses 6 percent, it gains 6 percent, or it loses and gains the same."""
+    return if_positive(
+        calc("-", lost, 0.05), words("loses ", tenth(lost), " percent"),
+        if_positive(calc("-", minus(lost), 0.05), words("gains ", tenth(minus(lost)), " percent"), "loses nothing"),
+    )  # fmt: skip
+
+
+def banks_graph(name: str, now: dict[str, float]) -> Graph:
+    """The same shock on two islands. Only the answer of the bank is different."""
+    calm = not now["e"] and not now["a"] and now["target"] == now["past π"]
+    m1 = now["m"] if now["m"] < 1.5 else 0.5
+    m2 = now["m"] if now["m"] >= 1.5 else 2.0
+    numbers = {i: now[i] for i in ("e", "a", "years of a", "v", "target", "b", "past π")}
+    numbers |= {"past other": now["past π"], "m1": m1, "m2": m2} | ({"e": FUEL} if calm else {})
+    rows = []
+    for gap, price, m in (("gap", "π", "m1"), ("second gap", "other", "m2")):
+        rows += [f"{gap} = (a − b {m} (past {price} + e − target)) / (1 + b {m} v)", f"{price} = past {price} + v × {gap} + e"]  # fmt: skip
+    model = _answers(name, numbers, rows, reach={"a": (-6.0, 6.0)})
+    d = Drawing(model, plan=_plan("e", "a", "target"))
+    letters = ["e", "a", "years of a", "m1", "m2", "v"]
+    if now["target"] != now["past π"]:
+        letters.append("target")
+    n = 7
+    years, colors = list(range(n + 1)), (BLUE, ALONG)
+    prices, gaps = [d.years(n, i) for i in ("π", "other")], [d.years(n, i) for i in ("gap", "second gap")]
+    d.line([0, n], [d.now("target")] * 2, INK, "", width=1.4, dash="dot")
+    for k, color in enumerate(colors):
+        d.line(years, prices[k], color, f"bank {k + 1}, year %{{x}}<br>inflation: %{{y:.3~g}} percent", **POINTS)
+        d.data.append(
+            {
+                "type": "bar",
+                "x": [t - 0.2 + 0.4 * k for t in years],
+                "y": gaps[k],
+                "xaxis": "x2",
+                "yaxis": "y2",
+                "width": 0.38,
+                "customdata": years,
+                "marker": {"color": color},
+                "hovertemplate": f"bank {k + 1}, year %{{customdata}}<br>gap: %{{y:.3~g}} percent<extra></extra>",
+            }
+        )
+    top = level(5, calc("*", calc("most", *(calc("max", p) for p in prices)), 1.45))
+    least = calc("least", *(calc("min", p) for p in prices))
+    low = if_positive(calc("-", minus(least), SMALL), minus(level(1, calc("*", minus(least), 1.2))), 0)
+    down = level(1, calc("*", calc("most", 0, minus(calc("least", *(calc("min", g) for g in gaps)))), 1.15))
+    up = level(1, calc("*", calc("most", 0, calc("most", *(calc("max", g) for g in gaps))), 1.5))
+    d.layout["barmode"] = "overlay"
+    d.layout["xaxis"] = axis("Year", range=[-0.2, n + 0.2], dtick=1, zeroline=False)
+    d.layout["yaxis"] = axis("Inflation, π (percent)", range=[low, top])
+    d.layout["xaxis2"] = axis("Year", range=[-0.6, n + 0.6], dtick=1, zeroline=False, showgrid=False, anchor="y2")
+    d.layout["yaxis2"] = axis("Output gap, x (percent)", range=[minus(down), up], anchor="x2", zerolinewidth=1.6)
+    d.two_panels()
+    d.layout["margin"] |= {"r": 20}
+    for k, color in enumerate(colors):
+        said = words(f"bank {k + 1}: m = ", d.now(f"m{k + 1}"))
+        d.note(n, top, said, color, xanchor="right", yanchor="top", yshift=-3 - 18 * k)
+    d.note(n, d.now("target"), "target", INK, xanchor="right", yanchor="top", yshift=-3)
+    bills = [_lost(d.years(LONG, g)) for g in ("gap", "second gap")]
+    first, second = ((d.now(p, year=1), d.now(g, year=1)) for p, g in (("π", "gap"), ("other", "second gap")))
+    told = words(
+        "In year 1, inflation is ", first[0], " percent with bank 1 and ", second[0], " percent with bank 2. The gaps are ", first[1], " and ", second[1], " percent. ",
+    )  # fmt: skip
+    ends = [calc("size", calc("-", d.now(p, year=LONG), d.now("target"))) for p in ("π", "other")]
+    never = calc("-", calc("most", *ends), 0.05)
+    alike = calc("-", 0.05, calc("size", calc("-", *bills)))
+    sums = if_positive(
+        alike,
+        words("All years together, each island ", _bill(bills[0]), " of the output of one normal year."),
+        words("All years together, island 1 ", _bill(bills[0]), " of the output of one normal year, and island 2 ", _bill(bills[1]), "."),
+    )  # fmt: skip
+    even = calc("-", 0.05, calc("most", *(calc("size", b) for b in bills)))
+    sums = if_positive(even, "All years together, neither island loses anything: a boom follows the bad time.", sums)
+    sums = if_positive(
+        never,
+        words("A bank that does not answer saves output, but inflation never comes back: after many years, it is ", d.now("π", year=LONG), " percent with bank 1 and ", d.now("other", year=LONG), " percent with bank 2."),
+        sums,
+    )  # fmt: skip
+    still = "Which island has the better first year, and which one has the better fourth year? Then make bank 2 even more strict: does its bill change?"  # fmt: skip
+    return d.finish(
+        words("Two central banks and the same shock in ", d.place()),
+        d.story([], [], "", [], _ask(words(told, sums), still)),
+        d.sliders(letters),
+        [],
+        "both islands have the same shock, the same people, and the same firms",
+    )
+
+
+def bills_graph(name: str, now: dict[str, float]) -> Graph:
+    """What a price shock and a new target cost, on an island with memory and on an island with trust."""
+    fell = now["past π"] - now["target"]
+    numbers = {"e": now["e"] if now["e"] > 0 else FUEL, "fall": fell if fell > 0 else FALL}
+    numbers |= {i: now[i] for i in ("m", "v", "b")}
+    if numbers["m"] < 0.1:
+        raise ValueError(NEVER)
+    numbers |= {"target": now["target"], "past far": 0.0, "past high": 0.0}
+    share = "(1 + b m v)"
+    rows = [  # how far inflation is from the target, and the gap that the bank makes to bring it back
+        f"far = (past far + e) / {share}",
+        "fuel gap = −b m far",
+        f"trust gap = −b m e / {share}",
+        f"high = (past high + fall) / {share}",
+        "new gap = −b m high",
+    ]
+    m = _answers(name, numbers, rows, reach={"e": (0.0, 5.0), "m": (0.1, 2.5), "v": (0.1, 1.5)}, limits={"m": (0.1, 10, NEVER), "e": (0, 20, "Here, prices jump up, so e is not below zero.")})  # fmt: skip
+    d = Drawing(m, plan=_plan("e", "fall"))
+    letters = ["e", "fall", "v", "m", "b"]
+    parts = [f"{i} gap" for i in ("fuel", "trust", "new")]
+    n, colors = 6, [ALONG, SHIFT, ALONG, SHIFT]
+    totals = [_lost(d.years(LONG, p)) for p in parts] + [0]
+    for year in range(1, n + 1):
+        tall = [minus(d.now(p, year=year)) for p in parts] + [0]
+        d.data.append(
+            {
+                "type": "bar",
+                "x": [0, 1, 2, 3],
+                "y": tall,
+                "width": 0.62,
+                "marker": {"color": colors, "opacity": 0.85, "line": {"color": "white", "width": 2}},
+                "hovertemplate": f"year {year}<br>lost output: %{{y:.3~g}} percent<extra></extra>",
+            }
+        )
+    rest = [calc("-", t, calc("sum", [minus(d.now(p, year=y)) for y in range(1, n + 1)])) for t, p in zip(totals, parts, strict=False)]  # fmt: skip
+    d.data.append({"type": "bar", "x": [0, 1, 2, 3], "y": [*rest, 0], "width": 0.62, "marker": {"color": colors, "opacity": 0.45}, "hovertemplate": "all later years<br>lost output: %{y:.3~g} percent<extra></extra>"})  # fmt: skip
+    top = level(8, calc("*", calc("most", totals[0], totals[2]), 1.3))
+    for k, total in enumerate(totals):
+        d.note(k, total, words("<b>", tenth(total), " percent</b>"), INK, yanchor="bottom", yshift=3)
+    d.layout["barmode"] = "stack"
+    d.layout["xaxis"] = axis("", range=[-0.55, 3.55], tickvals=[0, 1, 2, 3], ticktext=["price<br>shock,<br>memory", "price<br>shock,<br>trust", "new<br>target,<br>memory", "new<br>target,<br>trust"], showgrid=False, zeroline=False, tickangle=0)  # fmt: skip
+    d.layout["yaxis"] = axis("Lost output (percent of one year)", range=[0, top], zerolinewidth=1.6)
+    d.layout["margin"] |= {"r": 20, "b": 78}
+    d.note(
+        3.5,
+        top,
+        "each part of a bar is one year,<br>and the pale part is all later years",
+        QUIET,
+        xanchor="right",
+        yanchor="top",
+        yshift=-3,
+    )
+    told = words(
+        "People with memory pay ", tenth(totals[0]), " percent for the price shock, and people who trust the bank pay ", tenth(totals[1]), " percent. A target that is ",
+        d.now("fall"), " points lower costs ", tenth(totals[2]), " percent with memory, and nothing with trust.",
+    )  # fmt: skip
+    calm, old = typed(R), d.now("target + fall")
+    first = words(" The bank announces ", calc("+", R, old), " percent under the old target. In year 1 of the new one, it needs ", d.now(f"{calm} + target + fall + m high", year=1), " percent with memory, and only ", d.now(f"{calm} + target"), " percent with trust.")  # fmt: skip
+    still = (
+        "Why is one bar missing? Then make prices answer more quickly to the gap: move v. Which bars become shorter?"
+    )
+    return d.finish(
+        words("What trust is worth in ", d.place()),
+        d.story([], [], "", [], if_positive(when("any", 1, -1), words(told, first), words(told, " ", still))),
+        d.sliders(letters),
+        [],
+        "memory: π = past π + v x + e &nbsp; trust: π = target + v x + e",
+    )
+
+
+def rate_path_graph(name: str, now: dict[str, float], trust: bool = False) -> Graph:
+    """The rate of the bank in each year. A switch holds it at zero."""
+    calm = not now["e"] and not now["a"] and now["target"] == now["past π"]
+    numbers = {i: now[i] for i in ("e", "a", "years of a", "m", "v", "target", "b", "past π")}
+    numbers |= {"zero limit": 0.0} | ({"e": FUEL} if calm else {})
+    if numbers["b"] < 0.05:
+        raise ValueError(f"b cannot be {numbers['b']:g} here. {Answers.limits['b'][2]}")
+    r, waits = typed(R), "target" if trust else "past π"
+    rows = [
+        f"wants = (a − b m ({waits} + e − target)) / (1 + b m v)",
+        f"asks = {r} + {waits} + (a − wants) / b",
+        "gap = wants − zero limit × b × max(0, −asks)",
+        f"π = {waits} + v × gap + e",
+        "i = asks + zero limit × max(0, −asks)",
+        f"R = i − {waits}",
+    ]
+    m = _answers(name, numbers, rows, meaning={"i": "rate of the bank", "R": "real interest rate"})
+    d = Drawing(m, plan=_plan("e", "a", "target"))
+    letters = ["zero limit", "e", "a", "years of a", "m", "v", *(["target"] if now["target"] != now["past π"] else [])]
+    held = d.now("zero limit")
+    falls = calc("-", -10, d.now("π", year=10))  # positive when prices fall faster and faster
+    n = if_positive(falls, 4, 10)
+    years = list(range(11))
+    rate, real, prices, gaps = (d.years(n, i) for i in ("i", "R", "π", "gap"))
+    lowest = calc("min", d.years(n, "asks"))
+    below = calc("-", -0.005, lowest)
+    ends = [-0.2, calc("+", n, 0.2)]
+    for k, (panel, paths) in enumerate((("", (real, rate)), ("2", (gaps, prices)))):
+        both = [calc("max", p) for p in paths], [calc("min", p) for p in paths]
+        top = level(5, calc("*", calc("most", *both[0]), 1.5))
+        least = calc("least", *both[1])
+        low = if_positive(calc("-", minus(least), SMALL), minus(level(1.5, calc("*", minus(least), 1.15))), -1)
+        title = "Interest rates (percent)" if not k else "Inflation π and gap x (percent)"
+        more = {"anchor": "y2"} if k else {}
+        d.layout["xaxis" + panel] = axis("Year", range=ends, dtick=if_positive(falls, 1, 2), zeroline=False, **more)
+        d.layout["yaxis" + panel] = axis(title, range=[low, top], zerolinewidth=1.6, **({"anchor": "x2"} if k else {}))
+        said = (("rate of the bank, i", INK), ("real rate, R", BLUE)) if not k else (("inflation, π", INK), ("output gap, x", GAP))  # fmt: skip
+        for row, (text, color) in enumerate(said):
+            d.note(ends[1], top, text, color, panel, xanchor="right", yanchor="top", yshift=-3 - 18 * row)
+        if not k:
+            base = {"type": "scatter", "mode": "lines", "hoverinfo": "skip"}
+            d.data.append(base | {"x": [ends[0], ends[1], ends[1], ends[0]], "y": [0, 0, low, low], "fill": "toself", "fillcolor": "rgba(120,120,120,0.16)", "line": {"width": 0}})  # fmt: skip
+            d.note(ends[0], low, "below zero", QUIET, xanchor="left", yanchor="bottom", xshift=5, yshift=3)  # fmt: skip
+    d.line(years, real, BLUE, "year %{x}<br>real rate: %{y:.3~g} percent", width=2, **POINTS)
+    d.line(years, rate, INK, "year %{x}<br>rate of the bank: %{y:.3~g} percent", **POINTS)
+    d.line(years, gaps, GAP, "year %{x}<br>gap: %{y:.3~g} percent", panel="2", **POINTS)
+    d.line(years, prices, INK, "year %{x}<br>inflation: %{y:.3~g} percent", panel="2", **POINTS)
+    d.two_panels()
+    d.layout["margin"] |= {"r": 20}
+
+    def three(source: str) -> dict:
+        return words(*(p for y in (1, 2) for p in (d.now(source, year=y), ", ")), "and ", d.now(source, year=3))
+
+    goes = words("In the first three years, the rate of the bank is ", three("i"), " percent, and inflation is ", three("π"), " percent.")  # fmt: skip
+    count = calc("sum", calc("above", 0, calc("+", d.years(n, "asks"), 0.005)))
+    asks = words(" In ", count, if_positive(calc("-", count, 1), " years", " year"), ", the rule asks for a rate below zero, down to ", tenth(lowest), " percent. A real bank stops near zero, because people would keep cash. Now hold the rate at zero.")  # fmt: skip
+    stuck = if_positive(
+        falls,
+        " The bank would like to go below zero, but it cannot. Prices fall faster and faster, so loans become more and more expensive, although the rate is zero. The island does not come back by itself.",
+        words(" The bank would like to go below zero, but it cannot. Its help is too small for a while, and the island still comes back. After ten years, inflation is ", calc("last", prices), " percent."),
+    )  # fmt: skip
+    fine = if_positive(held, " The rule never asks for less than zero, so the limit changes nothing.", "")
+    told = words(goes, if_positive(below, if_positive(held, stuck, asks), fine))
+    still = "How long does the rate still go up, although the shock is over? Then try a terrible year: move e to 0 and a to −10."  # fmt: skip
+    if numbers["a"] or not numbers["e"]:
+        still = "Compare the two rates in the left picture. When do loans really become cheaper? Then try a terrible year, with a = −10."  # fmt: skip
+    return d.finish(
+        words("The rate of the central bank in ", d.place()),
+        d.story([], [], "", [], if_positive(calc("most", below, when("any", 1, -1)), told, words(told, " ", still))),
+        d.sliders(letters),
+        [],
+        f"i = {r} + {waits} + m (π − target)",
+    )
+
+
+def loop_graph(m: Model, plan: dict) -> Graph:
+    """The gap and inflation in one picture, with one point for each year."""
+    n = 14
+    d = Drawing(m, plan=plan, year=n)
+    letters = _in_order(d, ["a", "years of a", "e", "m", "v", "target"])
+    x, p = d.years(n, "x"), d.years(n, "π")
+    past = d.years(CLOCK, "x"), d.years(CLOCK, "π")
+    wide = level(3, calc("*", calc("max", calc("size", x)), 1.35))
+    top = calc("+", level(1, calc("*", calc("-", calc("max", p), d.now("target")), 1.4)), d.now("target"))
+    low = calc("-", d.now("target"), level(1, calc("*", calc("-", d.now("target"), calc("min", p)), 1.4)))
+    d.line([minus(wide), wide], [d.now("target")] * 2, QUIET, "", width=1.4, dash="dot")
+    d.line(x, p, GRAY, "", width=1.6)
+    d.data[-1]["hoverinfo"] = "skip"
+    first = ["0", "1", "2", "3", "4", "5", *[""] * (n - 5)]
+    d.line(*past, BLUE, "gap: %{x:.3~g} percent<br>inflation: %{y:.3~g} percent", mode="lines+markers+text", marker={"size": 9}, text=first, textposition="middle left", textfont={"size": 14, "color": INK}, cliponaxis=False)  # fmt: skip
+    d.dot(d.now("x", year=CLOCK), d.now("π", year=CLOCK), color=ALONG, hover=words("year ", CLOCK, "<br>gap: ", d.now("x", year=CLOCK), "<br>inflation: ", d.now("π", year=CLOCK)))  # fmt: skip
+    d.layout["xaxis"] = axis("Output gap, x (percent)", range=[minus(wide), wide], zerolinewidth=1.6)
+    d.layout["yaxis"] = axis("Inflation, π (percent)", range=[low, top])
+    d.layout["margin"] |= {"r": 20}
+    d.note(wide, d.now("target"), "target", QUIET, xanchor="right", yanchor="bottom", xshift=-4, yshift=2)
+    here = words("Year ", CLOCK, ": the gap is ", tenth(d.now("x", year=CLOCK)), " percent, and inflation is ", tenth(d.now("π", year=CLOCK)), " percent. ")  # fmt: skip
+    bad, good = (calc("sum", calc(do, x, 0)) for do in ("least", "most"))
+    both = words(
+        "All bad years together: ", tenth(bad), " percent. All good years together: ", tenth(good), " percent."
+    )
+    still = if_positive(
+        calc("size", d.now("a")) if "a" in d.now_numbers else 0,
+        "Follow the numbers of the years. Why does the island not go back on the same way? Then press Play.",
+        "Follow the numbers of the years. After year 1, the island walks back along one straight line. Which one is it?",
+    )
+    return d.finish(
+        words("The path of ", d.place()),
+        d.story([], [], "", [], if_positive(when("any", 1, -1), words(here, both), words(here, both, " ", still))),
+        d.sliders(letters),
+        [],
+        "one point for each year, from year 0 to year 14",
+        clock={"last": n, "unit": "year", "pace": 700},
+        height=430,
+    )

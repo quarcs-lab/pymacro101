@@ -1067,7 +1067,7 @@ Now everything works together. Inflation rises by itself, the central bank answe
 
 The next graph has a different shock: four good years.""",
     ("python", "pm.shocks(a=2, years=4).plot()"),
-    """**What happened?** The boom feels good, and inflation rises slowly. When it ends, output falls below its normal level, until inflation is back. Over all years, the good years and the bad years cancel out.""",
+    """**What happened?** The boom feels good, and inflation rises slowly. When it ends, output falls below its normal level, until inflation is back. Over all years, the good years and the bad years cancel out. In the notebook [When a shock hits an island](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/when-a-shock-hits.ipynb), you find out which shock is easy for a central bank, and what happens when its rate is already at zero.""",
     """## 11. When does public debt stop growing?
 
 The debt of the government is 60 percent of GDP. Income grows by 5 percent, and the interest rate is 3 percent.
@@ -2522,7 +2522,7 @@ If v were really 0.15, each point of lower inflation would cost almost 7 percent
 2. How much trust is enough? In Section 8, one half of the guess was the goal. Write a line with one tenth, and look at year 9.
 3. Choose a country with `pm.inflation().plot("wave", country="...")`. Write two sentences: did it have more or less inflation than the country in the middle, and what could be the reason?
 
-**Where to go next:** learn how the bank moves the gap in [Run the central bank](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/run-the-central-bank.ipynb), or watch a shock from start to end in [What happens if ...?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/move-an-economy.ipynb).""",
+**Where to go next:** learn how the bank moves the gap in [Run the central bank](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/run-the-central-bank.ipynb), or watch a shock from start to end in [When a shock hits an island](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/when-a-shock-hits.ipynb).""",
     """## 14. Extra: a memory in plain Python
 
 You can skip this part. How does a computer remember last year? With one name that gets a new value in every round of a loop. The list `gaps` holds one gap for each year.""",
@@ -2586,6 +2586,310 @@ print("Inflation was higher in", faster, "of", both, "countries.")""",
 ]
 
 
+SHOCKS = [
+    f"""# When a shock hits an island
+
+{badge("when-a-shock-hits")}
+
+Two letters lie on the desk of the central bank of Islandia this morning.
+
+The first one comes from abroad: the supermarkets that buy the dried fish of the island will buy none this year. The second one comes from the harbor: the next ship brings the same fuel as always, but at a much higher price.
+
+Both letters mean bad news for the island. Do they also mean the same work for the bank?
+
+In this notebook you follow a shock from the first day to the last one. You find out which kind of shock is easy for a central bank and which kind is not, who pays for the way back, and what happens when a bank has no room left.
+
+{HOW}""",
+    ("python", INSTALL),
+    AGAIN,
+    """## 1. The first letter: nobody buys the fish
+
+We measure everything in percent. The **output gap x** says how far output is above or below its usual level, and **inflation π** says how fast prices rise. In a calm year, x is 0 and π is 2.
+
+The lost orders are a **demand shock**, written **a**. If the central bank did nothing, output would fall 3 percent below its usual level. Next year, the supermarkets order again.
+
+**Predict:** the central bank does not sleep. How low is output in year 1? And is year 2 a normal year again?
+
+**Try this:** move **a** to −3. Then move the slider of the year from 1 to 2.""",
+    ("python", "pm.shocks().plot()"),
+    """**What happened?** In year 1, output is 2 percent below its usual level, and not 3. The bank made loans cheaper, so families and firms bought more, and this filled one third of the hole. Inflation falls to 1 percent.
+
+Year 2 is a surprise. Output is 0.7 percent *above* its usual level. People saw slow prices last year and expect slow prices again. So inflation is still below 2 percent, loans are still cheap, and the fish is sold as before. This makes a small boom.
+
+Press **Play** and read the line under the title: added up over all years, what the island loses in year 1 comes back later.""",
+    """## 2. A rule for the bank
+
+How does the bank decide? It does not have to guess every time. Many economists describe a central bank with one short rule:
+
+> R = r + m × (π − target)
+
+Read it like this. **R** is the real interest rate, the true price of a loan. In a calm year it is **r** = 2. The bank wants inflation at its **target**, also 2. For every point above the target, it makes loans **m** points more expensive. For every point below, it makes them cheaper.
+
+The bank of Islandia has m = 1/2. Let us call it a **patient** bank.
+
+**Predict:** inflation is 4 percent. What real rate does the rule ask for? And with m = 2, a **strict** bank?""",
+    ("python", 'pm.shocks().plot("rule")'),
+    """**What happened?** The patient bank asks for 2 + 1/2 × 2 = 3 percent, and the strict bank asks for 2 + 2 × 2 = 6 percent. When inflation is on target, both do the same.
+
+A bank cannot announce a real rate. It announces the rate **i** that people see in the newspaper, and there it has to add the inflation that people expect: i = R + past π.
+
+**Try this:** move **m** below zero. This bank also raises i when prices run faster, but by less than inflation. Then loans become cheaper in truth, people buy more, and prices run even faster. So a good rule raises i by *more* than one point for each point of inflation. This is called the **Taylor principle**, after the economist John Taylor.""",
+    """## 3. Write the model yourself
+
+Now you have everything for a complete model. Seven numbers and two equations are enough. If your keyboard has no π, write `pi`.""",
+    (
+        "python",
+        """island = pm.learn.shocks(\"\"\"
+    m = 1/2                       # how patient or strict the bank is
+    target = 2                    # the aim of the bank for inflation
+    b = 2                         # what a more expensive loan does to spending
+    v = 1/2                       # what a full shop does to prices
+    past π = 2                    # inflation one year ago
+    a = 0                         # demand shock from year 1
+    e = 0                         # price shock in year 1
+    x = a - b m (π - target)      # output gap
+    π = past π + v x + e          # inflation
+\"\"\", name="Islandia")
+
+island.check()""",
+    ),
+    """The first equation joins two ideas that you may know. The rule says how much more expensive a loan is, m × (π − target), and people buy b percent less for each point. The second equation says that prices follow last year, the gap, and shocks.
+
+In the graph of Section 1, these two equations are the two lines.
+
+- **The demand line** falls. The higher inflation is, the more the bank slows down spending.
+- **The supply line** rises. The more people buy, the faster firms raise their prices.
+
+Both equations have to be true in the same year, so the island is where the lines cross. Other books say *aggregate demand curve* and *aggregate supply curve*.
+
+**Predict:** the supermarkets abroad do the opposite and order more fish, with a = 3. What is inflation in year 1? Change the 5, and run the cell.""",
+    ("python", "island.predict(a=3, π=5)"),
+    """**What happened?** It is 3 percent. The gap is 2 and not 3, because the bank makes loans more expensive, and half of the gap goes into prices.""",
+    """## 4. The second letter: expensive fuel
+
+Now the ship arrives. Fuel costs 30 percent more, and it is one tenth of the costs of the firms. So all prices rise by 3 percent on top of everything else. This is a **price shock**, written **e**. Fuel stays expensive, but it does not become more expensive a second time. So e is 3 in year 1 and zero after that.
+
+**Predict:** after the first letter, output and inflation went down together. What do they do now?""",
+    ("python", "island.change(e=3).plot()"),
+    """**What happened?** This time they go in opposite directions. Inflation jumps to 4 percent, and output falls by 2 percent. And there is no boom afterwards. Every single year is below normal, until inflation is back.
+
+Look at the lines. The first letter moved the demand line. The second one moves the supply line, and the island slides up along its demand line.
+
+This is why the second letter is so much worse for the bank. After the first one, cheap loans helped the jobs *and* the prices. After the second one, the bank has to choose. A higher rate is good for prices and bad for jobs. A lower rate is good for jobs and bad for prices.
+
+**Try this:** move **m** to 0, a bank that does nothing. Nobody loses a job. But what happens to inflation in all the years that follow?""",
+    """## 5. Follow the rate of the bank
+
+The rate stands at 4 percent before the ship arrives, and at 5 percent in year 1. In year 2, the shock is over, and inflation is already falling.
+
+**Predict:** does the bank lower its rate in year 2, does it wait, or does it go even higher?""",
+    ("python", 'pm.shocks(e=3).plot("rate")'),
+    """**What happened?** It goes higher, to 6.7 percent. In the newspaper this looks strange: prices slow down, and the bank still raises its rate. But look at the blue line, the real rate. It is highest in year 1 and falls after that. The bank has to raise i in year 2 because people now expect 4 percent. If it stayed at 5, the real rate would be only 1 percent, and loans would be cheap in the middle of the fight.""",
+    """## 6. Patient or strict?
+
+Two islands get the same expensive fuel. The first one has a patient bank, with m = 1/2. The second one has a strict bank, with m = 2.
+
+**Predict:** on which island do more people lose their job in year 1? And over all years together, which island pays more?""",
+    ("python", 'pm.shocks(e=3).plot("banks")'),
+    """**What happened?** The strict bank makes year 1 twice as bad: a gap of −4 instead of −2. In return, inflation rises only to 3 percent, and the bad time is almost over after three years. With the patient bank, a little pain lasts for a long time.
+
+But add up all the blue bars, and then all the orange bars. Both sums are 6: each island gives up 6 percent of what it makes in one year. The reason is simple. Fuel added 3 points to inflation, and only empty shops can take them away again. With v = 1/2, a gap of 2 is needed for each point:
+
+> lost output = e / v = 3 / (1/2) = 6
+
+So the bank sets the speed, and the fuel sets the bill.
+
+**Try this:** move **m1** and **m2** as you like. The bill stays the same, as long as both banks do something. Then move **v**. What does it help when firms answer faster to empty shops?
+
+**Be careful:** this result needs two things. People expect the inflation of last year, and v is the same number in all years. Section 8 changes the first one.""",
+    """## 7. Three years without fish orders
+
+Back to the first letter, but now the supermarkets stay away for three years. This graph is a map. Left and right is the output gap, up and down is inflation, and each point is one year.
+
+**Predict:** in year 4, the orders come back. Does the island go back on the way it came?
+
+**Try this:** press **Play**.""",
+    ("python", 'pm.shocks(a=-3, years=3).plot("loop")'),
+    """**What happened?** The island walks around in a loop. In year 1, the gap is −2. In year 3, there are still no orders, but the gap is only −0.9, because the bank made loans cheaper every year. Prices even fall a little in this year. When prices fall in the whole country, we speak of **deflation**.
+
+Then the orders return, and loans are still very cheap. So year 4 is a boom of 1.4 percent. After that, the island climbs back to where it started.
+
+Bad years with slow prices, good years right after them: with a demand shock, the numbers balance. With a price shock, they do not.""",
+    """## 8. A new target, and what trust is worth
+
+Another island has lived with inflation of 5 percent for a long time. One day its bank announces a new target of 2 percent. There is no bad letter this time. The bank itself is the shock.
+
+**Predict:** what does this announcement cost?""",
+    ("python", "pm.shocks(target=5, start=5).change(target=2).plot()"),
+    """**What happened?** The announcement costs as much as the expensive fuel, 6 percent of a year of output. Nobody believes the bank on the first day. Everybody expects 5 percent again, and the bank has to prove with empty shops that it means what it says.
+
+Now imagine people who trust the bank. For them, last year does not matter, only the target does. In your own model, you change one line:
+
+> π = target + v x + e
+
+**Predict:** there are two shocks, expensive fuel and a new target, and two kinds of people. Which of the four cases is the cheapest?""",
+    ("python", 'pm.shocks(e=3).plot("trust")'),
+    """**What happened?** With trust, expensive fuel costs 2 percent and not 6, because the bad time is over after one year. And the new target costs nothing at all. People hear it, they believe it, and prices slow down in the same year.
+
+Test it with the model that you typed:""",
+    ("python", 'island.change("π = target + v x + e").change(e=3).plot()'),
+    """**What happened?** One bad year, and then everything is back. This is why central banks publish their target and explain every step in public. In 1990, New Zealand was the first country whose central bank worked with such a target. Many followed.
+
+Does a target create trust by itself? This is not sure. Two economists, Laurence Ball and Niamh Sheridan, compared rich countries with and without a target. Inflation became calmer in both groups. A target is a promise, and a promise has to be kept for years.""",
+    """## 9. When the bank has no room left
+
+Until now, the bank could always do what the rule asks for. But a rate cannot fall far below zero, because people would take their money out of the bank and keep it at home.
+
+This time, two terrible years are coming: a = −10 in year 1 and in year 2.
+
+**Predict:** which rate does the rule ask for in year 2?
+
+**Try this:** read the line under the title. Then put a tick at **zero limit**. Now the bank stops at zero.""",
+    ("python", 'pm.shocks(a=-10, years=2).plot("rate")'),
+    """**What happened?** The rule asks for −2.1 percent in year 2 and for −3.4 percent in year 3. Without this, the island is in a trap:
+
+1. Prices fall, so people expect falling prices.
+2. A loan with a rate of zero is then expensive, because you pay it back with money that is worth more.
+3. People buy less, so prices fall even faster.
+
+Inflation goes from −1.3 to −5.7 and then to −9.3 percent, although the terrible years are over after year 2. The rule that always brought the island home does not work any more.
+
+**Try this:** move **years of a** to 1. After one terrible year, the island still comes back, a little more slowly.
+
+This is a model, and it is more dramatic than most real cases. But it shows why central banks fear deflation, and why most of them want an inflation of 2 or 3 percent, and not zero. A little inflation keeps some room above zero. When the room is gone, somebody else has to help, for example the government.""",
+    """## 10. Two letters for the whole world
+
+In 2008, both letters arrived, one after the other. In the first half of the year, oil became more expensive than ever before. In the autumn, large banks were close to failure, and people and firms stopped buying.
+
+Each point in the next graph is one country. To the right, output did better than in the year before. Up, prices rose faster than in the year before.
+
+**Predict:** where are most points in 2008? And where do they go in 2009?
+
+**Try this:** move the year from 2008 to 2009.""",
+    ("python", 'pm.shocks().plot("world", country="Chile")'),
+    """**What happened?** In 2008, almost all points are in the upper half: prices sped up in 110 of the 118 countries. This looks like the second letter. In 2009, the cloud falls down to the left: of 120 countries, 88 have a lower gap and slower prices at the same time. This looks like the first letter.
+
+Chile shows both. In 2008, its inflation rose by 4.3 points. One year later, it fell by 8.4 points, and the gap fell by 5 points.
+
+**Be careful:** after a price shock, output should fall in our model. In 2008, this is not what you see. The gap rose in about half of the countries. The year began well, and one year can hold several shocks. A cloud of points also proves no cause.
+
+**Try this:** look at 2020 and at 2022. Which letter arrived in each year?""",
+    """## 11. A real bank and our rule
+
+Does a real central bank follow such a simple rule? The rule of the island asks for the rate i = r + past π + m × (π − target). The orange line calculates it with real inflation. The blue line is the true rate.
+
+**Predict:** prices in Chile rose by 11.6 percent in 2022. Did the bank do more than the rule asks for, less, or about the same?""",
+    ("python", 'pm.policy(country="Chile").plot("rule")'),
+    """**What happened?** Move the year to 2022. The rule asks for 11.4 percent, and the bank had 11.3. But look at the years before and after. In 2020 and 2023, the bank was far below the rule.
+
+Chile is not an exception. In 2022, only 4 of 39 central banks were at the rule or above it. One year later, inflation fell in most countries all the same. You know two possible reasons already: trust, and fuel that became cheaper again.
+
+**Be careful:** this rule has the numbers of Islandia, a target of 2 percent and a normal real rate of 2 percent. The bank of Chile has a target of 3 percent. Real banks also look at jobs, at the world, and at many other things. So watch the direction, and do not take the exact number too seriously.
+
+**Try this:** move **target** to 3. Then choose Japan in the list. What is different there?""",
+    """## 12. Your own experiment
+
+1. Both letters arrive in the same year: `pm.shocks(a=-3, e=3).plot()`. What happens to inflation, and what happens to output? Which one of the two is easier for the bank?
+2. Section 9 has a bank with a target of 2 percent. Find out if a target of 4 percent helps: `pm.shocks(a=-10, years=2, target=4, start=4).plot("rate")`. Put a tick at **zero limit**. What could speak against such a target?
+3. Choose a country with `pm.shocks().plot("world", country="...")` and one year. Write two sentences: which shock does this year look like, and what do you know about this country that fits?
+
+**Where to go next:** find out where inflation comes from in [When prices speed up](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/when-prices-speed-up.ipynb), or how the bank moves spending in [Run the central bank](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/run-the-central-bank.ipynb).""",
+    """## 13. Extra: one year in plain Python
+
+You can skip this part. The graphs solve two equations for each year. With a pencil, you put the second equation into the first one, and you find the gap:
+
+> x = (a − b m (past π + e − target)) / (1 + b m v)
+
+A **function** can hold this year. It takes what the year brings, and it gives back the gap and inflation.""",
+    (
+        "python",
+        """def one_year(past, a, e, m=1/2, target=2, b=2, v=1/2):
+    gap = (a - b * m * (past + e - target)) / (1 + b * m * v)
+    inflation = past + v * gap + e
+    return gap, inflation
+
+one_year(past=2, a=0, e=3)""",
+    ),
+    """These are the two numbers of Section 4, the year in which the ship arrives.
+
+A **loop** joins the years. The inflation of this year is the past of the next year. The list `orders` holds the demand shock of each year, and here the supermarkets stay away for three years.
+
+**Predict:** which year has the highest gap?""",
+    (
+        "python",
+        """orders = [-3, -3, -3, 0, 0, 0]
+past = 2
+gaps = {}
+prices = {}
+
+for year in range(6):
+    gap, inflation = one_year(past, orders[year], e=0)
+    gaps[year + 1] = gap
+    prices[year + 1] = inflation
+    past = inflation
+
+pm.table({"output gap": gaps, "inflation": prices}, title="Three years without orders")""",
+    ),
+    """**What happened?** Year 4, with 1.4 percent. These are the points of the map in Section 7.
+
+**Your task:** add up the lost output of a strict bank. The next cell counts it for the patient one. Change `m` and run it again.""",
+    (
+        "python",
+        """past = 2
+lost = 0
+
+for year in range(50):
+    gap, past = one_year(past, a=0, e=3 if year == 0 else 0, m=1/2)
+    lost = lost - gap
+
+print("Lost output:", round(lost, 2), "percent of the output of one year")""",
+    ),
+    """**Answer:** it is 6 again.
+
+And how do you teach the function about the limit at zero? With one `if`. First, the function finds the rate that the rule asks for. When this rate is below zero, it takes zero, and then spending follows the real rate that is left.""",
+    (
+        "python",
+        """def one_year_with_limit(past, a, e, m=1/2, target=2, b=2, v=1/2, r=2):
+    gap, inflation = one_year(past, a, e, m, target, b, v)
+    rate = r + past + m * (inflation - target)
+    if rate < 0:
+        rate = 0
+        gap = a - b * (rate - past - r)
+        inflation = past + v * gap + e
+    return rate, gap, inflation
+
+past = 2
+for year in range(1, 5):
+    rate, gap, inflation = one_year_with_limit(past, a=-10 if year <= 2 else 0, e=0)
+    print("Year", year, " rate:", round(rate, 1), " gap:", round(gap, 1), " inflation:", round(inflation, 1))
+    past = inflation""",
+    ),
+    """**What happened?** You see the trap of Section 9 in four lines of numbers.
+
+**Your task:** let the terrible time last for one year only. Change `year <= 2` to `year <= 1`.
+
+At last, the rule with real numbers. The table has the rate and inflation of each year, and the loop needs the inflation of the year before.""",
+    (
+        "python",
+        """banks = pm.data("central banks")
+chile = banks[banks.country == "Chile"].set_index("year")
+rule = {}
+rate = {}
+
+for year in range(2019, 2025):
+    now = chile.inflation[year]
+    before = chile.inflation[year - 1]
+    rule[year] = 2 + before + 1/2 * (now - 2)
+    rate[year] = chile.rate[year]
+
+pm.table({"the rule asks for": rule, "rate in December": rate}, title="Chile and the rule")""",
+    ),
+    """**Your task:** write the target of Chile, 3 percent, into the rule. In which years does the bank come closer?
+
+**Sources:** the rates of central banks come from the Bank for International Settlements, and for the United States from the Federal Reserve. They are read from the public files of the book Macro 102 when you run a cell, and they are not a part of this library. Inflation comes from the World Development Indicators of the World Bank (CC BY 4.0). The output gaps are own calculations with the Penn World Table 11.0 (Feenstra, Inklaar, and Timmer 2015, CC BY 4.0). The rule goes back to J. B. Taylor, "Discretion versus Policy Rules in Practice", *Carnegie-Rochester Conference Series on Public Policy*, 1993. On oil in 2008: J. D. Hamilton, "Causes and Consequences of the Oil Shock of 2007–08", *Brookings Papers on Economic Activity*, 2009. On targets: L. Ball and N. Sheridan, "Does Inflation Targeting Matter?", in *The Inflation-Targeting Debate*, University of Chicago Press, 2004.""",
+]
+
+
 NOTEBOOKS = {
     "start-here": START,
     "count-an-economy": COUNT,
@@ -2598,6 +2902,7 @@ NOTEBOOKS = {
     "interest-rates-and-spending": SPEND,
     "run-the-central-bank": BANK,
     "when-prices-speed-up": PRICES,
+    "when-a-shock-hits": SHOCKS,
     "move-an-economy": MOVE,
     "money-trade-and-the-world": WORLD,
     "models-and-real-countries": REAL,

@@ -215,14 +215,18 @@ def table(numbers: object, title: str = "", decimals: int | None = None) -> Tabl
 
     pm.table({"Japan": 2.6, "Niger": 0.4}, title="Unemployment")
     pm.table({"year": [1, 2, 3], "income": [100, 103, 107]})
+    pm.table({"gap": {1: -2, 2: 0.7}, "inflation": {1: 1, 2: 1.3}})
 
-    numbers: names with one number each, names with a list each, or a table of pandas
+    numbers: names with one number each, names with a list each, names with a dictionary each, or a table of pandas
     decimals: how many places after the decimal point. Without it, the table chooses.
     """
     if hasattr(numbers, "table") and not isinstance(numbers, pd.DataFrame):
         return numbers.table()
     if isinstance(numbers, pd.Series):
         numbers = numbers.to_dict()
+    if isinstance(numbers, dict) and numbers and all(isinstance(v, (dict, pd.Series)) for v in numbers.values()):
+        numbers = pd.DataFrame({i: pd.Series(v) for i, v in numbers.items()})
+        numbers.index = numbers.index.map(str)
     if (
         isinstance(numbers, dict)
         and numbers

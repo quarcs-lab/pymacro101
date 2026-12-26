@@ -819,7 +819,7 @@ class Economy(Model):
 
     def _plan(self) -> dict:
         last = "years of a" if "years of a" in self._numbers else 1
-        old = (self._before or self)._numbers.get("target", 0.0)
+        old = "past π" if "past π" in self._numbers else (self._before or self)._numbers.get("target", 0.0)
         plan = {
             "target": {"first": 1, "last": ALWAYS, "rest": old},
             "a": {"first": 1, "last": last, "rest": 0.0},

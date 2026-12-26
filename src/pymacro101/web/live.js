@@ -102,7 +102,7 @@
         for (const [letter, p] of Object.entries(this.model.plan)) {
           if (p.letters) now[letter] = t >= 1 && t <= p.letters.length ? numbers[p.letters[t - 1]] : p.rest;   // a decision each year
           else if (p.years) now[letter] = t in p.years ? p.years[t] : p.rest;
-          else now[letter] = t >= number(p.first) && t <= number(p.last) ? numbers[letter] : p.rest;
+          else now[letter] = t >= number(p.first) && t <= number(p.last) ? numbers[letter] : number(p.rest);
         }
         const v = this.run({ ...now });
         found.push(v);

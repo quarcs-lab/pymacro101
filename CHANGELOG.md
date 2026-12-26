@@ -1,5 +1,19 @@
 # Changes
 
+## 0.19.0
+
+- A new notebook, "When a shock hits an island", is a lesson about demand shocks and price shocks. Students follow a shock from the first year to the last one, compare a patient and a strict bank, find out what trust is worth, see a bank whose rate is stuck at zero, and look at 2008 and 2009 in 120 countries.
+- `pm.shocks().plot("rule")` shows the real rate that a central bank wants for each inflation, and what happens when a bank breaks the Taylor principle
+- `pm.shocks(e=3).plot("rate")` shows the rate of the bank in each year. A box to tick stops it at zero.
+- `pm.shocks(e=3).plot("banks")` shows the same shock with a patient and with a strict bank, and `.plot("trust")` shows the bill with memory and with trust
+- `pm.shocks(a=-3, years=3).plot("loop")` draws the output gap and inflation in one picture, with one point for each year
+- `pm.shocks().plot("world", country="Chile")` shows how the gap and inflation changed in each country, for each year since 2000
+- `pm.policy(country="Chile").plot("rule")` shows a real central bank beside a simple rule
+- The words above the graph of `pm.shocks()` say when the rule asks for a rate below zero, and when inflation never comes back to the target
+- **Changed:** in `pm.shocks()`, year 0 is always calm. When the target is not the inflation of year 0, as in `pm.shocks(target=1)`, it is a new target that begins in year 1. Before, a part of the change was already in year 0. The same holds for `pm.economy()`.
+- **Changed:** in the graph of `pm.shocks()`, the names of the lines and of the year stand beside the lines and inside the picture
+- `pm.table()` takes one dictionary for each column, such as `pm.table({"gap": {1: -2, 2: 0.7}, "inflation": {1: 1, 2: 1.3}})`
+
 ## 0.18.0
 
 - A new notebook, "When prices speed up", is a lesson about inflation. Students find out why one good year leaves a mark on prices, compare people who remember with people who trust their bank, bring inflation down in three ways, and look at the wave of 2022 in 117 countries.

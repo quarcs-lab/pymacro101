@@ -371,7 +371,9 @@ class Model:
             raise TypeError(f"python() needs only the number of {self.time}s, such as python({self.time}s=50).")
         years = 50 if years is None else int(years)
         lines = eq.read(self._text())
-        return Code(eq.python(lines, eq.numbers_of(lines), typed, years, self._plan(), self.time))
+        numbers = eq.numbers_of(lines)
+        plan = {i: p | {"rest": numbers.get(p.get("rest"), p.get("rest"))} for i, p in self._plan().items()}
+        return Code(eq.python(lines, numbers, typed, years, plan, self.time))
 
     # Try something --------------------------------------------------------------------------------
 

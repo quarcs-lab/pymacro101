@@ -173,7 +173,7 @@ class Engine:
                 elif "years" in p:
                     now[letter] = p["years"].get(str(t), p["rest"])
                 else:
-                    now[letter] = numbers[letter] if number(p["first"]) <= t <= number(p["last"]) else p["rest"]
+                    now[letter] = numbers[letter] if number(p["first"]) <= t <= number(p["last"]) else number(p["rest"])
             v = self.run(dict(now))
             found.append(v)
             for letter, (how, by) in self.moves.items():

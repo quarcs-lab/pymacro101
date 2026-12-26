@@ -12,8 +12,11 @@ from pymacro101._data import (
     MADDISON,
     PAPERS,
     PENN,
+    RATES,
+    READ,
     RESEARCH,
     WORK,
+    _monthly_rates,
     average_growth,
     country_name,
     data,
@@ -1619,6 +1622,194 @@ def rates_countries(country: str) -> Graph:
         "orange: the half of the years with the higher real interest rates",
         places=places,
         height=430,
+    )
+
+
+# Central banks ---------------------------------------------------------------------------------------------------
+
+BAD = (2008, 2009, 2020)  # years with a bad time in most of the world
+BEFORE, UNTIL = "2020-02", "2021-06"  # the last month before the pandemic, and the end of the look at it
+MONTHS = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+]
+
+
+def _one_or(names: list[str], country: str, codes: pd.Series) -> str:
+    """The name of a central bank in the table."""
+    try:
+        return country_name(country, pd.Series(names), codes[names].reset_index(drop=True), "central banks")
+    except ValueError as error:
+        if "no numbers for" not in str(error):
+            raise
+        raise ValueError(f'{error} Countries with the euro share one central bank: country="Euro area".') from None
+
+
+class RealPolicy(Model):
+    """The interest rate of a real central bank, and how fast prices rose."""
+
+    speak = "level"
+    meaning = {"me": "the country"}
+    graphs = {"path": "_draw_path"}
+    country = ""
+    other: str | None = None
+
+    @property
+    def data(self) -> pd.DataFrame:
+        """The rate of each December, inflation, and the difference: a rough real rate."""
+        d = data("central banks")
+        d = d[d.country == self.country].set_index("year")
+        made = pd.DataFrame({"rate": d.rate, "inflation": d.inflation, "rough real rate": d.rate - d.inflation})
+        if self.other:
+            made[f"rate of {self.other}"] = data("central banks").pivot(index="year", columns="country", values="rate")[self.other]  # fmt: skip
+        made.index = pd.Index([str(i) for i in made.index], name="year")
+        return made.round(2)
+
+    def solve(self) -> Result:
+        return Result(f"{self.name}: interest rate in December and inflation, in percent", self.data, self.plot)
+
+    def _nothing(self, *_args, **_values):
+        raise ValueError("These are real numbers of the past, so nothing can change here. Choose another country in the list of .plot().")  # fmt: skip
+
+    change = predict = simulate = check = compare = equations = steps = python = _nothing
+
+    def _draw_path(self) -> Graph:
+        """The rate and inflation, year by year. The line between them is the rough real rate of one year."""
+        d = data("central banks")
+        rate, prices = (d.pivot(index="year", columns="country", values=i) for i in ("rate", "inflation"))
+        names, years = _banks(), [int(t) for t in rate.index]
+        last = int(prices.dropna(how="all").index[-1])
+        _, paper, places = _cloud(self.country, names, {}, last - years[0])
+        me = paper.now("me")
+
+        def rows(table: pd.DataFrame) -> list[list[float | None]]:
+            return [[None if pd.isna(v) else clean(round(float(v), 2)) for v in table[c]] for c in names]
+
+        both = rate.notna() & prices.notna()
+        shown = pick(me, paper.table("rate", rows(rate))), pick(me, paper.table("prices", rows(prices)))
+        full = [pick(me, paper.table(i, [[clean(round(float(v), 2)) for v in t[c].fillna(0)] for c in names])) for i, t in (("rate here", rate), ("prices here", prices))]  # fmt: skip
+        known = pick(CLOCK, pick(me, paper.table("known", [[int(v) for v in both[c]] for c in names])))
+        i, up = (pick(CLOCK, t) for t in full)
+        tops = [max(rate[c].max(), prices[c].max()) for c in names]
+        lows = [min(0, rate[c].min(), prices[c].min()) for c in names]
+        theirs = rate[self.other] if self.other else None
+        high = pick(
+            me, [round((1.25 if self.other else 1.12) * max(5, t, theirs.max() if self.other else 0), 1) for t in tops]
+        )
+        low = pick(me, [round(1.25 * min(t, theirs.min() if self.other else 0) - 0.3, 1) for t in lows])
+        paper.data.append({"type": "bar", "x": list(BAD), "base": low, "y": [calc("-", high, low)] * len(BAD), "width": 1, "marker": {"color": "#e9e9e9"}, "hoverinfo": "skip"})  # fmt: skip
+        if self.other:
+            theirs = [None if pd.isna(v) else clean(round(float(v), 2)) for v in theirs]
+            paper.line(years, theirs, INK, f"{self.other}, December %{{x}}<br>%{{y:.2f}} percent", width=2.2)
+        paper.line(years, shown[1], ALONG, "%{x}<br>inflation: %{y:.1f} percent", width=2, dash="dot")
+        paper.line(years, shown[0], BLUE, "December %{x}<br>interest rate: %{y:.2f} percent")
+        now = calc("+", CLOCK, years[0])
+        there = if_positive(known, True, False)
+        paper.line([now, now], [up, i], GUESS, "", width=4, visible=there)
+        for y, color in ((up, ALONG), (i, BLUE)):
+            paper.dot(now, y, color=color, hover=words(y, " percent"), visible=there)
+        paper.layout["xaxis"] = axis("Year", range=[years[0] - 0.7, years[-1] + 0.7])
+        paper.layout["yaxis"] = axis("Percent", range=[low, high], zerolinewidth=1.6)
+        paper.layout["margin"] |= {"r": 20}
+        at = {"xref": "paper", "xanchor": "left", "yanchor": "top"}
+        paper.note(0.01, high, "rate in December", BLUE, **at, yshift=-4)
+        paper.note(0.62, high, "inflation", ALONG, **at, yshift=-4)
+        if self.other:
+            paper.note(0.01, high, self.other, INK, **at, yshift=-22)
+        real = calc("-", i, up)
+        year = pick(CLOCK, [str(t) for t in years])
+        first = if_positive(
+            known,
+            words("In December ", year, ", the central bank of ", THE_NAME, " asked for ", i, " percent. Prices rose by ", tenth(up), " percent in that year, so the real rate was roughly ", tenth(real), " percent."),
+            words("For ", year, ", the table has no rate or no inflation for ", THE_NAME, "."),
+        )  # fmt: skip
+        still = "What did this bank do in the gray years? Then look for a country with a higher rate, and compare the real rates."  # fmt: skip
+        paper.source = f"The gray years are {BAD[0]}, {BAD[1]}, and {BAD[2]}. Nobody knows exactly what people expected, so the real rate is rough. Data: {RATES}; {BANK}. {READ}."  # fmt: skip
+        return paper.finish(
+            words(
+                "The central banks of " if self.other else "The central bank of ",
+                THE_NAME,
+                f" and {the(self.other)}" if self.other else "",
+            ),  # fmt: skip
+            paper.story([], [], still, [], first),
+            [],
+            [],
+            "the thick line is the rate minus inflation, a rough real rate",
+            places=places,
+            clock={"last": last - years[0], "zero": years[0], "unit": "", "pace": 700},
+            height=440,
+        )
+
+
+def _banks() -> list[str]:
+    """The central banks with a rate and with inflation in at least ten Decembers."""
+    d = data("central banks").dropna()
+    many = d.groupby("country").year.size()
+    return sorted(many[many >= 10].index)
+
+
+def real_policy(country: str, other: str | None = None, name: str | None = None) -> RealPolicy:
+    codes = data("central banks").drop_duplicates("country").set_index("country").code
+    names = _banks()
+    found = _one_or(names, country, codes)
+    made = fast(RealPolicy, name or found, {"me": float(names.index(found))}, [])
+    made.country, made.other = found, None if other is None else _one_or(names, other, codes)
+    return made
+
+
+@lru_cache
+def _pandemic() -> pd.DataFrame:
+    """One row for each month and one column for each central bank with a rate at both ends."""
+    d = _monthly_rates()
+    d = d[d.month.between(BEFORE, UNTIL)].pivot(index="month", columns="country", values="policy_rate")
+    return d.loc[:, d.iloc[0].notna() & d.iloc[-1].notna()].ffill()
+
+
+def cuts_world(country: str) -> Graph:
+    """The rate of many central banks before the pandemic, and the lowest rate until each month after it."""
+    d = _pandemic()
+    names, n = list(d.columns), len(d) - 1
+    me = _one_or(names, country, _monthly_rates().drop_duplicates("country").set_index("country").iso3)
+    before, lowest = d.iloc[0], d.cummin()
+    _, paper, places = _cloud(me, names, {}, n)
+    xs, ys = _lists([before])[0], pick(CLOCK, paper.table("lowest", _lists([lowest.loc[t] for t in lowest.index])))
+    ends = [-1.5, 12]
+    paper.line(ends, [0, 0], INK, width=1.4)
+    paper.line(ends, ends, QUIET, width=1.6, dash="dash")
+    paper.note(9.6, 9.6, "no change", QUIET, xanchor="right", yanchor="bottom", xshift=-8, yshift=4)
+    paper.note(ends[1], 0, "a rate of zero", INK, xanchor="right", yanchor="top", xshift=-4, yshift=-3)
+    x, y = _points(paper, paper.table("before", xs), ys, names, "rate in February 2020", "lowest rate after that")
+    still_there = [[ALONG if before[c] - lowest.loc[t, c] < 0.005 else GRAY for c in names] for t in lowest.index]
+    paper.data[-2]["marker"] |= {"color": pick(CLOCK, paper.table("color", still_there))}
+    paper.note(ends[0], ends[1], "orange: no lower rate until now", ALONG, xanchor="left", yanchor="top", xshift=6, yshift=-4)  # fmt: skip
+    paper.layout["xaxis"] = axis("Rate in February 2020 (percent)", range=ends)
+    paper.layout["yaxis"] = axis("Lowest rate since then (percent)", range=ends)
+    paper.layout["margin"] |= {"r": 24}
+    cut, moved = calc("-", x, y), calc("sum", calc("above", calc("-", paper.table("before", xs), ys), 0.004))
+    until = pick(CLOCK, [f"{MONTHS[int(t[5:]) - 1]} {t[:4]}" for t in d.index])
+    mine = if_positive(calc("-", cut, 0.004), words("The central bank of ", THE_NAME, " lowered its rate from ", x, " to ", y, " percent. "), words("The central bank of ", THE_NAME, " stayed at ", x, " percent. "))  # fmt: skip
+    first = words(mine, "Until ", until, ", ", moved, f" of {len(names)} banks had lowered their rates.", _outside(xs, ys, tuple(ends)))  # fmt: skip
+    still = "Where did the orange points stand before the bad year began? Then go back to February 2020 and press Play."
+    paper.source = f"The banks differed in many other ways, so this picture is no proof. The euro area has its rate for loans. Data: {RATES}. {READ}."  # fmt: skip
+    return paper.finish(
+        f"{len(names)} central banks in a bad year",
+        paper.story([], [], still, [], first),
+        [],
+        [],
+        "far below the broken line, a bank lowered its rate a lot",
+        places=places,
+        clock={"last": n, "unit": "month", "pace": 500},
+        height=480,
     )
 
 

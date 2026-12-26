@@ -1,5 +1,20 @@
 # Changes
 
+## 0.17.0
+
+- A new notebook, "Run the central bank", is a lesson about the rate that closes a gap, expected inflation, late help, and the limit at zero. Students play the central bank, let the computer find their rate, and look at 39 real central banks.
+- **Changed:** `pm.policy` writes R = i − expected π, because a loan depends on the inflation that people expect. The slider and the table say "expected inflation". `inflation=3`, `change("π = 3")`, and a model that you typed with π still work.
+- **Changed:** when a shock and a new interest rate stand in one graph, the first arrow is always the shock, and the second one is the answer along the new line. Before, it was the other way round. The last point is the same.
+- **Changed:** `pm.spending()` and `pm.policy()` speak of the line of spending, and no longer of a curve
+- `pm.policy(i=9, inflation=7).plot("strict")` splits a rate into the real rate and expected inflation. `pm.policy(i=[4, 3, 5, 9], inflation=[2, 2, 2, 7])` does this for several rates.
+- `pm.policy(a=-2, i=3).plot("parts")` shows what families and firms buy when the bank waits and when it acts
+- `pm.policy(a=-2).plot("late")` shows a shock of one year and help that arrives later
+- `pm.policy(a=-10).plot("room")` shows how large a shock the bank can undo before its rate is at zero
+- `pm.policy(country="Brazil", other="Japan")` shows real central banks since 2000, with inflation and a rough real rate, and `pm.policy().plot("world")` shows 39 of them in 2020
+- `pm.data("central banks")` has these rates as a table. They come from the internet, and they are not a part of the library, because the Bank for International Settlements has its own terms of use.
+- `i = ?` finds an interest rate in `pm.learn.policy`, also when the line `x = 0` stands after the equation of x
+- The graph says "You closed the gap" also when it starts with a gap, and it asks for the rate as long as nobody has moved it
+
 ## 0.16.0
 
 - A new notebook, "Interest rates and spending", is a lesson about loans, the rounds of spending, and fear. Students choose projects, find out who buys less, and learn why three points can fool a visitor.

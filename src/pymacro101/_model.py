@@ -211,6 +211,8 @@ class Model:
         # Python calls this only when it finds no other attribute with this name
         values = self.__dict__.get("_values", {})
         name = eq.GREEK.get(letter, letter)
+        if name not in values:
+            name = type(self).also.get(name, name)
         if name in values:
             return values[name]
         if letter.startswith("_"):
@@ -410,7 +412,7 @@ class Model:
         short = {word: letter for letter, word in self.arguments.items() if letter in self._numbers}
         short |= {word: letter for word, letter in self.also.items() if letter in self._numbers}
         short |= {letter.replace(" ", "_"): letter for letter in (*self._values, *self._numbers) if " " in letter}
-        return {short.get(i, eq.GREEK.get(i, i)): v for i, v in numbers.items()}
+        return {short.get(eq.GREEK.get(i, i), eq.GREEK.get(i, i)): v for i, v in numbers.items()}
 
     def _keyword(self, letter: str) -> str:
         """What a student types before the equal sign: foreign for foreign i, and years for years of a."""
@@ -428,6 +430,9 @@ class Model:
             raise ValueError('Write the change as a line, such as "k = 64", or with a letter, such as k=64.')
         for part in re.split(r"[,;](?=[^=,;]*=)", line.partition("#")[0]):
             side = " ".join(eq.GREEK.get(w, w) for w in part.partition("=")[0].split())
+            if side in self.also and side not in self._values and self.also[side] in self._values:
+                side = self.also[side]
+                part = f"{side} = {part.partition('=')[2]}"
             here = [i for i, x in enumerate(self._lines) if x.name == side]
             if not here:
                 raise ValueError(f"The model has no line for {side}. It has lines for: {', '.join(self.meaning)}.")

@@ -15,7 +15,7 @@ Every model comes in two forms that give the same numbers and the same graphs:
 - **Learn:** write the numbers and the equations in normal mathematics, and see each step.
 - **Simulate:** get the results in one line.
 
-Twelve notebooks open in Google Colab, with nothing to install on your computer:
+Thirteen notebooks open in Google Colab, with nothing to install on your computer:
 
 - [Start here: four big questions](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/start-here.ipynb) The first lesson, for students who have never used Python: growth, bad years, prices, and trade.
 - [What does a whole country make?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/count-an-economy.ipynb) One lesson about GDP, prices, and a first model of your own, with data for 191 countries.
@@ -29,6 +29,7 @@ Twelve notebooks open in Google Colab, with nothing to install on your computer:
 - [Who makes prices rise?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-model-of-money.ipynb) One lesson about money, prices, loans, and very high inflation, with data for 91 countries.
 - [Good years and bad years](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/good-and-bad-years.ipynb) One lesson about output, its trend, and jobs, with data for 127 countries.
 - [Interest rates and spending](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/interest-rates-and-spending.ipynb) One lesson about loans, the rounds of spending, and fear, with data for 80 countries.
+- [Run the central bank](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/run-the-central-bank.ipynb) One lesson about the rate that closes a gap, late help, and the limit at zero, with data for 39 central banks.
 
 This is an early version, so names can still change.
 
@@ -42,7 +43,7 @@ This is an early version, so names can still change.
 - `pm.labor()`: demand and supply for labor, with a wage that moves or a lowest wage
 - `pm.debt()`: public debt as a share of GDP
 - `pm.spending()`: the real interest rate and the output gap. `.plot("projects")` shows which plans are worth a loan, `.plot("parts")` who buys less, and `.plot("saving")` what saving leaves for new tools. `pm.spending(first=-1, share=0.5)` adds up the rounds of spending, and `pm.spending(country="Spain")` shows investment and consumption in a real country.
-- `pm.policy()`: the interest rate of the central bank meets the curve of spending. The rate stops at zero, and `premium=2` adds the extra interest that worried banks ask.
+- `pm.policy()`: the interest rate of the central bank meets the line of spending. The rate stops at zero, and `premium=2` adds the extra interest that worried banks ask. `.plot("strict")` splits a rate into the real rate and expected inflation, `.plot("parts")` shows who fills a gap, `.plot("late")` shows help that comes too late, and `.plot("room")` shows how much the bank can undo. `pm.policy(country="Brazil")` opens a real central bank.
 - `pm.inflation()`: inflation, the output gap, and price shocks. `pm.inflation(country="Egypt", other="Japan")` shows what the same goods cost in real countries since 1999.
 - `pm.shocks()`: demand and supply together, year by year, with **Play**
 - `pm.accounts()`: the parts of GDP. `.plot("counts")` is a small game about what belongs to GDP, and `.plot("prices")` separates more goods from higher prices.
@@ -202,6 +203,7 @@ pm.money().plot("world")  # do prices follow money?
 pm.loan().plot("world")  # do banks pay more where prices rise faster?
 pm.currency().plot("world", country="Mexico")  # does a currency lose value when prices rise?
 pm.trade().plot("world")  # who sells more than it buys?
+pm.policy().plot("world", country="Peru")  # which central banks lowered their rates in 2020?
 pm.ideas().plot("world")  # did countries with more researchers grow faster?
 ```
 
@@ -212,7 +214,7 @@ pm.ideas().plot("world")  # did countries with more researchers grow faster?
 - **Greek letters** can be written in words: `pi` becomes π.
 - **Names** can have several words: `potential Y = 100`.
 - **Time:** `Δk` is the change of k until the next year, and `past π` is the inflation of last year.
-- **Unknown letters:** `P = ?` asks the library to find P from the other lines, for example from `M V = P Y`. When two answers are possible, `x = ? near 5` says where to look.
+- **Unknown letters:** `P = ?` asks the library to find P from the other lines, for example from `M V = P Y`. When two answers are possible, `x = ? near 5` says where to look. After `x = a - b (R - r)`, the line `x = 0` says what you want, and `i = ?` finds the interest rate for it.
 - **Several in one row:** `A = 2, k = 8` is the same as two lines.
 - **Meaning:** the words after # explain a letter.
 
@@ -247,6 +249,7 @@ These commands draw model graphs of the book [Data Science and Macroeconomic Mod
 - [Penn World Table 11.0](https://doi.org/10.34894/FABVLR) (Feenstra, Inklaar and Timmer 2015): output, capital, population, and exchange rates
 - [Maddison Project Database 2023](https://doi.org/10.34894/INZBF2) (Bolt and van Zanden 2025): income per person since 1870. When you show it in a graph, its authors ask you to cite the original papers for each country too. Its source sheet lists them.
 - [World Development Indicators](https://databank.worldbank.org/source/world-development-indicators) of the World Bank: the parts of GDP, growth and prices, income in two kinds of prices, trade, money, inflation, interest, researchers, and jobs
+- Interest rates of central banks, in `pm.data("central banks")`: [Bank for International Settlements](https://data.bis.org/topics/CBPOL), and for the United States the effective federal funds rate of the Board of Governors of the Federal Reserve System. These rates are **not a part of the library**. It reads them from the public files of Macro 102 when you ask for them, so this table needs the internet. The Bank for International Settlements has [its own terms of use](https://www.bis.org/terms_statistics.htm): name it as the source, and do not charge more because of its numbers.
 
 The [notes on the data](src/pymacro101/datasets/README.md) say what each number measures and list the changes.
 

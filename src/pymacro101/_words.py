@@ -94,4 +94,6 @@ def the(name: str) -> str:
         "Democratic Republic",
         "Central African",
     )
+    if name == "Euro area":
+        return "the euro area"
     return f"the {name}" if name.startswith(needs) else name

@@ -18,6 +18,15 @@ BANK = "World Development Indicators, World Bank, CC BY 4.0"
 MADDISON = "Maddison Project Database 2023 (Bolt and van Zanden 2025), CC BY 4.0"
 RESEARCH = "World Development Indicators, World Bank, from the UNESCO Institute for Statistics, CC BY 4.0"
 WORK = "World Development Indicators, World Bank, from estimates of the International Labour Organization, CC BY 4.0"
+RATES = (
+    "Bank for International Settlements (BIS), central bank policy rates; for the United States, "
+    "Board of Governors of the Federal Reserve System, effective federal funds rate"
+)
+READ = "The rates come from the public files of the book Macro 102. They are not a part of this library, and the BIS has its own terms of use"
+RATES_AT = (
+    "https://raw.githubusercontent.com/quarcs-lab/macro102-site/54d0999aa0e8e5dae9bc2c8fa568dcefc96e19a4"
+    "/data/ch12/policy_rates_monthly.csv"
+)
 PAPERS = "The original papers for each country are in the source sheet of the database: doi.org/10.34894/INZBF2"
 
 
@@ -145,6 +154,30 @@ def _unemployment() -> pd.DataFrame:
     return _by_country(_file("unemployment.csv"))
 
 
+@lru_cache
+def _monthly_rates() -> pd.DataFrame:
+    """The rates of central banks, month by month. The BIS has its own terms, so the library reads them from the internet."""
+    try:
+        d = pd.read_csv(RATES_AT, usecols=["iso3", "country", "date", "policy_rate"])
+    except OSError as error:
+        raise ConnectionError(
+            "The rates of real central banks come from the internet, and the library could not read them. "
+            "Check your connection and try again. All other tables work without the internet."
+        ) from error
+    return d.assign(month=d.date.str[:7], country=d.country.replace({"Turkey": "Türkiye", "Korea": "South Korea"}))
+
+
+@lru_cache
+def _central_banks() -> pd.DataFrame:
+    """The rate of each December since 2000, beside the inflation of the same year."""
+    d = _monthly_rates()
+    d = d[(d.month >= "2000") & d.month.str.endswith("-12")]
+    d = d.assign(year=d.month.str[:4].astype(int)).rename(columns={"policy_rate": "rate"})
+    prices = _bank()[["iso3", "year", "inflation"]].dropna()
+    d = d.merge(prices, on=["iso3", "year"], how="left")
+    return _by_country(d[["country", "iso3", "year", "rate", "inflation"]])
+
+
 def _by_country(d: pd.DataFrame) -> pd.DataFrame:
     return d.rename(columns={"iso3": "code"}).sort_values(["country", "year"]).reset_index(drop=True)
 
@@ -199,6 +232,11 @@ TABLES: dict[str, tuple[str, str, Callable[[], pd.DataFrame]]] = {
         WORK,
         _unemployment,
     ),
+    "central banks": (
+        "interest rates of central banks each December and inflation in percent, since 2000 (from the internet)",
+        f"{RATES}. {BANK}. {READ}",
+        _central_banks,
+    ),
     "penn": ("the first database behind these tables: 185 countries, 1970 to 2023", PENN, _penn),
     "world bank": ("the second database behind these tables: 208 countries, 1980 to 2024", BANK, _bank),
 }
@@ -217,6 +255,7 @@ COLUMNS: dict[str, dict[str, str]] = {  # what stands in each column
     "prices": PRICES,
     "money": PRICES | {"money_growth": "percent a year"},
     "interest": PRICES | {"deposit_rate": "interest on savings, percent"},
+    "central banks": PRICES | {"rate": "interest rate of the central bank in December, percent"},
     "output": {"output": "billions of dollars of 2021"},
     "growth": {"output_growth": "percent a year", "price_growth": "percent a year"},
     "dollars": {

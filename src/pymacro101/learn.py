@@ -177,7 +177,7 @@ def labor(text: str, name: str = "Islandia") -> Model:
 
 
 def spending(text: str, name: str = "Islandia") -> Model:
-    """The curve of spending, written by you.
+    """The line of spending, written by you.
 
     pm.learn.spending('''
         a = 0, b = 2, R = 2, r = 2
@@ -199,10 +199,12 @@ def policy(text: str, name: str = "Islandia") -> Model:
     """The central bank and spending, written by you.
 
     pm.learn.policy('''
-        i = 4, π = 2, a = 0, b = 2, r = 2
-        R = i - π
+        i = 4, expected π = 2, a = 0, b = 2, r = 2
+        R = i - expected π
         x = a - b (R - r)
     ''').plot()
+
+    i = ? and x = 0 ask for the rate that closes the gap.
     """
     return _typed(_short.Policy, text, name, _short.policy)
 

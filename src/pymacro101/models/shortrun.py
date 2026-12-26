@@ -8,8 +8,10 @@ from pymacro101._equations import ALWAYS
 from pymacro101._live import CLOCK, Graph, calc, if_positive, level, when, words
 from pymacro101._look import ALONG, BLUE, GAP, GRAY, INK, QUIET, SHIFT, axis
 from pymacro101._model import Model
-from pymacro101._say import output, total
+from pymacro101._say import minus, output, total
+from pymacro101._words import typed
 from pymacro101.models._make import fast
+from pymacro101.models.bank import EXPECTED, ZERO, filled_graph, late_graph, room_graph, strict_graph
 from pymacro101.models.buyers import (
     HALF,
     Buyers,
@@ -23,16 +25,19 @@ from pymacro101.models.buyers import (
 )
 from pymacro101.models.countries import (
     RealBasket,
+    RealPolicy,
     RealSpending,
+    cuts_world,
     rates_countries,
     real_basket,
+    real_policy,
     real_spending,
     spending_world,
 )
 
 X = "Output gap, x (percent)"
 STAR = "#0f8a6d"
-TURNS = "The curve turns: with a large b, people answer more to the interest rate."
+TURNS = "The line turns: with a large b, people answer more to the interest rate."
 
 
 class Spending(Model):
@@ -126,14 +131,19 @@ class Spending(Model):
 class spending_curve:
     """The parts that the graphs of spending and of policy share."""
 
-    def __init__(self, d: Drawing, rate: str, low: float = -2.0, high: float = 8.0):
-        self.d, self.rate = d, rate
+    def __init__(self, d: Drawing, rate: str, low: float = -2.0, high: float = 8.0, solved: bool = False):
+        self.d, self.rate, self.solved = d, rate, solved
         letters = d.needs("x")
         inputs = d.needs(rate)
         d.shift = [i for i in letters if i not in inputs] + ["equation"]
-        self.along, self.letters = inputs, [i for i in d.now_numbers if i in letters]
         # x for every real rate: the equation of x, with the rate as a free letter
-        self.x = next(x for x in d.lines if x.name == "x")
+        rules = [x for x in d.lines if x.left == eq.Name("x") and x.right is not None]
+        self.x = next((x for x in rules if not x.is_number), rules[0])
+        if self.solved:  # i = ?  Everything can move the rate, and only the numbers of the equation move the line
+            inputs, letters = [], d.needs(eq.text(self.x.right))
+            inside = eq.letters_in(self.x.right)
+            d.shift = [i for i in letters if i in inside] + ["equation"]
+        self.along, self.letters = inputs, [i for i in d.now_numbers if i in letters and i != "x"]
         self.low = calc("least", low, calc("-", d.now(rate), 0.5))
         self.high = calc("most", high, calc("+", d.now(rate), 0.5))
 
@@ -156,9 +166,11 @@ class spending_curve:
         )
         d.line(line(), rates(), BLUE, hover)
         old_rate, new_rate = d.start(r), d.now(r)
-        bridge = self.gap(new_rate, start=d.shift)
-        d.arrow([d.start("x"), bridge], [old_rate, new_rate], ALONG, 1, visible=when(self.along, True, False))
-        d.arrow([bridge, d.now("x")], [new_rate, new_rate], SHIFT, 1, visible=when(d.shift, True, False))
+        # first the line moves at the old rate, and then the point moves along the new line: a shock, and an answer
+        shocked = self.gap(old_rate)
+        d.arrow([d.start("x"), shocked], [old_rate, old_rate], SHIFT, 1, visible=when(d.shift, True, False))
+        moved = True if self.solved else when(self.along, True, False)
+        d.arrow([shocked, d.now("x")], [old_rate, new_rate], ALONG, 1, visible=moved)
         d.dot(
             d.start("x"),
             old_rate,
@@ -166,14 +178,16 @@ class spending_curve:
             hollow=True,
             hover=words("<b>start</b><br>x = ", d.start("x"), "<br>real rate = ", old_rate),
         )
+        near = calc("-", 1.5, calc("-", new_rate, self.low))  # the point stands where the name of the line would be
+        named = if_positive(near, calc("+", self.low, 4), self.low)
         d.note(
-            self.gap(self.low),
-            self.low,
+            self.gap(named),
+            named,
             when(d.shift, "now", "spending"),
             BLUE,
             xanchor="right",
             yanchor="middle",
-            xshift=-44,
+            xshift=if_positive(near, -14, -44),
         )
         d.note(
             self.gap(self.high, start=True),
@@ -209,7 +223,9 @@ class spending_curve:
             d.now(self.rate),
             words("x = ", d.now("x")),
             if_positive(
-                calc("-", d.now("x"), self.gap(d.now(self.rate), start=d.shift)), "bottom right", "bottom left"
+                calc("-", self.gap(d.now(self.rate)), self.gap(d.now(self.rate), start=True)),
+                "bottom right",
+                "bottom left",
             ),
             hover=words("x = ", d.now("x"), "<br>real rate = ", d.now(self.rate)),
         )
@@ -221,11 +237,11 @@ class spending_curve:
                 "moved": self.along,
                 "text": when(
                     d.shift,
-                    "The point moves along the curve, and the whole curve moves too.",
-                    "The point moves along the curve.",
+                    "The point moves along the line, and the whole line moves too.",
+                    "The point moves along the line.",
                 ),
             },
-            {"moved": [i for i in d.shift if i != "b"], "text": when(self.along, "", "The whole curve moves.")},
+            {"moved": [i for i in d.shift if i != "b"], "text": when(self.along, "", "The whole line moves.")},
             {"moved": ["b"], "text": TURNS},
         ]
 
@@ -233,7 +249,7 @@ class spending_curve:
         d = self.d
         self.draw()
         self.dot_now()
-        still = "Move the real interest rate R, and then the demand shock a. Which one moves the whole curve?"
+        still = "Move the real interest rate R, and then the demand shock a. Which one moves the whole line?"
         story = d.story([], self.letters, still, self.notes(), tell=[output(d, d.now("x"))])
         rule = eq.write(self.x, "html")
         return d.finish(
@@ -269,7 +285,7 @@ def spending(
     first: float | None = None,
     country: str | None = None,
 ) -> Spending | Rounds | Years | RealSpending:
-    """The curve of spending: a higher real interest rate means less spending.
+    """The line of spending: a higher real interest rate means less spending.
 
     pm.spending().plot()
     pm.spending().plot("projects")                 which projects are worth a loan?
@@ -322,19 +338,15 @@ class _Plain:
 class Policy(Model):
     """The central bank sets the nominal rate, and spending answers to the real rate."""
 
-    keywords = ("i", "π", "a", "b", "r", "premium")
-    limits = {
-        "i": (
-            0,
-            None,
-            "People would keep cash, and nobody would lend. A few central banks went a little below zero, but this model stops at zero.",
-        )
-    }
-    arguments = {"π": "inflation"}
-    example = "R = i − π"
+    keywords = ("i", "expected π", "π", "a", "b", "r", "premium")
+    limits = {"i": (0, None, ZERO)}
+    arguments = {"expected π": "inflation", "π": "inflation"}
+    also = {"π": "expected π"}  # the older and shorter name
+    example = "R = i − expected π"
     positive = ()
     meaning = {
         "i": "interest rate of the central bank",
+        "expected π": EXPECTED,
         "π": "inflation",
         "a": "demand shock",
         "b": "interest sensitivity",
@@ -343,28 +355,74 @@ class Policy(Model):
         "R": "real interest rate",
         "x": "output gap",
     }
-    rows = ["R = i − π", "x = a − b (R − r)"]
-    more_rows = ["R = i − π", "x = a − b (R + premium − r)"]
+    rows = ["R = i − expected π", "x = a − b (R − r)"]
+    more_rows = ["R = i − expected π", "x = a − b (R + premium − r)"]
     axes = (("i", "x"),)
     reach = {
         "i": (0.0, 10.0),
+        "expected π": (-2.0, 8.0),
         "π": (-2.0, 8.0),
         "a": (-10.0, 10.0),
         "b": (0.0, 5.0),
         "r": (0.0, 5.0),
         "premium": (0.0, 6.0),
     }
-    graphs = {"curves": "_draw_curves"}
+    graphs = {
+        "curves": "_draw_curves",
+        "strict": "_draw_strict",
+        "parts": "_draw_parts",
+        "late": "_draw_late",
+        "room": "_draw_room",
+        "world": "_draw_world",
+    }
+    worlds = ("world",)
     speak = "level"
 
+    def _year(self, what: str) -> dict[str, float]:
+        """The five numbers of one year, for the graphs behind the main one."""
+        if "premium" in self._numbers:
+            raise ValueError(f"The graph {what!r} is for a year without a premium.")
+        name = "expected π" if "expected π" in self._numbers else "π"
+        missing = [i for i in ("i", name, "a", "b", "r") if i not in self._numbers]
+        if missing:
+            raise ValueError(
+                f"The graph {what!r} needs a number for {' and '.join(missing)}, such as {missing[0]} = 2."
+            )
+        return {"i": self["i"], "expected π": self[name], "a": self["a"], "b": self["b"], "r": self["r"]}
+
+    def _draw_strict(self) -> Graph:
+        """The two parts of an interest rate: what is real, and what only follows prices."""
+        now = self._year("strict")
+        return strict_graph(
+            self.place, [now["r"] + 2, now["i"]], [2, now["expected π"]], now["r"], ["calm year", "now"]
+        )
+
+    def _draw_parts(self) -> Graph:
+        """Families and firms when the bank waits, and when it acts."""
+        return filled_graph(self.place, self._year("parts"))
+
+    def _draw_late(self) -> Graph:
+        """A shock of one year, and help that arrives later."""
+        return late_graph(self.place, self._year("late"))
+
+    def _draw_room(self) -> Graph:
+        """How large a shock can be before the bank cannot undo it."""
+        return room_graph(self.place, self._year("room"))
+
+    def _draw_world(self, country: str = "Peru") -> Graph:
+        """Real central banks in the bad year of 2020."""
+        return cuts_world(country)
+
     def _draw_curves(self) -> Graph:
-        """The curve of spending and the line of the central bank."""
+        """The line of spending and the line of the central bank."""
         d = Drawing(self)
-        both = spending_curve(d, "R")
+        solved = "i" in d.names and "i" not in d.now_numbers  # i = ?  The computer finds the rate that closes the gap
+        both = spending_curve(d, "R", solved=solved)
         both.draw()
         ends = [-60, 60]
-        d.line(ends, [d.start("R")] * 2, GRAY, dash="dash", width=2, visible=when(both.along, True, False))
-        d.line(ends, [d.now("R")] * 2, INK, words("the central bank: R = i − π = ", d.now("R")), width=2.2)
+        moved = [i for i in both.letters if i not in both.along] if solved else both.along
+        d.line(ends, [d.start("R")] * 2, GRAY, dash="dash", width=2, visible=when(moved, True, False))
+        d.line(ends, [d.now("R")] * 2, INK, words("the central bank: R = ", d.now("R")), width=2.2)
         d.note(
             calc("*", d.layout["xaxis"]["range"][1], 0.98),
             d.now("R"),
@@ -376,15 +434,19 @@ class Policy(Model):
         both.dot_now()
         closed = calc("-", 0.05, calc("size", d.now("x")))
         others = [i for i in both.letters if i not in ("i", "b")]
-        d.dot(
-            0,
-            d.now("R"),
-            "",
-            color=STAR,
-            symbol="star",
-            hover="the gap is closed",
-            visible=if_positive(closed, when(["i"], when(others, True, False), False), False),
-        )
+        open_ = calc("-", calc("size", d.start("x")), 0.05)  # positive when the graph starts with a gap
+        if not solved:
+            d.dot(
+                0,
+                d.now("R"),
+                "",
+                color=STAR,
+                symbol="star",
+                hover="the gap is closed",
+                visible=if_positive(
+                    closed, when(["i"], if_positive(open_, True, when(others, True, False)), False), False
+                ),
+            )
         stuck = calc("-", 0.0001, d.now("i"))  # positive when the rate is zero
         low = calc("-", calc("*", d.now("x"), -1), 0.05)
         notes = [
@@ -392,11 +454,15 @@ class Policy(Model):
                 "moved": both.letters,
                 "text": if_positive(
                     closed,
-                    when(["i"], when(others, "You closed the gap.", ""), ""),
+                    when(["i"], if_positive(open_, "You closed the gap.", when(others, "You closed the gap.", "")), ""),
                     if_positive(
                         stuck,
-                        if_positive(low, "The interest rate is zero, so the central bank cannot help more.", ""),
-                        "",
+                        if_positive(
+                            low,
+                            "The interest rate is zero, so the central bank cannot help more. For real banks, the limit is a little below zero.",
+                            "",
+                        ),
+                        when(["i"], "", "Which interest rate i closes the gap?"),
                     ),
                 ),
             },
@@ -405,6 +471,13 @@ class Policy(Model):
         letters = [i for i in both.letters if i != "r"]
         tell = [words("the real interest rate is ", d.now("R"), " percent"), output(d, d.now("x"))]
         still = "People lose confidence: move a to −2. Then find the interest rate i that brings output back to normal."
+        if solved:
+            self.limits = self.limits | {"b": (0.1, None, "With b = 0, no interest rate closes the gap.")}
+            rate = d.now("i")
+            can = if_positive(minus(rate), "The bank cannot set a rate below zero.", "")
+            still = words("The bank needs a rate of ", rate, " percent. ", can, if_positive(minus(rate), " ", ""), "Which rate does it need after a larger shock? Move a.")  # fmt: skip
+            tell = [words("the bank needs a rate of ", rate, " percent")]
+            notes = [{"moved": letters, "text": can}, {"moved": ["b"], "text": TURNS}]
         story = d.story([], both.letters, still, notes, tell=tell)
         rule = " &nbsp; and &nbsp; ".join(_plain_line(self, i) for i in ("R", "x"))
         return d.finish(
@@ -419,25 +492,84 @@ class Policy(Model):
         return _own_graph(self, self._draw_curves(), y, guess, first)
 
 
+class Banks(Model):
+    """Several interest rates beside each other, each with its own expected inflation."""
+
+    speak = "level"
+    graphs = {"strict": "_draw_strict"}
+    positive = ()
+
+    def _draw_strict(self) -> Graph:
+        names = [i[1:] for i in self._numbers if i.startswith("i")]
+        rates, expected = ([self[f"{i}{n}"] for n in names] for i in ("i", "expected"))
+        return strict_graph(self.place, rates, expected, self["r"], names)
+
+
+def banks_of(name: str, rates: object, expected: object, r: float) -> Banks:
+    lists = [list(i) for i in (rates, expected) if isinstance(i, (list, tuple))]
+    n = len(lists[0])
+    if not 2 <= n <= 5 or len(lists[-1]) != n:
+        raise ValueError("Write one i and one inflation for each bar, for 2 to 5 bars: i=[4, 3, 5, 9], inflation=[2, 2, 2, 7].")  # fmt: skip
+    pairs = []
+    for i, v in (("i", rates), ("expected π", expected)):
+        values = v if isinstance(v, (list, tuple)) else [v] * n
+        pairs.append(tuple(Model._number(_Rates, i, k) for k in values))
+    rows = [f"{i}{k} = {typed(v)}" for i, vs in zip(("i", "expected"), pairs, strict=True) for k, v in enumerate(vs, 1)]
+    rows.append(f"r = {typed(Model._number(_Rates, 'r', r))}")
+    made = Banks("\n".join([*rows, *(f"R{k} = i{k} - expected{k}" for k in range(1, n + 1))]), name)
+    for k in range(1, n + 1):
+        made.meaning |= {f"i{k}": f"interest rate {k}", f"expected{k}": f"expected inflation {k}", f"R{k}": f"real interest rate {k}"}  # fmt: skip
+    made.meaning |= {"r": Policy.meaning["r"]}
+    return made
+
+
+class _Rates:
+    """The words for a wrong number in a list."""
+
+    meaning = Policy.meaning
+    parts, limits, switches, only_positive = (), Policy.limits, {}, False
+
+
 def policy(
-    i: float = 4,
-    inflation: float = 2,
+    i: float | list[float] = 4,
+    inflation: float | list[float] = 2,
     a: float = 0,
     b: float = 2,
     r: float = 2,
     premium: float | None = None,
-    name: str = "Islandia",
-) -> Policy:
-    """The central bank and spending in one graph: pm.policy().plot()
+    name: str | None = None,
+    country: str | None = None,
+    other: str | None = None,
+) -> Policy | Banks | RealPolicy:
+    """The central bank and spending in one graph.
+
+    pm.policy().plot()                              which rate closes the gap?
+    pm.policy(i=9, inflation=7).plot("strict")      does a high rate mean a strict bank?
+    pm.policy(i=[4, 3, 5, 9], inflation=[2, 2, 2, 7]).plot()    the same for several rates
+    pm.policy(a=-2, i=3).plot("parts")              who fills the hole: families or firms?
+    pm.policy(a=-2).plot("late")                    help that comes one year late
+    pm.policy(a=-10).plot("room")                   how much can the bank undo before its rate is at zero?
+    pm.policy(country="Brazil").plot()              the central bank of a real country
+    pm.policy().plot("world", country="Peru")       39 central banks in the bad year of 2020
 
     i: the interest rate of the central bank, in percent. It cannot go below zero.
-    inflation: in percent
-    a: a shock to demand
+    inflation: the inflation that people expect, in percent
+    a: a shock to demand, with all rounds of spending
     b: how strongly spending answers to the real interest rate
     r: the normal real interest rate
     premium: in a financial crisis, the extra interest that worried banks ask from firms and families
+    country, other: real countries. Their rates come from the internet, because they are not a part of this library.
     """
-    numbers = {"i": i, "π": inflation, "a": 0, "b": b, "r": r}
+    if country is not None or other is not None:
+        if (i, inflation, a, b, r, premium) != (4, 2, 0, 2, 2, None) or country is None:
+            raise ValueError('A real central bank has its own numbers, so write only pm.policy(country="Brazil").')
+        return real_policy(country, other, name)
+    name = name or "Islandia"
+    if isinstance(i, (list, tuple)) or isinstance(inflation, (list, tuple)):
+        if (a, b, premium) != (0, 2, None):
+            raise ValueError("Several rates need only i, inflation, and r: i=[4, 9], inflation=[2, 7].")
+        return banks_of(name, i, inflation, r)
+    numbers = {"i": i, "expected π": inflation, "a": 0, "b": b, "r": r}
     if premium is None:
         return _calm(fast(Policy, name, numbers), a=a)
     return _calm(fast(Policy, name, numbers | {"premium": 0}, Policy.more_rows), a=a, premium=premium)

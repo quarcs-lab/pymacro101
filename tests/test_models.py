@@ -300,7 +300,7 @@ def test_the_reward_comes_only_after_the_work():
     graph = pm.policy().plot()
     assert "You closed the gap" not in graph.text + moved(graph, "b", 4).text
     assert "You closed the gap" in moved(moved(graph, "a", -2), "i", 3).text
-    assert "The curve turns" in moved(graph, "b", 4).text
+    assert "The line turns" in moved(graph, "b", 4).text
 
 
 def test_a_slider_without_a_shock_says_what_to_do():

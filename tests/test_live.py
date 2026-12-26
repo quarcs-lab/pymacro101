@@ -58,6 +58,9 @@ def all_graphs() -> dict:
         "many years": pm.spending(R=[2, 3, 1], a=[0, 0, -4]),
         "real spending": pm.spending(country="Spain"),
         "policy": pm.policy(a=-2),
+        "policy of a bad year": pm.policy(a=-10, i=1, inflation=1),
+        "several banks": pm.policy(i=[4, 3, 5, 9], inflation=[2, 2, 2, 7]),
+        "real bank": pm.policy(country="Japan", other="Brazil"),
         "inflation": pm.inflation(start=6, x=-2, years=4),
         "shocks": pm.shocks(e=3),
         "demand shock": pm.shocks(a=2, years=4),
@@ -113,6 +116,10 @@ def all_graphs() -> dict:
     graphs |= {"since 1950": pm.growth(country="Japan", other="Bolivia", since=1950)}
     graphs |= {"bad years": pm.cycle().plot("world", country="Bolivia")}
     graphs |= {f"bad years {g}": pm.cycle().plot(g, country="Egypt") for g in ("gaps", "shock")}
+    hole = "expected π = 2, a = -2, b = 2, r = 2 \n i = ? \n R = i - expected π \n x = a - b (R - r) \n x = 0"
+    graphs |= {"typed rate": pm.learn.policy(hole), "typed rate later": pm.learn.policy(hole).change(a=-10)}
+    graphs |= {"premium": pm.policy(premium=3), "a gap at the start": pm.policy(a=-2).change(b=1).change(i=2)}
+    graphs |= {"no change of the bank": pm.policy(country="Euro area")}
     slump = pm.cycle(x=[-2, -4, -2])
     graphs |= {"slump": slump, "slump later": slump.change(x1=-6, x3=1), "good years": pm.cycle(x=3, years=8, g=0)}
     graphs |= {"until 2007": pm.cycle(country="Spain", until=2007), "jobs": pm.cycle(country="Spain").plot("jobs")}

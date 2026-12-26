@@ -403,6 +403,7 @@ def read(source: str) -> list[Line]:
 
     # first find all names, because an equation may use a letter of a later line
     single = {left[0].text for _, left, _, _ in rows if len(left) == 1 and left[0].kind == "word"}
+    asks = any(right[:1] == "?" for _, _, right, _ in rows)  # with i = ?, the line x = 0 can follow x = a - b (R - r)
     names: dict[str, bool] = {}  # True when the line of the name is a plain number
     left_names: list[str | None] = []
     for where, left, right, _ in rows:
@@ -418,7 +419,7 @@ def read(source: str) -> list[Line]:
                 raise EquationError(where + f"{name} has a fixed meaning. Choose another name.")
             plain = bool(re.fullmatch(r"[-+]?[\d.,/ ()]+|\?.*", right))
             if name in names:
-                if plain:
+                if plain and (names[name] or right[:1] == "?" or not asks):
                     raise EquationError(where + f"{name} already has a line. Keep one of them.")
                 name = None  # i = 5 and later i = R + π: the second line is one more condition
             else:

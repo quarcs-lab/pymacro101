@@ -99,3 +99,11 @@ The growth of GDP in money, in the graph of `pm.accounts(country="Germany").plot
 In some countries the five parts of GDP come from different sources and miss 100 percent. `pm.accounts(country=...)` uses only years in which the parts add up to 100, give or take half a percent.
 
 The graphs of the world use only countries with data for every year, so that the same countries stay in the picture. Countries of the euro area have no money of their own, so they are not in the graph of money.
+
+## Not in this folder: the interest rates of central banks
+
+`pm.data("central banks")` reads `data/ch12/policy_rates_monthly.csv` from https://github.com/quarcs-lab/macro102-site at one fixed version.
+
+- **Source:** Bank for International Settlements, central bank policy rates (WS_CBPOL), the rate at the end of each month. For the United States, the Board of Governors of the Federal Reserve System, effective federal funds rate, the average of each month.
+- **Why there is no copy here:** the terms of the Bank for International Settlements (https://www.bis.org/terms_statistics.htm, read on 26 December 2026) allow the use of its statistics when it is named as the source, and when nobody pays more because of them. This is not an open license, and a package with the MIT license cannot pass such conditions on.
+- **What to know:** the euro area has its rate for loans until 17 September 2024 and its rate for deposits after that. Japan has no rate from March 2001 to March 2006 and from April 2013 to September 2016.

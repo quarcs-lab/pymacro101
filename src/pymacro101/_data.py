@@ -265,9 +265,19 @@ def data(name: str | None = None) -> pd.DataFrame:
     return table
 
 
+@lru_cache
+def _every_country() -> dict[str, str]:
+    """All countries of all tables, by name and by code in small letters."""
+    tables = [data(i) for i in ("penn", "world bank")]
+    pairs = {(c, str(n)) for t in tables for c, n in zip(t.iso3, t.country, strict=True)}
+    pairs |= {(c, str(n)) for i in ("income", "dollars") for c, n in data(i)[["code", "country"]].drop_duplicates().itertuples(index=False)}  # fmt: skip
+    return {i.lower(): n for c, n in sorted(pairs) for i in (c, n)}
+
+
 def country_name(name: str, names: pd.Series, codes: pd.Series, table: str) -> str:
     """The name of a country as the table writes it, from a name or from a code such as JPN."""
     from pymacro101._model import suggest
+    from pymacro101._words import the
 
     word = str(name).strip()
     lower = names.str.lower()
@@ -275,6 +285,9 @@ def country_name(name: str, names: pd.Series, codes: pd.Series, table: str) -> s
     short |= {"turkey": "türkiye", "turkiye": "türkiye"}
     found = names[(lower == short.get(word.lower(), word.lower())) | (codes == word.upper())]
     if len(found) == 0:
+        known = _every_country().get(short.get(word.lower(), word.lower()))
+        if known:  # a real country, so a similar name would only confuse
+            raise ValueError(f'This table has no numbers for {the(known)}. pm.data("{table}") lists all its countries.')
         raise ValueError(
             f"There is no country {name!r} in this table.{suggest(word, list(names.unique()))} "
             f'pm.data("{table}") lists all of them.'

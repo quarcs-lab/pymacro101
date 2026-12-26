@@ -247,13 +247,28 @@ def spending_of(country: str, year: int | None) -> tuple[str, int, dict[str, flo
     """The name, the year, the parts, and the words for a year that is older than the others."""
     d = data("spending")
     name = country_name(country, d.country, d.code, "spending")
-    d = _whole(d)[lambda t: t.country == name].set_index("year")
+    every = d.set_index(["country", "year"])
+    d = _adds_up(d)[lambda t: t.country == name].set_index("year")
+    below = d.index[d[list(PARTS)].min(axis=1) < 0]
+    d = d.drop(below)
     if d.empty:
         raise ValueError(f"The parts of GDP of {the(name)} do not add up to 100 percent in the data.")
     late = ""
     if year is None:
-        year = int(d.index[d.index <= LAST].max())
-        late = "" if year == LAST else " (the newest year in which the parts add up to 100 percent)"
+        until = d.index[d.index <= LAST]
+        year = int(until.max() if len(until) else d.index.min())
+        if year > LAST:
+            late = f" (the {'only' if len(d) == 1 else 'first'} year in which the parts add up to 100 percent)"
+        elif below.isin(range(year, LAST + 1)).any():
+            late = f" (the newest year until {LAST} in which no part is below zero)"
+        elif year < LAST:
+            late = " (the newest year in which the parts add up to 100 percent)"
+    if year in below:
+        part = next(i for i in PARTS if every.loc[(name, year), i] < 0)
+        raise ValueError(
+            f"In {year}, {part} of {the(name)} is below zero in the data, and the bars cannot show it. "
+            f"Try year={d.index[(d.index - year).to_series().abs().argmin()]}."
+        )
     if year not in d.index:
         raise ValueError(f"{name} has no complete data for {year}. Its last year is {d.index.max()}.")
     return name, year, {i: clean(round(float(d.loc[year, i]), 1)) for i in PARTS}, late
@@ -263,6 +278,12 @@ PARTS = ("C", "I", "G", "exports", "imports")
 
 
 def _whole(d: pd.DataFrame) -> pd.DataFrame:
+    """The years that the bars can show: the parts add up, and none of them is below zero."""
+    d = _adds_up(d)
+    return d[d[list(PARTS)].min(axis=1) >= 0]
+
+
+def _adds_up(d: pd.DataFrame) -> pd.DataFrame:
     """In some countries the parts come from different sources and miss the total. They would confuse a student."""
     return d[(d.C + d.I + d.G + d.exports - d.imports - 100).abs() <= 0.5]
 
@@ -367,7 +388,7 @@ def growth_years(country: str) -> Graph:
     try:
         me = country_name(country, t.country, t.code, "growth")
     except ValueError:
-        raise ValueError(f'This graph has {len(names)} countries without a break in their numbers: {", ".join(names)}. For {the(country_name(country, codes.country, codes.code, "spending"))}, try .plot("years").') from None  # fmt: skip
+        raise ValueError(f'This graph has {len(names)} countries without a break in their numbers: {", ".join(names)}. For {the(country_name(country, codes.country, codes.code, "spending"))}, .plot() shows the parts of GDP.') from None  # fmt: skip
     years = sorted(int(y) for y in t.year.unique())
     model, d, places = _cloud(me, names, {}, LAST - years[0])
     turn = d.now("me")

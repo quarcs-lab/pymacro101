@@ -1,5 +1,12 @@
 # Changes
 
+## 0.14.1
+
+- `pm.accounts(country="Tajikistan")` opens. Its only complete year is 2024, and before it showed an error of the computer.
+- `pm.accounts(country="Djibouti")` opens with 2019, the newest year until 2023 in which no part is below zero, and the sentence above the graph says so
+- When a table has no numbers for a real country, the message says this. Before, it could suggest another country, such as Niger for Nigeria.
+- A new test opens every country in every graph of real countries
+
 ## 0.14.0
 
 - A new notebook, "What does a whole country make?", is a lesson about GDP, prices, and a first model that students write themselves

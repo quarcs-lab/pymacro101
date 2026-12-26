@@ -1,5 +1,7 @@
 """Real data: the numbers behind the graphs of real countries, and what these graphs say."""
 
+import re
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -218,3 +220,52 @@ def test_the_price_of_a_basket():
     assert [round(last[i]) for i in names] == [152, 185, 188, 276, 436, 743, 9952]
     assert (len(last), last.min() > 100) == (153, True)
     assert "in 2010 cost" in pm.inflation(country="Japan", since=2010).plot().text
+
+
+EVERY = sorted({str(c) for t in ("penn", "world bank", "income", "dollars") for c in pm.data(t).country})
+SENTENCE = re.compile(
+    r"(There is no country '.*' in this table|This table has no numbers for |The library has the |The parts of GDP of |"
+    r"This graph has 19 countries |The data have |Venezuela is left out)"
+    r"|has no data for some of the years"
+)
+
+
+@pytest.mark.parametrize("name", ["accounts", "production", "growth", "jobs", "inflation", "money", "loan", "cycle"])
+def test_every_country_opens_or_gets_a_clear_sentence(name):
+    """Tajikistan once showed an error of the computer, because its only complete year is 2024."""
+    opened = 0
+    for country in EVERY:
+        try:
+            graph = getattr(pm, name)(country=country).plot()
+        except ValueError as e:
+            assert SENTENCE.search(str(e)), (country, str(e))
+            assert str(e).endswith(".") and "Did you mean" not in str(e), (country, str(e))
+        else:
+            assert not re.search(r"\bnan\b|None", graph.text), (country, graph.text)
+            opened += 1
+    assert opened >= {"jobs": 5, "loan": 12}.get(name, 100)
+
+
+@pytest.mark.parametrize(
+    "name", ["accounts", "growth", "jobs", "money", "loan", "cycle", "trade", "currency", "ideas", "saving"]
+)
+def test_every_country_in_a_graph_of_the_world(name):
+    model = getattr(pm, name)()
+    for country in EVERY[::7] + ["Tajikistan", "Djibouti"]:
+        try:
+            text = model.plot("world", country=country).text
+        except ValueError as e:
+            assert SENTENCE.search(str(e)), (country, str(e))
+        else:
+            assert not re.search(r"\bnan\b|None", text), (country, text)
+
+
+def test_a_country_whose_complete_years_are_unusual():
+    only = pm.accounts(country="Tajikistan").plot().text
+    assert only.startswith("In 2024 (the only year in which the parts add up to 100 percent), people in Tajikistan buy")
+    below = pm.accounts(country="Djibouti").plot().text
+    assert below.startswith("In 2019 (the newest year until 2023 in which no part is below zero), people in Djibouti")
+    with pytest.raises(ValueError, match="In 2023, I of Djibouti is below zero in the data.* Try year=2024"):
+        pm.accounts(country="Djibouti", year=2023)
+    with pytest.raises(ValueError, match="has no numbers for Nigeria"):
+        pm.accounts(country="Nigeria")

@@ -1,6 +1,6 @@
 # Data
 
-The first three files were made with `tools/build_data.py` from the public data files of https://github.com/quarcs-lab/macro102-site, which come from the three databases below. The last file comes from the World Bank. The MIT license of pymacro101 covers the code. The data keep their own licenses.
+The first three files were made with `tools/build_data.py` from the public data files of https://github.com/quarcs-lab/macro102-site, which come from the three databases below. The last three files come from the World Bank. The MIT license of pymacro101 covers the code. The data keep their own licenses.
 
 ## penn_110.csv
 
@@ -45,6 +45,19 @@ The first three files were made with `tools/build_data.py` from the public data 
 - **Changes:** this file rounds the numbers to one decimal and uses short names for some countries.
 
 `pm.data("researchers")` joins this file with the income of the Maddison Project Database. It keeps the 79 countries with at least one million people, and it counts researchers for each 1,000 people.
+
+## jobs_2023.csv and unemployment.csv
+
+- **Source:** World Bank, World Development Indicators, series SL.UEM.TOTL.ZS, "Unemployment, total (% of total labor force) (modeled ILO estimate)", https://data.worldbank.org/indicator/SL.UEM.TOTL.ZS, SL.EMP.SELF.ZS, "Self-employed, total (% of total employment) (modeled ILO estimate)", https://data.worldbank.org/indicator/SL.EMP.SELF.ZS, and SL.UEM.1524.ZS, "Unemployment, youth total (% of total labor force ages 15-24) (modeled ILO estimate)", https://data.worldbank.org/indicator/SL.UEM.1524.ZS. The World Bank takes them from the modelled estimates of the International Labour Organization. Update of December 16, 2026, read on December 26, 2026.
+- **License:** Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/. The page of each series says so.
+- **What they hold:** `jobs_2023.csv` has 184 countries in 2023. `unemployment.csv` has Brazil, Japan, South Africa, Spain, and the United States from 1991 to 2025.
+- `unemployment`: people without a job who look for one, in percent of the labor force
+- `youth_unemployment`: the same for people aged 15 to 24
+- `self_employed`: people who work for themselves, in percent of all workers. This includes family members who help in a business of the family.
+- **Many values are estimates.** Where a country has few surveys, a statistical model fills the gaps. Large differences are safer than small ones.
+- **Changes:** these files round the numbers to three decimals and use short names for some countries.
+
+`pm.data("jobs")` joins the first file with `pm.data("production")`. It keeps the 144 countries with at least one million people and complete data, and it gives income per person as a share of the United States.
 
 ## Notes
 

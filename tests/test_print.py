@@ -231,6 +231,117 @@ def test_researchers_in_real_countries():
     assert "the United States had 4.9 researchers" in pm.ideas().plot("world", country="USA").text
 
 
+MARKET = """
+    w = ?
+    L = 200 - 20 w     # people whom firms want
+    L = 20 + 10 w      # people who want to work
+"""
+JOBS = """
+    s = 0.01                     # share of workers who lose their job
+    f = 0.19                     # share of the unemployed who find one
+    u = 10                       # unemployment rate in month 0
+    Δu = s (100 - u) - f u
+"""
+
+
+def test_the_market_for_work():
+    now, fixed = pm.labor(), pm.labor(floor=6)
+    results = {(m.change(**c)["w"], m.change(**c)["L"]) for m, c in ((now, {"demand": 230}), (now, {"supply": 35}))}
+    assert results == {(7, 90), (5.5, 90)}
+    assert (now.w, now.L, now.change(demand=170).w, now.change(demand=170).L) == (6, 80, 5, 70)
+    bad = fixed.change(demand=170)
+    assert (bad.w, bad.L, bad["without a job"]) == (6, 50, 30)
+    high = pm.labor(floor=7)
+    assert (high.L, high["without a job"]) == (60, 30)
+    for typed in (pm.learn.model(MARKET), pm.learn.labor(MARKET)):
+        steps = repr(typed.steps()).splitlines()
+        assert steps[0] == "L = 200 − 20 w = 200 − 20 × 6 = 80   # people whom firms want"
+        assert steps[1].split("#")[0].strip() == "L = 20 + 10 w:  80 = 20 + 10 × 6"
+        assert steps[2].split("#")[0].strip() == "w = 6"
+
+
+def test_the_typed_market_has_the_same_graph():
+    typed = pm.learn.labor(MARKET)
+    pairs = [(typed, pm.labor()), (typed.change("L = 230 - 20 w"), pm.labor().change(demand=230))]
+    pairs.append((typed.change("L = 35 + 10 w"), pm.labor().change(supply=35)))
+    for mine, short in pairs:
+        assert mine.plot().figure.to_json() == short.plot().figure.to_json()
+        assert mine.plot().text == short.plot().text
+        assert (mine.w, mine.L) == (short.w, short.L)
+        assert mine.check().good
+    fixed = pm.learn.labor("w = 6 \n L = 170 - 20 w \n without a job = 20 + 10 w - L")
+    assert fixed["without a job"] == 30 and fixed.check().good
+    assert "the wage rises to 6" in repr(
+        pm.learn.labor("w = 4 \n L = 200 - 20 w \n without a job = 20 + 10 w - L").check()
+    )
+    for wrong, say in (("L = 20 - 10 w", "same direction"), ("", "unknown letters"), ("L = w^2", "straight|answer")):
+        with pytest.raises(ValueError, match=say):
+            pm.learn.labor("w = ? \n L = 200 - 20 w \n " + wrong)
+    with pytest.raises(ValueError, match="write the new line"):
+        typed.change(demand=170)
+
+
+def test_the_graph_of_the_market_keeps_its_scale():
+    """A picture before a move and a picture after it stand side by side in print."""
+    start = pm.labor()
+    for new in ({"demand": 170}, {"demand": 230}, {"demand": 290}, {"supply": 35}, {"floor": 7}):
+        for axis in ("xaxis", "yaxis"):
+            now, later = (m.plot().figure.layout[axis].range for m in (start, start.change(**new)))
+            assert now == pytest.approx(later)
+
+
+def test_the_months_of_unemployment():
+    typed, short = pm.learn.jobs(JOBS), pm.jobs(s=0.01, f=0.19, u=10)
+    lines = ["Islandia, 6 months", "      u      Δu", "0    10      -1", "1     9    -0.8", "2   8.2   -0.64"]
+    lines += ["3  7.56  -0.512", "4  7.05   -0.41", "5  6.64  -0.328", "6  6.31  -0.262"]
+    assert repr(typed.simulate(years=6)).splitlines() == repr(typed.simulate(months=6)).splitlines() == lines
+    table = short.simulate(months=12).table
+    assert round(table["u"][12], 1) == 5.3
+    law = short.change(s=0.005, f=0.095)
+    assert (law["u*"], round(law.search, 1), round(short.search, 1)) == (5, 10.5, 5.3)
+    assert round(law.simulate(months=12).table["u"][12], 1) == 6.4
+    assert "for month in range(9)" in repr(short.python(months=9)) and "for month in range(50)" in repr(short.python())
+    for wrong in (lambda: pm.saving().simulate(months=3), lambda: short.simulate(years=3, months=3)):
+        with pytest.raises(ValueError, match="years"):
+            wrong()
+
+
+def test_jobs_lost_and_jobs_found():
+    typed, short = pm.learn.jobs(JOBS), pm.jobs()
+    assert typed.plot("diagram").text == short.plot("diagram").text
+    assert "0.9 lose a job and 1.9 find one, so unemployment falls" in short.plot("diagram").text
+    assert "so unemployment rises" in short.change(u=1).plot("diagram").text
+    assert "so unemployment rests" in short.change(u=5).plot("diagram").text
+    assert "rest: u = 5" in str(short.plot("diagram").figure)
+    ranges = {
+        str(short.change(**c).plot("diagram").figure.layout.xaxis.range) for c in ({"u": 10}, {"s": 0.005}, {"u": 2})
+    }
+    assert len(ranges) == 1
+
+
+def test_jobs_in_real_countries():
+    t = pm.data("jobs").set_index("country")
+    assert len(t) == 144
+    who = ["Japan", "Niger", "Bolivia", "Germany"]
+    assert [round(t.unemployment[c], 1) for c in who] == [2.6, 0.4, 3.0, 3.1]
+    assert [round(t.self_employed[c]) for c in ("Niger", "Bolivia", "Japan", "Germany")] == [90, 67, 10, 8]
+    t = t.sort_values("income").unemployment
+    assert (round(t[:36].median(), 1), round(t[-36:].median(), 1)) == (3.6, 3.7)
+    years = pm.data("unemployment").set_index(["country", "year"])
+    rate, young = years.unemployment, years.youth_unemployment
+    now = {c: round(young[c][2025]) for c in rate.index.levels[0]}
+    assert now == {"Brazil": 14, "Japan": 4, "South Africa": 60, "Spain": 25, "United States": 9}
+    ratio = (young / rate).xs(2025, level="year")
+    assert (round(ratio.min(), 1), round(ratio.max(), 1)) == (1.6, 2.4)
+    assert (round(rate["Spain"][2007]), round(rate["Spain"][2013]), round(rate["Spain"].mean())) == (8, 26, 16)
+    assert (round(rate["United States"][2010], 1), round(rate["United States"][2015], 1)) == (9.6, 5.3)
+    assert round(rate["Japan"].max(), 1) == 5.4 and 22 < rate["South Africa"].min() < rate["South Africa"].max() < 35
+    assert "You found the middle" in pm.jobs(country="Spain").change(level=16).plot().text
+    assert "unemployment in Niger was 0.4 percent" in pm.jobs().plot("world", country="Niger").text
+    with pytest.raises(ValueError, match="Brazil, Japan, South Africa, Spain, United States"):
+        pm.jobs(country="Peru")
+
+
 PRINTED = {
     "try-the-production-model": [
         'pm.production(A=2, K=8, L=8).plot("output")',
@@ -249,6 +360,19 @@ PRINTED = {
         'pm.saving().plot("rest")',
         'pm.saving().plot("world")',
         "pm.saving(k=1).python(years=50)",
+    ],
+    "try-the-model-of-jobs": [
+        "pm.labor().plot()",
+        "w = ?",
+        "market.steps()",
+        "pm.labor(floor=6).plot()",
+        "pm.jobs(s=0.01, f=0.19, u=10).plot()",
+        "pm.learn.jobs(",
+        "islandia.simulate(months=6)",
+        'islandia.plot("diagram")',
+        "pm.jobs().predict(s=0.005, f=0.095",
+        'pm.jobs(country="Spain", other="Japan").plot()',
+        'pm.jobs().plot("world", country="Niger")',
     ],
     "try-the-model-of-ideas": [
         "pm.ideas(share=0, z=0.5, n=0.02, L=100, A=125).plot()",

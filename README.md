@@ -23,6 +23,7 @@ Six notebooks open in Google Colab, with nothing to install on your computer:
 - [Why are some countries richer than others?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-production-model.ipynb) One lesson about the production model, with data for 148 countries.
 - [Can a poor island catch up?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-model-of-saving.ipynb) One lesson about the model of saving, with data for 142 countries.
 - [Can growth go on forever?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-model-of-ideas.ipynb) One lesson about the model of ideas, with data for 79 countries.
+- [Why is somebody always looking for a job?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-model-of-jobs.ipynb) One lesson about wages and unemployment, with data for 144 countries.
 
 This is an early version, so names can still change.
 
@@ -32,7 +33,7 @@ This is an early version, so names can still change.
 - `pm.growth(1, 3)`: two islands that grow at different rates
 - `pm.saving(k=1)`: saving, wear, and the way to the resting point. **Play** lets the years pass.
 - `pm.ideas()`: more research means less income today and more income later. `.plot("share")` shows the best share of researchers.
-- `pm.jobs()`: the unemployment rate, month by month
+- `pm.jobs()`: the unemployment rate, month by month. `pm.jobs().plot("diagram")` shows why it stops above zero, and `pm.jobs(country="Spain", other="Japan")` shows real countries.
 - `pm.labor()`: demand and supply for work, with a wage that moves or a lowest wage
 - `pm.debt()`: public debt as a share of GDP
 - `pm.spending()`: the real interest rate and the output gap, with a multiplier if you want one
@@ -87,7 +88,7 @@ islandia.change("y = A k^(1/2)").check()  # compare your own equation with the l
 islandia.python()  # the same calculation in Python
 ```
 
-The same works for `pm.learn.saving`, `ideas`, `jobs`, `debt`, `spending`, `policy`, `inflation`, `shocks`, `accounts`, `money`, `cycle`, `trade`, `currency`, and `economy`. `help(pm.learn.shocks)` shows the equations to type.
+The same works for `pm.learn.saving`, `ideas`, `jobs`, `labor`, `debt`, `spending`, `policy`, `inflation`, `shocks`, `accounts`, `money`, `cycle`, `trade`, `currency`, and `economy`. `help(pm.learn.shocks)` shows the equations to type.
 
 `pm.learn.model` does the same for a model of your own, with any letters. It gets its sliders from the numbers that you type:
 
@@ -203,7 +204,7 @@ These commands draw model graphs of the book [Data Science and Macroeconomic Mod
 
 - [Penn World Table 11.0](https://doi.org/10.34894/FABVLR) (Feenstra, Inklaar and Timmer 2015): output, capital, population, and exchange rates
 - [Maddison Project Database 2023](https://doi.org/10.34894/INZBF2) (Bolt and van Zanden 2025): income per person since 1870. When you show it in a graph, its authors ask you to cite the original papers for each country too. Its source sheet lists them.
-- [World Development Indicators](https://databank.worldbank.org/source/world-development-indicators) of the World Bank: the parts of GDP, trade, money, inflation, and researchers
+- [World Development Indicators](https://databank.worldbank.org/source/world-development-indicators) of the World Bank: the parts of GDP, trade, money, inflation, researchers, and jobs
 
 The [notes on the data](src/pymacro101/datasets/README.md) say what each number measures and list the changes.
 

@@ -35,6 +35,7 @@ __all__ = [
     "ideas",
     "inflation",
     "jobs",
+    "labor",
     "model",
     "money",
     "policy",
@@ -146,6 +147,26 @@ def jobs(text: str, name: str = "Islandia") -> Model:
     ''').plot()
     """
     return _typed(_jobs.Jobs, text, name, _jobs.jobs)
+
+
+def labor(text: str, name: str = "Islandia") -> Model:
+    """The market for work, written by you. The computer finds the wage that makes both lines true.
+
+    pm.learn.labor('''
+        w = ?
+        L = 200 - 20 w     # people whom firms want
+        L = 20 + 10 w      # people who want to work
+    ''').plot()
+
+    A wage that cannot move is a number, and a third line counts the people without a job:
+
+        w = 6
+        L = 170 - 20 w
+        without a job = 20 + 10 w - L
+    """
+    made = _jobs.TypedLabor(text, name)
+    made._library()  # says at once when a line is missing
+    return made
 
 
 def spending(text: str, name: str = "Islandia") -> Model:

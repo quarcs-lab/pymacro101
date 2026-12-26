@@ -1,5 +1,15 @@
 # Changes
 
+## 0.10.0
+
+- `pm.learn.labor` reads a market for work that a student types: `w = ?` and two lines for L. It draws the same graph as `pm.labor()`, and `.change("L = 230 - 20 w")` replaces the line that goes in the same direction.
+- `pm.jobs().plot("diagram")` draws jobs lost and jobs found for every unemployment rate, with the resting point and a **Play** button
+- `pm.jobs(country="Spain", other="Japan").plot()` and `pm.data("unemployment")`: unemployment in five real countries since 1991
+- `pm.jobs().plot("world")` and `pm.data("jobs")`: unemployment, work for oneself, and income in 144 countries
+- A model that counts months also takes months: `pm.jobs().simulate(months=6)` and `.python(months=36)`. The word `years` still works.
+- The graph of `pm.labor()` keeps its scale when a slider moves, so two pictures of the same market can be compared. The line of the lowest wage no longer crosses the label of the wage.
+- A new notebook, "Why is somebody always looking for a job?", is a lesson about both models
+
 ## 0.9.1
 
 - The path of income in `pm.saving()` and `pm.ideas()` has room for twice the first income. The axis now often stays when a slider moves, so the graph before the move and the graph after it can be compared at a glance.

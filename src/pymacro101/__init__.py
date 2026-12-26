@@ -27,7 +27,7 @@ from pymacro101.models.production import production
 from pymacro101.models.shortrun import inflation, policy, shocks, spending
 from pymacro101.models.world import currency, trade
 
-__version__ = "0.9.1"
+__version__ = "0.10.0"
 __all__ = [
     "accounts",
     "currency",

@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from pymacro101 import _equations as eq
 from pymacro101._draw import Drawing, diamond
-from pymacro101._live import Graph, calc, if_positive, level, when, words
+from pymacro101._live import CLOCK, Graph, calc, if_positive, level, when, words
 from pymacro101._look import BLUE, GAP, GRAY, INK, QUIET, axis
-from pymacro101._model import Model
+from pymacro101._model import Check, Model
 from pymacro101._say import goes, tenth
-from pymacro101._words import show
-from pymacro101.models._make import fast
+from pymacro101._words import clean, show
+from pymacro101.models._make import fast, plus_and_minus
+from pymacro101.models.countries import RealJobs, jobs_world, real_jobs
 
 
 class Jobs(Model):
@@ -29,7 +31,7 @@ class Jobs(Model):
     rows = ["Δu = s (100 − u) − f u", "u* = 100 s / (s + f)", "search = 1 / f"]
     axes = (("s", "u*"), ("f", "u*"))
     reach = {"s": (0.002, 0.04), "f": (0.02, 0.6), "u": (0.0, 30.0)}
-    graphs = {"path": "_draw_path"}
+    graphs = {"path": "_draw_path", "diagram": "_draw_diagram", "world": "_draw_world"}
     limits = {"u": (0, 100, "It is a percentage, so it goes from 0 to 100.")}
     speak = "level"
     time = "month"
@@ -64,14 +66,96 @@ class Jobs(Model):
         graph._picture.equations = d.equation("u*")
         return graph
 
+    def _draw_diagram(self) -> Graph:
+        """Jobs lost and jobs found for every unemployment rate, and the way to the resting point."""
+        found, lost = reversed(plus_and_minus(self, "Δu"))
+        d = Drawing(self, year=0)
+        letters = d.needs(lost, found)
+        d.shift = [*letters, "equation"]
+        rest, old_rest = (d.now("u*", **m) if "u*" in d.names else d.now("u", year=1500, **m) for m in ({}, {"start": True}))  # fmt: skip
+        # 12 percent, when the month 0 of the start has 10. The scale stays while the sliders move nearby.
+        high = level(
+            1.2 * max(d.value_of(old_rest), d.start_numbers["u"], 1), calc("*", calc("most", rest, d.now("u")), 1.12)
+        )
+        olds, news = [], []
+        for source, color, name in ((lost, INK, "jobs lost"), (found, BLUE, "jobs found")):
+            mine = [i for i in d.needs(source) if i != "u"] + ["equation"]
+            old, new = d.sweep("u", 0, high, source, start=True), d.sweep("u", 0, high, source)
+            d.line(d.sweep("u", 0, high, "u"), old, GRAY, dash="dash", width=2, visible=when(mine, True, False))
+            d.line(d.sweep("u", 0, high, "u"), new, color, f"u = %{{x:.3~g}} percent<br>{name}: %{{y:.3~g}}")
+            olds.append(old)
+            news.append(new)
+        steeper = calc("-", d.now(found, at={"u": high}), d.now(lost, at={"u": high}))
+        for source, at, color, name, above in (
+            (lost, 0.99, INK, f"jobs lost, {lost}", False),
+            (found, 0.86, BLUE, f"jobs found, {found}", True),
+        ):
+            x = calc("*", high, at)
+            up = steeper if above else calc("-", 0, steeper)
+            d.note(x, d.now(source, at={"u": x}), name, color, xanchor="right", yanchor=if_positive(up, "bottom", "top"), yshift=if_positive(up, 4, -4), xshift=-4)  # fmt: skip
+        level_of = d.now(lost, at={"u": rest})
+        d.line([rest] * 2, [0, level_of], INK, width=1.4, dash="dot")
+        d.dot(rest, level_of, hover=words("resting point<br>u = ", tenth(rest), " percent"), hollow=True)
+        left = calc("-", rest, calc("*", high, 0.5))
+        d.note(rest, 0, words("rest: u = ", tenth(rest)), yanchor="bottom", yshift=3, xanchor=if_positive(left, "right", "left"), xshift=if_positive(left, -4, 4))  # fmt: skip
+        at = {"year": CLOCK}
+        here, gain, loss = d.now("u", **at), d.now(lost, **at), d.now(found, **at)
+        d.line([here] * 2, [loss, gain], GAP, words("Δu = ", calc("-", gain, loss)), width=6)
+        d.dot(here, loss, color=INK, hover=words("month ", CLOCK, "<br>u = ", tenth(here), " percent"))
+        d.layout["xaxis"] = axis("Unemployment rate, u (percent)", range=[0, high])
+        d.layout["yaxis"] = axis("Percent of the labor force, each month", range=d.range(olds, news, 1.1))
+        d.time(["u"], self.years, "month", panel="2", clock=True, rest=rest, label="Unemployment rate, u (percent)")
+        d.two_panels()
+        d.layout["margin"] = d.layout["margin"] | {"r": 20}
+        near = calc("-", calc("*", loss, 0.01), calc("size", calc("-", gain, loss)))
+        first = words(
+            "Month ", CLOCK, ": of 100 people in the labor force, ", hundredth(gain), " lose a job and ", hundredth(loss), " find one, ",
+            if_positive(near, "so unemployment rests.", if_positive(calc("-", gain, loss), "so unemployment rises.", "so unemployment falls.")),
+        )  # fmt: skip
+        tell = [goes(d, "the unemployment rate at rest", tenth(rest), tenth(old_rest), " percent")]
+        still = "Press Play. Then move u below the resting point. In which direction does unemployment go now?"
+        return d.finish(
+            words("Jobs lost, jobs found, and rest in ", d.place()),
+            d.story([], letters, still, [], first, tell),
+            d.sliders(letters),
+            [*d.equation("Δu"), *d.equation("u*")],
+            f"jobs lost = {lost} &nbsp; and &nbsp; jobs found = {found}",
+            clock={"last": self.years, "unit": "month", "pace": 220},
+        )
 
-def jobs(s: float = 0.01, f: float = 0.19, u: float = 10, name: str = "Islandia") -> Jobs:
+    def _draw_world(self, country: str = "Japan") -> Graph:
+        """Unemployment, work for oneself, and income in real countries."""
+        return jobs_world(country)
+
+
+def hundredth(x: object) -> dict:
+    return calc("/", calc("round", calc("*", x, 100)), 100)
+
+
+def jobs(
+    s: float = 0.01,
+    f: float = 0.19,
+    u: float = 10,
+    name: str = "Islandia",
+    country: str | None = None,
+    other: str | None = None,
+) -> Jobs | RealJobs:
     """Unemployment by month: pm.jobs(s=0.01, f=0.19, u=10).plot()
+
+    pm.jobs().plot("diagram")                       why does unemployment stop above zero?
+    pm.jobs().simulate(months=6)                    a table with one row for each month
+    pm.jobs(country="Spain", other="Japan").plot()  real unemployment, year by year since 1991
+    pm.jobs().plot("world")                         unemployment and income in many countries
 
     s: share of workers who lose their job each month
     f: share of unemployed people who find a job each month
     u: the unemployment rate in month 0, in percent
+    country, other: Brazil, Japan, South Africa, Spain, or the United States. They come without the other numbers.
     """
+    if country is not None or other is not None:
+        if (s, f, u) != (0.01, 0.19, 10) or country is None:
+            raise ValueError('Real countries come alone: pm.jobs(country="Spain", other="Japan").')
+        return real_jobs(country, other)
     return fast(Jobs, name, {"s": s, "f": f, "u": u})
 
 
@@ -81,8 +165,8 @@ class Labor(Model):
     keywords = ("demand", "supply", "floor", "c", "h")
     positive = ("demand", "c", "h")
     meaning = {
-        "demand": "size of the demand for workers",
-        "supply": "size of the supply of workers",
+        "demand": "size of the demand",
+        "supply": "size of the supply",
         "floor": "lowest wage",
         "c": "jobs lost when the wage rises by 1",
         "h": "extra workers when the wage rises by 1",
@@ -108,7 +192,8 @@ class Labor(Model):
         d.shift = ["demand", "supply", "floor"]
         gap = d.now("without a job")
         some = calc("-", gap, 0.01)  # positive when people find no job
-        top = level(1.6 * d.number("w"), calc("*", calc("most", d.now("w"), d.now("floor")), 1.15))
+        # both axes have room for every place of the sliders, so two pictures of the same market have the same scale
+        top = level(1.9 * d.start_values("w"), calc("*", calc("most", d.now("w"), d.now("floor")), 1.15))
         for mine, source, color, name in (
             (["demand", "c"], "demand − c × height", BLUE, "demand"),
             (["supply", "h"], "supply + h × height", INK, "supply"),
@@ -118,9 +203,10 @@ class Labor(Model):
             d.line(old, y, GRAY, dash="dash", width=2, visible=when(mine, True, False))
             d.line(new, y, color, f"{name}<br>people: %{{x:.4~g}}<br>wage: %{{y:.3~g}}")
             at = calc("*", top, 0.12 if name == "demand" else 0.93)
-            d.note(d.now(source, at={"height": at}), at, name, color, xanchor="left", xshift=8)
+            d.note(d.now(source, at={"height": at}), at, name, color, xanchor="left", xshift=12)
         wide = level(
-            1.17 * d.number("demand"), calc("*", calc("most", calc("+", d.now("L"), gap), d.now("demand")), 1.02)
+            1.5 * d.start_numbers["demand"],
+            calc("*", calc("most", calc("+", d.now("L"), gap), d.now("demand")), 1.02),
         )
         low = d.now("floor")
         d.line(
@@ -168,7 +254,7 @@ class Labor(Model):
             d.now("L"),
             d.now("w"),
             words("w = ", d.now("w")),
-            "middle left",
+            if_positive(low, "bottom left", "middle left"),  # below the line of the lowest wage
             hover=words("w = ", d.now("w"), "<br>L = ", d.now("L")),
         )
         d.layout["xaxis"] = axis("People, L", range=[0, wide])
@@ -237,3 +323,100 @@ def labor(
         "floor": (0.0, 1.6 * wage),
     }
     return made
+
+
+class TypedLabor(Model):
+    """The market for work, written by a student: two lines for L, and the wage that makes both true."""
+
+    example = "L = 200 − 20 w"
+    meaning = {
+        "w": "wage",
+        "L": "number of people with a job",
+        "without a job": "people who want a job at this wage and find none",
+    }
+    speak = "level"
+    graphs = {"market": "_draw_market"}
+    needs = (
+        "The market needs two lines: the people whom firms want, such as L = 200 - 20 w, and the people who want to "
+        "work, such as L = 20 + 10 w. The line w = ? asks for the wage that makes both true."
+    )
+
+    def _sides(self) -> list[tuple[int, float, float]]:
+        """The lines for L: the place of each line, L at a wage of 0, and the change of L when the wage rises by 1."""
+        found = []
+        for n, x in enumerate(self._lines):
+            if x.right is not None and isinstance(x.left, eq.Name) and x.left.name == "L" and not x.is_number:
+                found.append((n, *self._straight(x.right)))
+        return found
+
+    def _straight(self, tree: object, **more: float) -> tuple[float, float]:
+        values = self._numbers | more
+        try:
+            at = [eq.calculate(tree, values | {"w": w}) for w in (0.0, 1.0, 7.0)]
+        except KeyError as letter:
+            raise ValueError(f"This line needs a number for {letter.args[0]}.") from None
+        if abs(at[2] - at[0] - 7 * (at[1] - at[0])) > 1e-9 * max(1, *map(abs, at)):
+            raise ValueError("This graph needs straight lines, such as L = 200 - 20 w.")
+        return at[0], at[1] - at[0]
+
+    def _library(self) -> Labor:
+        """The same market as pm.labor. Its numbers come from the lines of the student."""
+        sides = [(a, b) for _, a, b in self._sides()]
+        want = next((s for s in sides if s[1] < 0), None)
+        work = next((s for s in sides if s[1] > 0), None)
+        rest = next((x for x in self._lines if x.name == "without a job" and x.right is not None), None)
+        if work is None and rest is not None:  # without a job = 20 + 10 w − L
+            work = self._straight(rest.right, L=0.0)
+        if len(sides) == 2 and (want is None or work is None):
+            raise ValueError("Both lines go in the same direction. When the wage rises, firms want fewer people, and more people want to work.")  # fmt: skip
+        if want is None or work is None or work[1] <= 0:
+            raise ValueError(self.needs)
+        fixed = self._numbers.get("w", self._numbers.get("floor", 0.0))
+        numbers = {"demand": want[0], "supply": work[0], "floor": fixed, "c": -want[1], "h": work[1]}
+        made = labor(**{i: clean(v) for i, v in numbers.items()}, name=self.name)
+        made.place = self.place
+        return made
+
+    def _draw_market(self) -> Graph:
+        """The same graph as pm.labor().plot()."""
+        made = self._library()
+        if self._before is not None:
+            made._before = self._before._library()
+        return made._draw_market()
+
+    def _replace(self, rows: list[str], line: object) -> None:
+        """Both sides of the market begin with L, so the direction of the new line says which one it replaces."""
+        text = line.partition("#")[0] if isinstance(line, str) else ""
+        if text.partition("=")[0].strip() != "L" or len(self._sides()) != 2:
+            return super()._replace(rows, line)
+        known = [f"{i} = 1" for i in self._numbers if i != "w"]  # a line can only use letters that the model has
+        _, slope = self._straight(eq.read("\n".join([*known, "w = ?", text]))[-1].right)
+        same = [n for n, _, b in self._sides() if b * slope > 0]
+        if len(same) != 1:
+            raise ValueError("Write a line that falls or rises with the wage, such as L = 170 - 20 w.")
+        meaning = line.partition("#")[2].strip() or self._lines[same[0]].meaning
+        rows[same[0]] = f"{text.strip()}   # {meaning}" if meaning else text.strip()
+
+    def change(self, *lines: str, name: str | None = None, **new: float) -> TypedLabor:
+        for i in new:
+            if i in ("demand", "supply") and i not in self._numbers:
+                line = "L = 170 - 20 w" if i == "demand" else "L = 35 + 10 w"
+                raise ValueError(f'You typed this market yourself, so write the new line: .change("{line}").')
+        return super().change(*lines, name=name, **new)
+
+    def predict(self, *_lines, **_numbers):
+        raise ValueError("A prediction needs the short form: pm.labor().predict(demand=170, w=4).")
+
+    def check(self) -> Check:
+        """Do the two lines describe a market, and does your wage fit both of them?"""
+        made = self._library()
+        w, people = made["w"], made["L"]
+        if abs(self["w"] - w) > 1e-7 * max(1, w):
+            return Check(f"≠ At a wage of {show(self['w'])}, firms want more people than they can find, so the wage rises to {show(w)}.", False, made.plot())  # fmt: skip
+        rows = [
+            f"✓ When the wage rises by 1, firms want {show(made['c'])} fewer people, and {show(made['h'])} more people want to work.",
+            f"✓ w = {show(w)} and L = {show(people)}. The library finds the same numbers.",
+        ]
+        if made["without a job"] > 1e-9:
+            rows.append(f"   At this wage, {show(made['without a job'])} people want a job and find none.")
+        return Check("\n".join(rows), True)

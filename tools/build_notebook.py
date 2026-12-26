@@ -394,6 +394,181 @@ You can skip this part. It shows that the library hides nothing. This command wr
 ]
 
 
+JOBS = [
+    f"""# Why is somebody always looking for a job?
+
+{badge("try-the-model-of-jobs")}
+
+Some people earn more than others, and some people find no job at all. Two small models help you to think about this. The first one is a market: it sets a wage and a number of jobs. The second one counts the people who lose a job and the people who find one, month after month. At the end you meet real countries.
+
+You need no Python for this. Press the ▶ button at the left of each gray cell, from top to bottom. Read the question first, say your answer aloud, and then move a slider. A wrong prediction is useful, because it shows you where the model surprises you.""",
+    ("python", INSTALL),
+    AGAIN,
+    """## 1. Does more work for everybody mean higher pay?
+
+The blue line shows how many people the firms of Islandia want at each wage. The black line shows how many people want to work at each wage. The lines cross at a wage of 6, and 80 people have a job.
+
+A big order arrives from another island. At every wage, firms now want 30 more people.
+
+**Predict:** does the wage rise? And do 30 more people get a job?
+
+**Try this:** move **demand** from 200 to 230.""",
+    ("python", "pm.labor().plot()"),
+    """**What happened?** The wage rises to 7, but only 10 more people have a job. The higher wage does two things at once. Some people now want to work who stayed at home before. And some firms find workers too expensive, so they want fewer of them.
+
+**Your task:** press **Back to the start**. Now 15 more people want to work at every wage. Move **supply** from 20 to 35. There are 90 jobs again. What is different this time?
+
+The wage falls to 5.5. So the number of jobs alone does not tell you what happened. Look at the wage too.""",
+    """## 2. Write the market yourself
+
+Each line of the graph is an equation. Both begin with L, a number of people. The letter w is the wage, and `w = ?` asks the computer to find the wage that makes both equations true. Write them in normal mathematics.
+
+**Predict:** at a wage of 6, how many people does the first equation give? And the second one?""",
+    (
+        "python",
+        'market = pm.learn.labor("""\n    w = ?\n    L = 200 - 20 w     # people whom firms want\n    L = 20 + 10 w      # people who want to work\n""")\n\nmarket.steps()',
+    ),
+    """Both give 80 people, so nobody has a reason to change the wage. Your equations make the same graph as the short command of Section 1:""",
+    ("python", "market.plot()"),
+    """Now write the big order as a new equation. It takes the place of your first line.
+
+**Predict:** you know the new wage already. Does the computer find the same one?""",
+    ("python", 'market.change("L = 230 - 20 w").steps()'),
+    """## 3. Who pays for a bad year?
+
+Now the opposite happens: firms want 30 people fewer at every wage.
+
+**Predict:** what happens to the wage, and how many people lose their job?
+
+**Try this:** move **demand** from 200 to 170.""",
+    ("python", "pm.labor().plot()"),
+    """**What happened?** The wage falls to 5, and 70 people work. Everybody who wants a job at this wage has one, but every worker earns less.
+
+On a second island, a law or an agreement says that nobody earns less than 6. This is the dotted line.
+
+**Predict:** the same bad year comes to this island. Do more people lose their job here, or fewer?
+
+**Try this:** move **demand** from 200 to 170 again.""",
+    ("python", "pm.labor(floor=6).plot()"),
+    """**What happened?** Now only 50 people have a job, and 30 people look for one and find none. When the wage cannot move, the number of jobs has to move more.
+
+Here are both islands in the same bad year:""",
+    (
+        "python",
+        'moves = pm.labor(name="The wage moves").change(demand=170)\nstays = pm.labor(floor=6, name="The wage stays").change(demand=170)\n\nmoves.compare(stays)',
+    ),
+    """**Your task:** multiply the wage by the number of jobs on each island. On which island do all workers together earn more? And on which island would you like to be, if you knew that you keep your job?
+
+Be careful with one step. This is a simple model, and all its firms are small. Studies of real countries often find that a small rise of the lowest wage costs few jobs or none.""",
+    """## 4. Does unemployment ever go away?
+
+In Section 1, everybody who wanted a job had one. In real life, some people look for a job in good years too. The reason is time.
+
+Each month, 1 percent of the workers of Islandia lose their job. In the same month, 19 percent of the people without a job find one. The **unemployment rate** is the number of people who look for a job, out of 100 people who have one or look for one.
+
+**Predict:** after a crisis, the rate is 10 percent. Nothing bad happens after that. Where is the rate after three years: at 10, at 5, or at zero?""",
+    ("python", "pm.jobs(s=0.01, f=0.19, u=10).plot()"),
+    """**What happened?** The rate falls fast at first, and then it stops at 5 percent. It never reaches zero.""",
+    """## 5. Write the model of jobs yourself
+
+One rule is enough. Each month, some people come into the group without a job, and some people leave it. The sign Δ means "change".
+
+Two models of this library use the letter s. In the model of saving, it is the part of income that people save. Here, it is the part of the workers who lose their job in a month.
+
+**Predict:** use your head or a piece of paper. With u = 10, what is the rate one month later?""",
+    (
+        "python",
+        'islandia = pm.learn.jobs("""\n    s = 0.01                    # part of the workers who lose their job each month\n    f = 0.19                    # part of the people without a job who find one\n    u = 10                      # unemployment rate in month 0\n    Δu = s (100 - u) - f u      # jobs lost minus jobs found\n""")\n\nislandia.steps()',
+    ),
+    """The rate falls by 1, so it is 9 percent after one month. Here are the next months:""",
+    ("python", "islandia.simulate(months=6)"),
+    """**What happened?** Read the column Δu from top to bottom. Each step is smaller than the one before. After every month, 80 percent of the way to 5 percent is still left.""",
+    """## 6. Why does it stop there?
+
+This graph draws the two parts of your equation, for every unemployment rate. The black line counts the jobs lost, and the blue line counts the jobs found. The thick bar is the difference between them.
+
+**Try this:** press **Play**, and watch the bar. Then move **u** to 1, so that almost everybody has a job.
+
+**Predict:** does the rate stay low now?""",
+    ("python", 'islandia.plot("diagram")'),
+    """**What happened?** On the right side of the crossing, more people find a job than lose one, so the rate falls. On the left side it is the other way round, so the rate rises. From both sides, the island goes to 5 percent, and there it rests.
+
+So 5 percent does not mean that nobody finds a job. People find jobs every month. But the same number of people lose one.
+
+**Your task:** move **s** to the left end, so that very few people lose their job. The rate rests at about 1 percent. In this model, it can only rest at zero if nobody ever loses a job. Do you know such a country?""",
+    """## 7. A law makes jobs safer
+
+A new law makes it hard to dismiss a worker, so only half as many people lose their job each month. But now firms think longer before they hire somebody, so also only half as many people find one.
+
+**Predict:** where does the unemployment rate rest now? Change the 2.5, and run the cell.""",
+    ("python", 'pm.jobs().predict(s=0.005, f=0.095, u=2.5, after="rest")'),
+    """The rate at rest is the same. So does this law change nothing? Look at the last row of this table, **search**. It is the number of months until a person without a job finds one.""",
+    ("python", "pm.jobs().change(s=0.005, f=0.095)"),
+    """**What happened?** A search now takes 10.5 months, and not 5.3. Somebody with a job is safer, and somebody without a job waits twice as long. The unemployment rate shows neither of these changes.
+
+**A question without a right answer:** would you vote for this law? Would you still vote for it after you lost your job?""",
+    """## 8. Does the rate ever reach zero in a real country?
+
+Here is Spain, in blue, beside Japan.
+
+**Predict:** in 35 years, what was the lowest unemployment rate of Spain? And the highest?
+
+**Try this:** the dashed line is a level that you choose. Move **level** until it lies in the middle of the waves.""",
+    ("python", 'pm.jobs(country="Spain", other="Japan").plot()'),
+    """**What happened?** In Spain, the rate moved between 8 and 26 percent, around an average of 16. In Japan, it was never higher than 5.4 percent. Both have waves, but around very different levels, and none of them reached zero.
+
+**Your task:** choose South Africa in the list below the graph, and then the United States. After 2010, the United States needed five years to go from 9.6 to 5.3 percent. Our island needs one year for almost the same way. The model keeps s and f the same in a crisis, and in a real crisis firms hire fewer people for a long time.
+
+One number for a whole country hides a lot. This table shows the rate of all people beside the rate of people aged 15 to 24:""",
+    (
+        "python",
+        'rates = pm.data("unemployment")\nrates[rates.year == 2025]',
+    ),
+    """In each of these five countries, unemployment of young people is between 1.6 and 2.4 times as high. The model cannot explain this, because all its people are the same.""",
+    """## 9. Do rich countries have less unemployment?
+
+Niger is one of the poorest countries of the world, and Japan is one of the richer ones.
+
+**Predict:** which one had less unemployment in 2023?
+
+Each point is a real country. The horizontal axis is income per person, and each step to the right is four times as much income. On the left side, the vertical axis is the unemployment rate. On the right side, it is the part of the workers who work for themselves, such as small farmers, street sellers, and relatives who help without pay.""",
+    ("python", 'pm.jobs().plot("world", country="Niger")'),
+    """**What happened?** Niger had only 0.4 percent, and Japan had 2.6 percent. On the left side, the points have no clear direction. On the right side, they do: in poor countries, most people work for themselves.
+
+These two facts belong together. Somebody who looks for a job for months has to eat during this time. Without savings or help, people cannot wait, so they start to sell or to farm something. The statistics then count them as people with a job.
+
+So a low unemployment rate can be good news or bad news. Ask a second question: what kind of work do people have?
+
+**Your task:** find your own country in the list. Is it above or below the line on the right side? You can also see the numbers in a table:""",
+    ("python", 'pm.data("jobs").sort_values("unemployment").head(10)'),
+    """## 10. Your own experiment
+
+1. The lowest wage is 5, and not 6. The bad year of Section 3 comes. Does anybody look for a job and find none? Use `pm.labor(floor=5).plot()`.
+2. Workers lose their job twice as often, so s is 0.02. Predict the rate at rest. Does it double? Use `pm.jobs(s=0.02).plot("diagram")`.
+3. Write one question of your own that a slider can answer. Predict, move, and explain the result in two sentences.""",
+    """## 11. Extra: the same results in plain Python
+
+You can skip this part. It shows that the library hides nothing. For the market, one line of mathematics is enough. Both equations give the same L, so 200 − 20 w = 20 + 10 w:""",
+    (
+        "python",
+        'w = (200 - 20) / (20 + 10)\nL = 200 - 20 * w\n\nprint("wage:", w)\nprint("jobs:", L)',
+    ),
+    """The model of jobs needs a loop over the months. This command writes the program:""",
+    ("python", "pm.jobs().python(months=36)"),
+    """Here is the heart of it, with a graph:""",
+    (
+        "python",
+        'import plotly.graph_objects as go\n\ns, f, u = 0.01, 0.19, 10\nmonths, rates = [], []\n\nfor month in range(37):\n    months.append(month)\n    rates.append(u)\n    u = u + s * (100 - u) - f * u\n\nfig = go.Figure()\nfig.add_scatter(x=months, y=rates, mode="lines")\nfig.update_layout(\n    title="Unemployment in Islandia",\n    xaxis_title="Month",\n    yaxis_title="Unemployment rate, u (percent)",\n    yaxis_rangemode="tozero",\n    template="plotly_white",\n)\nfig',
+    ),
+    """All three ways give the same rate after 12 months:""",
+    (
+        "python",
+        'print("your equation:", islandia.simulate(months=12).table["u"].iloc[-1].round(6))\nprint("one line:     ", pm.jobs().simulate(months=12).table["u"].iloc[-1].round(6))\nprint("plain Python: ", round(rates[12], 6))',
+    ),
+    "The numbers on jobs come from the World Development Indicators of the World Bank (series SL.UEM.TOTL.ZS, SL.UEM.1524.ZS, and SL.EMP.SELF.ZS, CC BY 4.0). They are estimates of the International Labour Organization. Some countries ask their people only rarely, and a statistical model fills these gaps. A small difference between two countries may therefore mean nothing. The income of countries comes from the Penn World Table 11.0 (Feenstra, Inklaar and Timmer 2015, CC BY 4.0).",
+]
+
+
 MOVE = [
     f"""# What happens if ...?
 
@@ -774,6 +949,7 @@ NOTEBOOKS = {
     "try-the-production-model": PRODUCTION,
     "try-the-model-of-saving": SAVING,
     "try-the-model-of-ideas": IDEAS,
+    "try-the-model-of-jobs": JOBS,
     "move-an-economy": MOVE,
     "money-trade-and-the-world": WORLD,
     "models-and-real-countries": REAL,

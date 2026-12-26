@@ -274,10 +274,14 @@ class Model:
                 )
         return Maths(rows)
 
-    def python(self, years: int = 50) -> Code:
+    def python(self, years: int | None = None, **months) -> Code:
         """The Python program that does the same calculation, without this library."""
+        years = self._how_long(years, months)
+        if months:
+            raise TypeError(f"python() needs only the number of {self.time}s, such as python({self.time}s=50).")
+        years = 50 if years is None else int(years)
         lines = eq.read(self._text())
-        return Code(eq.python(lines, eq.numbers_of(lines), typed, years, self._plan()))
+        return Code(eq.python(lines, eq.numbers_of(lines), typed, years, self._plan(), self.time))
 
     # Try something --------------------------------------------------------------------------------
 
@@ -562,7 +566,10 @@ class Model:
         islandia.simulate(k=[1, 8, 27])         three experiments
         islandia.simulate(years=50)             fifty years, for a model with time
         islandia.simulate(years=9, e={1: 2})    a shock: e is 2 in year 1, and then it is over
+
+        A model that counts months, such as pm.jobs(), also takes months: simulate(months=6).
         """
+        years = self._how_long(years, values)
         values = self._own_names(values)
         if years is not None:
             return self._simulate_years(int(years), values)
@@ -586,6 +593,17 @@ class Model:
             return before._drawing(letter, y).curve(letter, y, values=chosen)
 
         return Result(f"{self.place}, with several values of {letter}", table, draw)
+
+    def _how_long(self, years: int | None, more: dict) -> int | None:
+        """The number of years, or of months in a model that counts months. The word years works in every model."""
+        for unit in ("months", "years"):
+            if unit in more and unit not in self._values:
+                if unit != self.time + "s":
+                    raise ValueError(f"This model counts {self.time}s, so write {self.time}s={show(more[unit])}.")
+                if years is not None:
+                    raise ValueError(f"Write {self.time}s or years, and not both.")
+                years = more.pop(unit)
+        return years
 
     def _column(self, table: pd.DataFrame, y: str | None) -> str:
         usual = next((b for _, b in self.axes if b in table), table.columns[-1])

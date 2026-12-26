@@ -10,7 +10,7 @@ from pymacro101._live import CLOCK, Graph, calc, if_positive, level, pick, when,
 from pymacro101._look import BLUE, GAP, GRAY, INK, QUIET, axis
 from pymacro101._model import Model, Result
 from pymacro101._say import compared, goes, percent, tenth
-from pymacro101.models._make import fast
+from pymacro101.models._make import fast, plus_and_minus
 from pymacro101.models.countries import RealGrowth, growth_world, ideas_world, real_growth, saving_world
 from pymacro101.models.together import rename, two_ways
 
@@ -141,10 +141,7 @@ class Saving(Model):
 
     def _parts(self) -> tuple[str, str]:
         """What adds tools, and what takes them away: s y and d k."""
-        line = next((x for x in self._lines if x.name == "Δk"), None)
-        if line is None or not (isinstance(line.right, eq.Two) and line.right.sign == "-"):
-            raise ValueError("This graph needs a line such as Δk = s y − d k.")
-        return eq.text(line.right.left), eq.text(line.right.right)
+        return plus_and_minus(self, "Δk")
 
     def _rest(self, d: Drawing, letter: str, **more) -> dict:
         """The value to which the economy goes. Without a line for it, it is the value after many years."""

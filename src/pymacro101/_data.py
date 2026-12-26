@@ -17,6 +17,7 @@ PENN = "Penn World Table 11.0 (Feenstra, Inklaar, and Timmer 2015), CC BY 4.0"
 BANK = "World Development Indicators, World Bank, CC BY 4.0"
 MADDISON = "Maddison Project Database 2023 (Bolt and van Zanden 2025), CC BY 4.0"
 RESEARCH = "World Development Indicators, World Bank, from the UNESCO Institute for Statistics, CC BY 4.0"
+WORK = "World Development Indicators, World Bank, from estimates of the International Labour Organization, CC BY 4.0"
 PAPERS = "The original papers for each country are in the source sheet of the database: doi.org/10.34894/INZBF2"
 
 
@@ -95,6 +96,20 @@ def _researchers() -> pd.DataFrame:
     return d[["country", "code", "researchers", "income", "growth"]]
 
 
+@lru_cache
+def _jobs() -> pd.DataFrame:
+    """Unemployment and work for oneself beside income, for the countries of the production model."""
+    d = _file("jobs_2023.csv").set_index("iso3")
+    income = _production().reset_index().rename(columns={"y": "income"})
+    d = income.join(d[["unemployment", "self_employed"]], on="code").dropna(subset=["unemployment", "self_employed"])
+    return d[["country", "code", "income", "unemployment", "self_employed"]].reset_index(drop=True)
+
+
+@lru_cache
+def _unemployment() -> pd.DataFrame:
+    return _by_country(_file("unemployment.csv"))
+
+
 def _by_country(d: pd.DataFrame) -> pd.DataFrame:
     return d.rename(columns={"iso3": "code"}).sort_values(["country", "year"]).reset_index(drop=True)
 
@@ -122,6 +137,16 @@ TABLES: dict[str, tuple[str, str, Callable[[], pd.DataFrame]]] = {
         "researchers for each 1,000 people in 2021, income per person in 2022, and its growth since 2000 in percent a year",
         f"{RESEARCH}; {MADDISON}. {PAPERS}",
         _researchers,
+    ),
+    "jobs": (
+        "unemployment and work for oneself in percent, and income per person (United States = 1), in 2023",
+        f"{WORK}; {PENN}",
+        _jobs,
+    ),
+    "unemployment": (
+        "unemployment in percent, of all people and of people aged 15 to 24, in five countries, 1991 to 2025",
+        WORK,
+        _unemployment,
     ),
     "penn": ("the first database behind these tables: 185 countries, 1970 to 2023", PENN, _penn),
     "world bank": ("the second database behind these tables: 208 countries, 1980 to 2024", BANK, _bank),

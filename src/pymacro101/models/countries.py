@@ -5,7 +5,18 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from pymacro101._data import BANK, MADDISON, PAPERS, PENN, RESEARCH, average_growth, country_name, data, full_years
+from pymacro101._data import (
+    BANK,
+    MADDISON,
+    PAPERS,
+    PENN,
+    RESEARCH,
+    WORK,
+    average_growth,
+    country_name,
+    data,
+    full_years,
+)
 from pymacro101._draw import Drawing
 from pymacro101._live import CLOCK, NAME, THE_NAME, Graph, calc, if_positive, level, pick, words
 from pymacro101._look import ALONG, BLUE, GAP, GRAY, INK, axis
@@ -535,6 +546,149 @@ def ideas_world(country: str) -> Graph:
         places=places,
         height=470,
     )
+
+
+def jobs_world(country: str) -> Graph:
+    """Unemployment and work for oneself, both against income per person."""
+    t = data("jobs")
+    names = list(t.country)
+    me = _find(country, names, "jobs")
+    _, d, places = _cloud(me, names, {}, 0)
+    money = d.table("x", [round(v, 3) for v in np.log2(t.income)])
+    rich = d.table("income", [round(100 * v, 1) for v in t.income])
+    without, alone = (
+        d.table(i, [round(v, 1) for v in t[c]]) for i, c in (("y", "unemployment"), ("z", "self_employed"))
+    )
+    ends = [-6.8, 1.3]
+    for y, panel in ((t.unemployment, ""), (t.self_employed, "2")):
+        rule = np.polyfit(np.log2(t.income), y, 1)
+        d.line(ends, [round(float(np.polyval(rule, e)), 2) for e in ends], INK, panel=panel, width=2)
+    u, own, y = (pick(d.now("me"), i) for i in (without, alone, rich))
+    start = "income: %{customdata} percent of the United States<br>"
+    mine = words("<b>", NAME, "</b><br>income: ", y, " percent of the United States<br>")
+    _named_points(d, money, without, names, rich, f"{start}unemployment: %{{y}} percent", words(mine, "unemployment: ", u, " percent"))  # fmt: skip
+    _named_points(d, money, alone, names, rich, f"{start}work for themselves: %{{y}} percent of the workers", words(mine, "work for themselves: ", own, " percent of the workers"), "2")  # fmt: skip
+    ticks = {"range": ends, "tickvals": [-6, -4, -2, 0], "ticktext": ["1/64", "1/16", "1/4", "1"], "zeroline": False}
+    d.layout["xaxis"] = axis("Income per person (United States = 1)", **ticks)
+    d.layout["yaxis"] = axis("Unemployment (percent)", range=[0, 36])
+    d.layout["xaxis2"] = axis("Income per person (United States = 1)", **ticks, anchor="y2")
+    d.layout["yaxis2"] = axis("Work for themselves (percent)", range=[0, 104], anchor="x2")
+    d.two_panels()
+    d.layout["margin"] |= {"r": 20}
+    first = words("In 2023, unemployment in ", THE_NAME, " was ", u, " percent, and ", own, " percent of the workers worked for themselves. Income per person was ", y, " percent of the United States.")  # fmt: skip
+    still = "Look at the left side: do rich countries have less unemployment? Then look at the right side."
+    d.source = f"Countries with at least one million people and complete data. Many values are estimates. Data: {WORK}; {PENN}"  # fmt: skip
+    return d.finish(
+        f"Unemployment, work for oneself, and income in {len(names)} countries",
+        d.story([], [], still, [], first),
+        [],
+        [],
+        "each step on the horizontal axis is 4 times as much income",
+        places=places,
+        height=470,
+    )
+
+
+class RealJobs(Model):
+    """Unemployment in a real country, year by year, beside a level that the student chooses."""
+
+    meaning = {"level": "a level of unemployment, in percent", "me": "the country"}
+    limits = {"level": (0, 100, "It is a percentage, so it goes from 0 to 100.")}
+    reach = {"level": (0.0, 40.0)}
+    graphs = {"path": "_draw_path"}
+    speak = "level"
+    example = "level = 5"
+    country = ""  # the name in the data, also after a change of the name
+    other: str | None = None
+
+    def change(self, *lines: str, name: str | None = None, **new: float) -> RealJobs:
+        if set(new) - {"level"} or any(not line.replace(" ", "").startswith("level=") for line in lines):
+            raise ValueError('Only the level can change: .change(level=6). For another country, write pm.jobs(country="Japan").')  # fmt: skip
+        return super().change(*lines, name=name, **new)
+
+    @property
+    def table(self) -> pd.DataFrame:
+        """Unemployment in each year, of all people and of young people."""
+        d = data("unemployment")
+        table = d[d.country == self.country].set_index("year")[["unemployment", "youth_unemployment"]]
+        table.columns = ["all people", "people aged 15 to 24"]
+        if self.other:
+            table[self.other] = d[d.country == self.other].set_index("year").unemployment
+        table.index = pd.Index([str(i) for i in table.index], name="year")
+        return table
+
+    def solve(self) -> Result:
+        return Result(f"{self.name}: unemployment in percent of the labor force", self.table.round(1), self.plot)
+
+    def _nothing(self, *_args, **_values):
+        raise ValueError("These are real numbers of the past, so only the level can change: .change(level=6), or the slider in .plot().")  # fmt: skip
+
+    predict = simulate = check = compare = equations = steps = python = _nothing
+
+    def _draw_path(self) -> Graph:
+        d = Drawing(self)
+        d.shift = ["level"]
+        every = data("unemployment").pivot(index="year", columns="country", values="unemployment").round(1)
+        names, years = list(every.columns), [int(t) for t in every.index]
+        me = d.now("me")
+        if self.other:
+            theirs = every[self.other].tolist()
+            d.line(years, theirs, GRAY, f"{self.other}, %{{x}}<br>%{{y}} percent")
+            d.note(years[-1], theirs[-1], self.other, GRAY, xanchor="left", xshift=5)
+        mine = pick(me, d.table("unemployment", [every[i].tolist() for i in names]))
+        d.line(years, mine, BLUE, words(NAME, ", %{x}<br>%{y} percent"))
+        d.note(years[-1], calc("last", mine), NAME, BLUE, xanchor="left", xshift=5)
+        here = d.now("level")
+        d.line([years[0], years[-1]], [here, here], INK, "your level: %{y} percent", width=2, dash="dash")
+        for of in ("min", "max"):
+            d.dot(pick(me, [int(getattr(every[i], "idx" + of)()) for i in names]), calc(of, mine), color=BLUE)
+        high = pick(me, [float(max(8, 1.15 * max(every[i].max(), every[self.other].max() if self.other else 0))) for i in names])  # fmt: skip
+        d.layout["xaxis"] = axis("Year", range=[years[0] - 1, years[-1] + 1])
+        d.layout["yaxis"] = axis("Unemployment (percent of the labor force)", range=[0, high])
+        d.layout["margin"] |= {"r": 110}
+        low_year, high_year = (pick(me, [str(getattr(every[i], "idx" + of)()) for i in names]) for of in ("min", "max"))
+        first = words("Unemployment in ", THE_NAME, " was lowest in ", low_year, ", with ", calc("min", mine), " percent, and highest in ", high_year, ", with ", calc("max", mine), " percent.")  # fmt: skip
+        middle = pick(me, [round(float(every[i].mean()), 1) for i in names])
+        away = calc("size", calc("-", here, middle))
+        above = calc("sum", calc("above", mine, here))
+        told = words("In ", above, f" of {len(years)} years, unemployment was above your level of ", here, " percent.")
+        found = if_positive(calc("-", 0.51, away), words(" You found the middle: the average of all years is ", middle, " percent."), if_positive(calc("-", here, middle), " Your level is above the average of all years.", " Your level is below the average of all years."))  # fmt: skip
+        still = "Unemployment moves in waves. Around which level? Move level until the dashed line lies in the middle of the waves."  # fmt: skip
+        story = d.story([], ["level"], still, [{"moved": ["level"], "text": words(told, found)}], first)
+        d.source = f"Many values are estimates. Data: {WORK}"
+        here_ = [
+            {"name": i, "the": the(i), "numbers": {"me": float(n)}} for n, i in enumerate(names) if i != self.other
+        ]
+        return d.finish(
+            words(
+                "Unemployment in ", THE_NAME, f" and in {the(self.other)}" if self.other else "", f" since {years[0]}"
+            ),  # fmt: skip
+            story,
+            d.sliders(["level"]),
+            [],
+            "",
+            places={"label": "Find a country", "stays": True, "list": here_},
+        )
+
+
+def real_jobs(country: str, other: str | None = None) -> RealJobs:
+    d = data("unemployment").drop_duplicates("country")
+    names = sorted(d.country)
+
+    def find(name: str) -> str:
+        try:
+            return country_name(name, d.country, d.code, "unemployment")
+        except ValueError:
+            raise ValueError(f'The library has the unemployment of many years for {len(names)} countries: {", ".join(names)}. For {name}, use pm.jobs().plot("world", country="{name}").') from None  # fmt: skip
+
+    found = find(country)
+    made = fast(RealJobs, found, {"level": 5, "me": names.index(found)}, [])
+    made.country = found
+    if other is not None:
+        made.other = find(other)
+        if made.other == found:
+            raise ValueError(f"Both countries are {the(found)}. Write another name for `other`.")
+    return made
 
 
 class RealGrowth(Model):

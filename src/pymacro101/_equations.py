@@ -757,7 +757,12 @@ ALWAYS = 9999  # the last year of a change that stays
 
 
 def python(
-    lines: list[Line], numbers: dict[str, float], show: Callable[[float], str], years: int, plan: dict | None = None
+    lines: list[Line],
+    numbers: dict[str, float],
+    show: Callable[[float], str],
+    years: int,
+    plan: dict | None = None,
+    unit: str = "year",
 ) -> str:
     """The Python program that does the same calculation. A plan names the years in which a shock comes."""
     _, order = solve([x for x in lines if not (x.name or "").startswith("next ")], numbers)
@@ -819,12 +824,12 @@ def python(
     steps = moves(lines)
     if steps:
         body = [("    " + c, m) for c, m in [*timed, *body]]
-        code.append((f"for year in range({years}):", ""))
+        code.append((f"for {unit} in range({years}):", ""))
         code += body
         for letter, (how, through) in steps.items():
             now, then = _write_name(letter, "python"), _write_name(through, "python")
             code.append(
-                (f"    {now} = {now} + {then}" if how == "add" else f"    {now} = {then}", "go to the next year")
+                (f"    {now} = {now} + {then}" if how == "add" else f"    {now} = {then}", f"go to the next {unit}")
             )
     else:
         code += body

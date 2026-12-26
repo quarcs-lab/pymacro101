@@ -76,6 +76,12 @@ def all_graphs() -> dict:
     prices = pm.learn.model("one = 60, copy = 2, boxes = 20 \n cost = copy + one / boxes")
     graphs |= {"no end near zero": prices.plot(x="boxes", y=["cost", "copy"])}
     graphs |= {"two ways": pm.ideas().compare(pm.saving(k=1)).plot()}
+    work = pm.learn.labor("w = ? \n L = 200 - 20 w \n L = 20 + 10 w")
+    graphs |= {"typed labor": work.plot(), "typed labor later": work.change("L = 170 - 20 w").plot()}
+    graphs |= {"typed floor": pm.learn.labor("w = 6 \n L = 170 - 20 w \n without a job = 20 + 10 w - L").plot()}
+    graphs |= {"real jobs": pm.jobs(country="Spain"), "world of jobs": pm.jobs().plot("world", country="Niger")}
+    graphs |= {"two real rates": pm.jobs(country="Brazil", other="Japan").change(level=9)}
+    graphs = {name: g.plot() if hasattr(g, "graphs") else g for name, g in graphs.items()}
     return graphs
 
 
@@ -118,7 +124,7 @@ def test_the_browser_draws_the_same_picture():
             clock, list_ = graph._picture.clock, graph._picture.places
             year = max(clock.get("first", 0), [0, 1, 5][n % 3]) if clock else None
             if list_ and list_.get("stays"):
-                now = now | list_["list"][7 * n]["numbers"]
+                now = now | list_["list"][7 * n % len(list_["list"])]["numbers"]
             if (turns := graph._picture.game) is not None:
                 now = {i: random.Random(n + len(i)).choice(turns["values"]) for i in turns["letters"]}
                 year = [1, 20, 9][n % 3]

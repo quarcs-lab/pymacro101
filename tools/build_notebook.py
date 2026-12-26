@@ -2746,7 +2746,7 @@ This time, two terrible years are coming: a = −10 in year 1 and in year 2.
 
 **Try this:** read the line under the title. Then put a tick at **zero limit**. Now the bank stops at zero.""",
     ("python", 'pm.shocks(a=-10, years=2).plot("rate")'),
-    """**What happened?** The rule asks for −2.1 percent in year 2 and for −3.4 percent in year 3. Without this, the island is in a trap:
+    """**What happened?** The rule asks for −2.1 percent in year 2 and for −3.4 percent in year 3. A bank that stops at zero cannot give this help, and the island is in a trap:
 
 1. Prices fall, so people expect falling prices.
 2. A loan with a rate of zero is then expensive, because you pay it back with money that is worth more.
@@ -2761,7 +2761,7 @@ This is a model, and it is more dramatic than most real cases. But it shows why 
 
 In 2008, both letters arrived, one after the other. In the first half of the year, oil became more expensive than ever before. In the autumn, large banks were close to failure, and people and firms stopped buying.
 
-Each point in the next graph is one country. To the right, output did better than in the year before. Up, prices rose faster than in the year before.
+Each point in the next graph is one country. Points on the right have a higher output gap than in the year before, and points in the upper half have faster prices.
 
 **Predict:** where are most points in 2008? And where do they go in 2009?
 

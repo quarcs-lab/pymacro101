@@ -253,9 +253,18 @@ class Labor(Model):
         d.dot(
             d.now("L"),
             d.now("w"),
-            words("w = ", d.now("w")),
-            if_positive(low, "bottom left", "middle left"),  # below the line of the lowest wage
             hover=words("w = ", d.now("w"), "<br>L = ", d.now("L")),
+        )
+        # between the two lines on the right, or below the lowest wage when people find no job
+        d.note(
+            d.now("L"),
+            d.now("w"),
+            words("w = ", d.now("w")),
+            INK,
+            xanchor=if_positive(some, "right", "left"),
+            xshift=if_positive(some, -8, 13),
+            yanchor=if_positive(some, "top", "middle"),
+            yshift=if_positive(some, -6, 0),
         )
         d.layout["xaxis"] = axis("People, L", range=[0, wide])
         d.layout["yaxis"] = axis("Wage, w", range=[0, top])

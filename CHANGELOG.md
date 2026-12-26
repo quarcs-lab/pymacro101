@@ -1,5 +1,10 @@
 # Changes
 
+## 0.10.1
+
+- In the graph of `pm.labor()`, the label of the wage stands between the two lines. Before, it touched the line of demand.
+- The notebook about jobs says more carefully what studies of the lowest wage find
+
 ## 0.10.0
 
 - `pm.learn.labor` reads a market for work that a student types: `w = ?` and two lines for L. It draws the same graph as `pm.labor()`, and `.change("L = 230 - 20 w")` replaces the line that goes in the same direction.

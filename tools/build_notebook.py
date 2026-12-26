@@ -459,7 +459,7 @@ Here are both islands in the same bad year:""",
     ),
     """**Your task:** multiply the wage by the number of jobs on each island. On which island do all workers together earn more? And on which island would you like to be, if you knew that you keep your job?
 
-Be careful with one step. This is a simple model, and all its firms are small. Studies of real countries often find that a small rise of the lowest wage costs few jobs or none.""",
+Be careful with one step. This is a simple model, and all its firms are small. Economists still debate how many jobs a lowest wage costs in real countries. One large study of the United States finds almost no lost jobs in the five years after a rise.""",
     """## 4. Does unemployment ever go away?
 
 In Section 1, everybody who wanted a job had one. In real life, some people look for a job in good years too. The reason is time.
@@ -482,7 +482,7 @@ Two models of this library use the letter s. In the model of saving, it is the p
     ),
     """The rate falls by 1, so it is 9 percent after one month. Here are the next months:""",
     ("python", "islandia.simulate(months=6)"),
-    """**What happened?** Read the column Δu from top to bottom. Each step is smaller than the one before. After every month, 80 percent of the way to 5 percent is still left.""",
+    """**What happened?** Read the column Δu from top to bottom. Each step is smaller than the one before. Each month, the distance to 5 percent becomes one fifth smaller.""",
     """## 6. Why does it stop there?
 
 This graph draws the two parts of your equation, for every unemployment rate. The black line counts the jobs lost, and the blue line counts the jobs found. The thick bar is the difference between them.

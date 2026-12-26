@@ -2920,7 +2920,7 @@ Every year, the government spends a little more than it collects in taxes, and i
     ("python", "pm.debt().plot()"),
     """**What happened?** At first, the news is good. The debt climbs very slowly, to 73 percent after 60 years, and it would never pass 100 percent. So yes, this government can borrow every year, forever.
 
-With i = 0.06, the news is bad. The same government with the same taxes owes 172 percent after 60 years, and there is no end. Two points of interest decide between a boring story and a sad one.
+With i = 0.06, the news is bad. The same government with the same taxes owes 172.5 percent after 60 years, and there is no end. Two points of interest decide between a boring story and a sad one.
 
 The rest of this notebook explains why.""",
     """## 2. One year in the books

@@ -123,7 +123,7 @@
   const ONE = {
     max: (a) => Math.max(...a.filter(Number.isFinite)), min: (a) => Math.min(...a.filter(Number.isFinite)),
     sum: (a) => a.reduce((x, y) => x + y, 0), last: (a) => a[a.length - 1],
-    round: (a) => (a < 0 ? -1 : 1) * Math.floor(Math.abs(a) + 0.5), log2: (a) => Math.log2(a), size: (a) => Math.abs(a),
+    round: (a) => (a < 0 ? -1 : 1) * Math.floor(Math.abs(a) + 0.5), log2: (a) => Math.log2(a), size: (a) => Math.abs(a), root: (a) => (a > 0 ? Math.sqrt(a) : 0),
     walk: (a) => { let s = 0; return a.map((x) => (s += x)); },
   };
 
@@ -180,7 +180,7 @@
         case "pick": return this.resolve((isRecipe(r.from) ? this.resolve(r.from) : r.from)[Math.round(this.resolve(r.by))]);
         case "calc": {
           const a = this.resolve(r.a);
-          if (!("b" in r)) return Array.isArray(a) && (r.do === "round" || r.do === "log2" || r.do === "size") ? a.map(ONE[r.do]) : ONE[r.do](a);
+          if (!("b" in r)) return Array.isArray(a) && (r.do === "round" || r.do === "log2" || r.do === "size" || r.do === "root") ? a.map(ONE[r.do]) : ONE[r.do](a);
           const b = this.resolve(r.b), f = TWO[r.do];
           if (r.do === "where") return b[a.indexOf(ONE.max(a))]; // the place in b where the list a has its highest value
           if (Array.isArray(a)) return a.map((x, i) => f(x, Array.isArray(b) ? b[i] : b));

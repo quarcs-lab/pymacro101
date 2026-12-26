@@ -27,6 +27,11 @@ WORKER = """apples per worker = 4, computers per worker = 1
 price of a computer = apples per worker / computers per worker"""
 
 
+NERVOUS = pm.learn.debt("debt = 0.5, deficit = 0.01, i = 0.04, g = 0.05 \n Δdebt = (i - g) debt + deficit").change(
+    "i = 0.02 + 0.04 debt"
+)
+
+
 def all_graphs() -> dict:
     one, whole = pm.production(A=2, k=8), pm.production(A=2, K=800, L=100)
     usa, mainland = pm.production(country="United States"), pm.production(A=6, k=64, name="Mainland")
@@ -50,6 +55,12 @@ def all_graphs() -> dict:
         "more saving": pm.saving().change(s=0.3),
         "ideas": pm.ideas().change(share=0.1),
         "debt": pm.debt().change(i=0.06),
+        "debt with lenders": NERVOUS,
+        "debt on the border": NERVOUS.change(deficit=0.004, debt=0.55),
+        "debt with other equations": pm.learn.debt(
+            "debt = 0.5, g = 0.05 \n i = 0.04 \n deficit = 0.02 - 0.03 debt \n Δdebt = (i - g) debt + deficit"
+        ),
+        "real debt": pm.debt(country="Ghana", other="Japan"),
         "jobs": pm.jobs(),
         "labor": pm.labor(floor=6).change(demand=170),
         "spending": pm.spending(),
@@ -90,7 +101,13 @@ def all_graphs() -> dict:
     }
     rounds = pm.learn.model("share = 1/2 \n first = -1 \n multiplier = 1/(1 - share) \n x = multiplier first")
     graphs |= {"typed rounds": rounds.plot(), "other share": rounds.change(share=0.8).plot()}
-    graphs |= {f"{name} {g}": m.plot(g) for name, m in hits.items() if name != "typed" for g in m.graphs}
+    graphs |= {
+        f"{name} {g}": m.plot(g)
+        for name, m in hits.items()
+        if name not in ("typed", "debt with other equations")
+        for g in m.graphs
+    }
+    graphs |= {"other debt": hits["debt with other equations"].plot()}
     graphs |= {"typed": hits["typed"].plot(), "more money": pm.money().change(M=200).plot()}
     ideas = pm.learn.ideas(
         "share = 0, z = 1, n = 0.01, L = 9, A = 8 \n ΔA = z share L \n ΔL = n L \n y = A^(1/2) (1 - share)"

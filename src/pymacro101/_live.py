@@ -214,6 +214,7 @@ ONE = {
     "round": lambda a: math.copysign(math.floor(abs(a) + 0.5), a),
     "log2": lambda a: math.log2(a),
     "size": abs,
+    "root": lambda a: math.sqrt(a) if a > 0 else 0.0,
 }
 
 
@@ -320,7 +321,11 @@ class Scene:
     def _calc(self, r):
         a, do = self.resolve(r["a"]), r["do"]
         if "b" not in r:
-            return [ONE[do](x) for x in a] if isinstance(a, list) and do in ("round", "log2", "size") else ONE[do](a)
+            return (
+                [ONE[do](x) for x in a]
+                if isinstance(a, list) and do in ("round", "log2", "size", "root")
+                else ONE[do](a)
+            )
         b = self.resolve(r["b"])
         if do == "where":  # the place in b where the list a has its highest value
             return b[a.index(ONE["max"](a))]

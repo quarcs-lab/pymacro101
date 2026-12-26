@@ -42,8 +42,8 @@ def test_ideas():
 
 
 def test_debt():
-    assert end(pm.debt(), "debt", 900) == near(0.5)
-    assert "goes to 50 percent of GDP" in pm.debt().plot().text
+    assert end(pm.debt(), "debt", 1900) == near(1)
+    assert "goes to 100 percent of output" in pm.debt().plot().text
     assert "never rests" in pm.debt(i=0.05, g=0.03).plot().text
 
 
@@ -105,7 +105,7 @@ TYPED = {
     "economy": "A = 2, s = 0.2, d = 0.1, k = 8, b = 2, m = 1/2, v = 1/2, target = 2, past π = 2, a = 0, e = 0\npotential y = A k^(1/3)\nx = a - b m (π - target)\nπ = past π + v x + e\ny = potential y × (1 + x / 100)\nΔk = s y - d k",
     "saving": "A = 2, s = 0.2, d = 0.1, k = 8 \n y = A k^(1/3) \n Δk = s y - d k",
     "ideas": "share = 0.05, z = 0.5, n = 0.02, L = 100, A = 125 \n ΔA = z × share × L \n ΔL = n L \n y = A^(1/3) (1 - share)",
-    "debt": "debt = 0.6, deficit = 0.01, i = 0.03, g = 0.05 \n Δdebt = (i - g) × debt + deficit",
+    "debt": "debt = 0.5, deficit = 0.01, i = 0.04, g = 0.05 \n Δdebt = (i - g) × debt + deficit",
     "jobs": "s = 0.01, f = 0.19, u = 10 \n Δu = s (100 - u) - f u",
     "spending": "a = 0, b = 2, R = 2, r = 2 \n x = a - b (R - r)",
     "policy": "i = 4, π = 2, a = 0, b = 2, r = 2 \n R = i - π \n x = a - b (R - r)",

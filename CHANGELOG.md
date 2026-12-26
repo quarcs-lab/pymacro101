@@ -1,5 +1,17 @@
 # Changes
 
+## 0.20.0
+
+- A new notebook, "Can a government borrow forever?", is a lesson about public debt. Students find out why the same budget can have two futures, let interest run against growth, make lenders nervous, ask who pays in the end, and look at the debt of 191 countries.
+- **Corrected:** when the interest rate of `pm.learn.debt` becomes an equation, such as `i = 0.02 + 0.04 debt`, the words above the graph follow the new model. Before, they still named the resting point of a fixed rate. The graph now finds a resting point and a tipping point, or says that there is none, and draws a dotted line at each one.
+- `pm.debt().plot("forces")` shows interest, growth, and new loans in one year, as bars. `.plot("budget")` shows where the coins of one year come from and where they go, and `.plot("units")` shows the debt in units beside the debt as a share of output.
+- `pm.debt().plot("starts")` compares governments with the same budget and different debts, and `.plot("lenders")` shows a rate that rises with the debt
+- `pm.debt().plot("gift")` shows a gift of today and the tax that pays for it, one year or many years later
+- `pm.debt(country="Ireland", other="Kenya")` shows the debt of real governments since 2000. `.plot("groups")` puts one country beside rich, middle-income, and poor countries, and `pm.debt().plot("world", country="Kenya")` compares debt with the interest bill of 114 governments.
+- `pm.data("public debt")` and `pm.data("interest bill")` are new tables of the World Bank (CC BY 4.0)
+- The library stops with a hint when somebody writes `debt=50` for 50 percent, or an equation such as `i = 2 + 4 debt`
+- **Changed:** `pm.debt()` starts with a debt of 0.5 and an interest rate of 0.04. Before, it was 0.6 and 0.03. The axis shows percent, and the words say output and no longer GDP.
+
 ## 0.19.0
 
 - A new notebook, "When a shock hits an island", is a lesson about demand shocks and price shocks. Students follow a shock from the first year to the last one, compare a patient and a strict bank, find out what trust is worth, see a bank whose rate is stuck at zero, and look at 2008 and 2009 in 120 countries.

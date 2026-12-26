@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pymacro101"
-version = "0.19.0"
+version = "0.20.0"
 description = "Macroeconomic models for a first course: write the equations to learn, or simulate in one line."
 readme = "README.md"
 license = "MIT"
@@ -49,6 +49,7 @@ target-version = "py311"
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM"]
 ignore = ["B905", "E501"]
+per-file-ignores = { "notebooks/*" = ["B007"] }  # a student reads `for year in range(80)`
 
 
 [tool.pytest.ini_options]

@@ -1,0 +1,214 @@
+iso3,country,group,interest
+ABW,Aruba,high,
+AFG,Afghanistan,low,
+AGO,Angola,lower middle,12.96
+ALB,Albania,upper middle,7.31
+AND,Andorra,high,2.24
+ARE,United Arab Emirates,high,1.18
+ARG,Argentina,upper middle,9.47
+ARM,Armenia,upper middle,9.86
+ASM,American Samoa,high,
+ATG,Antigua and Barbuda,high,
+AUS,Australia,high,3.08
+AUT,Austria,high,2.16
+AZE,Azerbaijan,upper middle,1.2
+BDI,Burundi,low,
+BEL,Belgium,high,3.42
+BEN,Benin,lower middle,
+BFA,Burkina Faso,low,8.63
+BGD,Bangladesh,lower middle,
+BGR,Bulgaria,high,1.0
+BHR,Bahrain,high,
+BHS,Bahamas,high,21.18
+BIH,Bosnia and Herzegovina,upper middle,1.47
+BLR,Belarus,upper middle,3.26
+BLZ,Belize,upper middle,
+BMU,Bermuda,high,
+BOL,Bolivia,lower middle,
+BRA,Brazil,upper middle,28.89
+BRB,Barbados,high,
+BRN,Brunei Darussalam,high,
+BTN,Bhutan,lower middle,
+BWA,Botswana,upper middle,2.18
+CAF,Central African Republic,low,
+CAN,Canada,high,5.79
+CHE,Switzerland,high,0.68
+CHI,Channel Islands,high,
+CHL,Chile,high,3.82
+CHN,China,upper middle,
+CIV,Côte d'Ivoire,lower middle,17.44
+CMR,Cameroon,lower middle,
+COD,Democratic Republic of the Congo,low,0.51
+COG,Congo,lower middle,
+COL,Colombia,upper middle,15.47
+COM,Comoros,lower middle,
+CPV,Cabo Verde,upper middle,
+CRI,Costa Rica,high,15.29
+CUB,Cuba,upper middle,
+CUW,Curaçao,high,
+CYM,Cayman Islands,high,
+CYP,Cyprus,high,3.26
+CZE,Czechia,high,2.96
+DEU,Germany,high,1.46
+DJI,Djibouti,lower middle,
+DMA,Dominica,upper middle,
+DNK,Denmark,high,1.61
+DOM,Dominican Republic,upper middle,17.43
+DZA,Algeria,upper middle,
+ECU,Ecuador,upper middle,4.66
+EGY,Egypt,lower middle,
+ERI,Eritrea,low,
+ESP,Spain,high,6.44
+EST,Estonia,high,0.3
+ETH,Ethiopia,low,12.79
+FIN,Finland,high,1.3
+FJI,Fiji,upper middle,17.24
+FRA,France,high,4.16
+FRO,Faroe Islands,high,
+FSM,Micronesia,upper middle,
+GAB,Gabon,upper middle,
+GBR,United Kingdom,high,11.79
+GEO,Georgia,upper middle,3.9
+GHA,Ghana,lower middle,47.27
+GIN,Guinea,lower middle,
+GMB,Gambia,low,
+GNB,Guinea-Bissau,low,8.74
+GNQ,Equatorial Guinea,upper middle,4.15
+GRC,Greece,high,5.45
+GRD,Grenada,upper middle,
+GRL,Greenland,high,
+GTM,Guatemala,upper middle,12.67
+GUM,Guam,high,
+GUY,Guyana,high,
+HKG,Hong Kong,high,
+HND,Honduras,lower middle,
+HRV,Croatia,high,3.84
+HTI,Haiti,lower middle,
+HUN,Hungary,high,7.12
+IDN,Indonesia,upper middle,
+IND,India,lower middle,33.98
+IRL,Ireland,high,2.96
+IRN,Iran,upper middle,
+IRQ,Iraq,upper middle,
+ISL,Iceland,high,16.35
+ISR,Israel,high,9.73
+ITA,Italy,high,10.14
+JAM,Jamaica,upper middle,
+JOR,Jordan,upper middle,16.02
+JPN,Japan,high,
+KAZ,Kazakhstan,upper middle,7.07
+KEN,Kenya,lower middle,21.79
+KGZ,Kyrgyzstan,lower middle,2.39
+KHM,Cambodia,lower middle,1.66
+KIR,Kiribati,lower middle,0.85
+KNA,Saint Kitts and Nevis,high,
+KOR,South Korea,high,3.6
+KWT,Kuwait,high,
+LAO,Laos,lower middle,11.85
+LBN,Lebanon,lower middle,
+LBR,Liberia,low,
+LBY,Libya,upper middle,
+LCA,Saint Lucia,upper middle,
+LIE,Liechtenstein,high,
+LKA,Sri Lanka,upper middle,77.77
+LSO,Lesotho,lower middle,3.35
+LTU,Lithuania,high,1.0
+LUX,Luxembourg,high,0.35
+LVA,Latvia,high,1.46
+MAC,Macao,high,
+MAR,Morocco,lower middle,7.96
+MDA,Moldova,upper middle,3.12
+MDG,Madagascar,low,4.82
+MDV,Maldives,upper middle,
+MEX,Mexico,upper middle,17.2
+MHL,Marshall Islands,upper middle,
+MKD,North Macedonia,upper middle,3.82
+MLI,Mali,low,
+MLT,Malta,high,2.85
+MMR,Myanmar,lower middle,
+MNE,Montenegro,upper middle,
+MNG,Mongolia,upper middle,4.16
+MNP,Northern Mariana Islands,high,
+MOZ,Mozambique,low,10.3
+MRT,Mauritania,lower middle,
+MUS,Mauritius,upper middle,8.03
+MWI,Malawi,low,29.92
+MYS,Malaysia,upper middle,14.02
+NAM,Namibia,lower middle,14.66
+NCL,New Caledonia,high,
+NER,Niger,low,
+NGA,Nigeria,lower middle,
+NIC,Nicaragua,lower middle,5.42
+NLD,Netherlands,high,1.31
+NOR,Norway,high,0.46
+NPL,Nepal,lower middle,
+NRU,Nauru,high,0.05
+NZL,New Zealand,high,3.2
+OMN,Oman,high,
+PAK,Pakistan,lower middle,
+PAN,Panama,high,14.4
+PER,Peru,upper middle,
+PHL,Philippines,upper middle,14.19
+PLW,Palau,high,
+PNG,Papua New Guinea,lower middle,13.88
+POL,Poland,high,4.04
+PRI,Puerto Rico (US),high,
+PRK,D.P.R. of Korea,low,
+PRT,Portugal,high,4.95
+PRY,Paraguay,upper middle,7.24
+PSE,Palestine,lower middle,
+PYF,French Polynesia,high,
+QAT,Qatar,high,
+ROU,Romania,high,4.53
+RUS,Russia,high,
+RWA,Rwanda,low,6.21
+SAU,Saudi Arabia,high,2.39
+SDN,Sudan,low,
+SEN,Senegal,lower middle,9.86
+SGP,Singapore,high,0.42
+SLB,Solomon Islands,lower middle,1.23
+SLE,Sierra Leone,low,
+SLV,El Salvador,upper middle,11.18
+SMR,San Marino,high,3.02
+SOM,Somalia,low,0.1
+SRB,Serbia,upper middle,3.63
+SSD,South Sudan,low,
+STP,Sao Tome and Principe,lower middle,
+SUR,Suriname,upper middle,
+SVK,Slovakia,high,2.7
+SVN,Slovenia,high,2.63
+SWE,Sweden,high,1.29
+SWZ,Eswatini,lower middle,9.27
+SXM,Sint Maarten,high,
+SYC,Seychelles,high,
+SYR,Syria,low,
+TCA,Turks and Caicos Islands,high,
+TCD,Chad,low,
+TGO,Togo,lower middle,13.95
+THA,Thailand,upper middle,6.76
+TJK,Tajikistan,lower middle,3.89
+TKM,Turkmenistan,upper middle,
+TLS,Timor-Leste,lower middle,0.12
+TON,Tonga,upper middle,1.11
+TTO,Trinidad and Tobago,high,
+TUN,Tunisia,lower middle,
+TUR,Turkey,upper middle,15.48
+TUV,Tuvalu,upper middle,
+TZA,Tanzania,lower middle,11.52
+UGA,Uganda,low,19.52
+UKR,Ukraine,upper middle,7.26
+URY,Uruguay,high,6.64
+USA,United States,high,13.42
+UZB,Uzbekistan,lower middle,1.53
+VCT,St. Vincent and the Grenadines,upper middle,
+VEN,Venezuela,lower middle,
+VGB,British Virgin Islands,high,
+VIR,U.S. Virgin Islands,high,
+VNM,Viet Nam,upper middle,
+VUT,Vanuatu,lower middle,2.67
+WSM,Samoa,upper middle,1.15
+XKX,Kosovo,upper middle,
+YEM,Yemen,low,
+ZAF,South Africa,upper middle,15.91
+ZMB,Zambia,lower middle,24.32
+ZWE,Zimbabwe,lower middle,

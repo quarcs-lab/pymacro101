@@ -20,6 +20,10 @@ BANK = "World Development Indicators, World Bank, CC BY 4.0"
 MADDISON = "Maddison Project Database 2023 (Bolt and van Zanden 2025), CC BY 4.0"
 RESEARCH = "World Development Indicators, World Bank, from the UNESCO Institute for Statistics, CC BY 4.0"
 WORK = "World Development Indicators, World Bank, from estimates of the International Labour Organization, CC BY 4.0"
+FISCAL = (
+    "World Bank, A Cross-Country Database of Fiscal Space (Kose, Kurlat, Ohnsorge, and Sugawara 2022), "
+    "Fall 2026 version, CC BY 4.0"
+)
 RATES = (
     "Bank for International Settlements (BIS), central bank policy rates; for the United States, "
     "Board of Governors of the Federal Reserve System, effective federal funds rate"
@@ -157,6 +161,16 @@ def _unemployment() -> pd.DataFrame:
     return _by_country(_file("unemployment.csv"))
 
 
+@lru_cache
+def _public_debt() -> pd.DataFrame:
+    return _by_country(_file("public_debt.csv"))
+
+
+@lru_cache
+def _interest_bill() -> pd.DataFrame:
+    return _file("interest_2022.csv").rename(columns={"iso3": "code"}).sort_values("country").reset_index(drop=True)
+
+
 def _download(address: str) -> pd.DataFrame:
     with urlopen(address, timeout=20) as page:
         return pd.read_csv(page)
@@ -254,6 +268,16 @@ TABLES: dict[str, tuple[str, str, Callable[[], pd.DataFrame]]] = {
         f"{RATES}. {BANK}. {READ}",
         _central_banks,
     ),
+    "public debt": (
+        "gross debt of the government in percent of output, by country and year since 2000",
+        FISCAL,
+        _public_debt,
+    ),
+    "interest bill": (
+        "interest that the central government pays, in percent of its revenue in 2022, and the income group of each country",
+        BANK,
+        _interest_bill,
+    ),
     "penn": ("the first database behind these tables: 185 countries, 1970 to 2023", PENN, _penn),
     "world bank": ("the second database behind these tables: 208 countries, 1980 to 2024", BANK, _bank),
 }
@@ -273,6 +297,8 @@ COLUMNS: dict[str, dict[str, str]] = {  # what stands in each column
     "money": PRICES | {"money_growth": "percent a year"},
     "interest": PRICES | {"deposit_rate": "interest on savings, percent"},
     "central banks": PRICES | {"rate": "interest rate of the central bank in December, percent"},
+    "public debt": {"debt": "percent of output"},
+    "interest bill": {"group": "income group of today", "interest": "percent of the revenue of the central government"},
     "output": {"output": "billions of dollars of 2021"},
     "growth": {"output_growth": "percent a year", "price_growth": "percent a year"},
     "dollars": {

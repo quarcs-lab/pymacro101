@@ -21,6 +21,7 @@ from collections.abc import Callable
 from pymacro101 import _equations as eq
 from pymacro101._draw import UNNAMED
 from pymacro101._model import Model
+from pymacro101.models import debts as _debts
 from pymacro101.models import island as _island
 from pymacro101.models import jobs as _jobs
 from pymacro101.models import longrun as _long
@@ -138,11 +139,11 @@ def debt(text: str, name: str = "Islandia") -> Model:
     """The debt of a government, written by you.
 
     pm.learn.debt('''
-        debt = 0.6, deficit = 0.01, i = 0.03, g = 0.05
+        debt = 0.5, deficit = 0.01, i = 0.04, g = 0.05
         Δdebt = (i - g) × debt + deficit
     ''').plot()
     """
-    return _typed(_long.Debt, text, name, _long.debt)
+    return _typed(_debts.Debt, text, name, _debts.debt)
 
 
 def jobs(text: str, name: str = "Islandia") -> Model:

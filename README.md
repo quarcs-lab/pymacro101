@@ -15,7 +15,7 @@ Every model comes in two forms that give the same numbers and the same graphs:
 - **Learn:** write the numbers and the equations in normal mathematics, and see each step.
 - **Simulate:** get the results in one line.
 
-Fifteen notebooks open in Google Colab, with nothing to install on your computer:
+Sixteen notebooks open in Google Colab, with nothing to install on your computer:
 
 - [Start here: four big questions](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/start-here.ipynb) The first lesson, for students who have never used Python: growth, bad years, prices, and trade.
 - [What does a whole country make?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/count-an-economy.ipynb) One lesson about GDP, prices, and a first model of your own, with data for 191 countries.
@@ -32,6 +32,7 @@ Fifteen notebooks open in Google Colab, with nothing to install on your computer
 - [Run the central bank](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/run-the-central-bank.ipynb) One lesson about the rate that closes a gap, late help, and the limit at zero, with data for 39 central banks.
 - [When prices speed up](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/when-prices-speed-up.ipynb) One lesson about firms, memory, trust, and the cost of lower inflation, with the wave of 2022 in 117 countries.
 - [When a shock hits an island](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/when-a-shock-hits.ipynb) One lesson about demand shocks, price shocks, the rule of a central bank, and trust, with the years 2008 and 2009 in 120 countries.
+- [Can a government borrow forever?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/can-a-government-borrow-forever.ipynb) One lesson about interest against growth, nervous lenders, and the question who pays, with the public debt of 191 countries.
 
 This is an early version, so names can still change.
 
@@ -43,7 +44,7 @@ This is an early version, so names can still change.
 - `pm.ideas()`: more research means less income today and more income later. `.plot("share")` shows the best share of researchers.
 - `pm.jobs()`: the unemployment rate, month by month. `pm.jobs().plot("diagram")` shows why it stops above zero, and `pm.jobs(country="Spain", other="Japan")` shows real countries.
 - `pm.labor()`: demand and supply for labor, with a wage that moves or a lowest wage
-- `pm.debt()`: public debt as a share of GDP
+- `pm.debt()`: public debt as a share of output, its resting point, and its tipping point. `.plot("forces")` shows what interest, growth, and new loans do in one year, `.plot("budget")` the coins of one year, and `.plot("units")` the same debt in units and as a share of output. `.plot("starts")` compares governments with different debts, `.plot("lenders")` shows lenders who become nervous, and `.plot("gift")` a gift that becomes a tax. `pm.debt(country="Ireland", other="Kenya")` shows real governments, `.plot("groups")` rich and poor countries, and `.plot("world", country="Kenya")` who pays the most interest.
 - `pm.spending()`: the real interest rate and the output gap. `.plot("projects")` shows which plans are worth a loan, `.plot("parts")` who buys less, and `.plot("saving")` what saving leaves for new tools. `pm.spending(first=-1, share=0.5)` adds up the rounds of spending, and `pm.spending(country="Spain")` shows investment and consumption in a real country.
 - `pm.policy()`: the interest rate of the central bank meets the line of spending. The rate stops at zero, and `premium=2` adds the extra interest that worried banks ask. `.plot("strict")` splits a rate into the real rate and expected inflation, `.plot("parts")` shows who fills a gap, `.plot("late")` shows help that comes too late, and `.plot("room")` shows how much the bank can undo. `pm.policy(country="Brazil")` opens a real central bank, and `.plot("rule")` puts a simple rule beside it.
 - `pm.inflation()`: inflation, the output gap, and price shocks. `.plot("lines")` shows how the line of prices moves one year later, `.plot("firms")` shows two kinds of firms, `.plot("trust")` compares people who remember with people who trust their bank, `.plot("busy")` shows a good year every year, and `.plot("rate")` and `.plot("plans")` show the way back to low inflation. `pm.inflation(country="Chile").plot("wave")` shows the wave of 2022. `pm.inflation(country="Egypt", other="Japan")` shows what the same goods cost in real countries since 1999.
@@ -61,7 +62,7 @@ This is an early version, so names can still change.
 
 **Compare two ways to grow:** `pm.ideas().compare(pm.saving(k=1)).plot()` shows growth that goes on beside growth that fades.
 
-`help(pm.saving)` shows the numbers that a model takes. Interest rates, inflation, and gaps are in percent, so 2 is 2 percent. Shares are parts of one, so a saving rate of 0.2 is 20 percent.
+`help(pm.saving)` shows the numbers that a model takes. Interest rates, inflation, and gaps are in percent, so 2 is 2 percent. Shares are parts of one, so a saving rate of 0.2 is 20 percent. The rates of `pm.debt()` are parts of one too, because they multiply the debt: 0.04 is 4 percent.
 
 ## Plot or table?
 

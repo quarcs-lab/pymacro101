@@ -94,6 +94,24 @@ The growth of GDP in money, in the graph of `pm.accounts(country="Germany").plot
 - **Do not use this file for growth over the years.** Each year has its own prices.
 - **Changes:** this file divides GDP by the population, rounds to whole dollars, leaves out the euro area as a group, and uses short names for some countries.
 
+## public_debt.csv
+
+- **Source:** World Bank, A Cross-Country Database of Fiscal Space, version of Fall 2026, series `ggdy`, "General government gross debt, % of GDP". Read on December 26, 2026 from the public API of World Bank Data360 (`DATABASE_ID=WB_CCDFS`, `INDICATOR=WB_CCDFS_GGDY`). The database is described in Kose, M. Ayhan, Sergio Kurlat, Franziska Ohnsorge, and Naotaka Sugawara (2022), "A Cross-Country Database of Fiscal Space", Journal of International Money and Finance, 128, 102682.
+- **License:** Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/. The page of the database in the Data Catalog of the World Bank says so: https://datacatalog.worldbank.org/search/dataset/0065313/a-cross-country-database-of-fiscal-space
+- **Where the World Bank takes it from:** its list of indicators names the World Economic Outlook of the International Monetary Fund, the Quarterly Public Sector Debt Statistics, and the Economic Outlook of the OECD. This file is the series of the World Bank, and it holds no data that were read from the International Monetary Fund.
+- **What it holds:** 191 countries, 2000 to 2025. Some countries begin later, and a few end earlier. The numbers of 2025 are first estimates.
+- `debt`: gross debt of all levels of government, in percent of GDP. "Gross" means that nothing is taken away for the things that a government owns.
+- **Changes:** this file begins in 2000, rounds to one decimal, and uses short names for some countries.
+
+## interest_2022.csv
+
+- **Source:** World Bank, World Development Indicators, series GC.XPN.INTP.RV.ZS, "Interest payments (% of revenue)", https://data.worldbank.org/indicator/GC.XPN.INTP.RV.ZS, update of December 16, 2026, and the income groups of the World Bank in December 2026
+- **License:** Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/. The page of the series says so.
+- **What it holds:** 213 countries with their income group. 116 of them have a number for interest in 2022.
+- `group`: low, lower middle, upper middle, or high, as the World Bank sorts countries today. A country can have been in another group in earlier years.
+- `interest`: interest that the central government pays, in percent of its revenue. The debt in `public_debt.csv` also counts regions and towns.
+- **Changes:** this file rounds to two decimals and uses short names for some countries.
+
 ## Notes
 
 In some countries the five parts of GDP come from different sources and miss 100 percent. `pm.accounts(country=...)` uses only years in which the parts add up to 100, give or take half a percent.

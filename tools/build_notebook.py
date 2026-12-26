@@ -1546,19 +1546,19 @@ Output grows, and more people are without a job. How can both be true in the sam
 
 Last year, the island of Islandia made 684 units of goods and services. This year it makes 690.
 
-But the island could have made more. It has more people than last year, and they have better ideas. With all of them at work at their usual speed, it would have made 705 units. So output is 2 percent below what is possible. We call this distance the **output gap** and write it as **x**.
+But the island could have made more. It has more people than last year, and with better ideas, each of them could make a little more. At the usual speed of work, this gives 705 units. So output is 2 percent below what is possible. We call this distance the **output gap** and write it as **x**.
 
 **Predict:** last year, 5 percent of the workers had no job. Does this number go "up", "down", or stay the "same"? Change the word, and run the cell.""",
     ("python", 'pm.cycle(x=0).predict(x=-2, u="down")'),
-    """**What happened?** Unemployment goes up, from 5 to 6 percent. With better ideas, the workers of last year can make the six extra units alone. The young people who look for their first job this year are not needed.
+    """**What happened?** Unemployment goes up, from 5 to 6 percent. A few more people have a job than last year. But the number of people who want one has grown faster, so more of them search in vain. The better ideas do not help this year, because customers do not buy more. Each worker makes only about as much as last year.
 
-Now see the same year as a graph. The black line is the **trend**: output when everybody works at the usual speed. The blue line is what the island really makes.
+Now see the same year as a graph. The black line is the **trend**: output when everybody works at the usual speed. Economists also call it **potential output**, and you can think of it as the path of the island. The blue line is what the island really makes.
 
 **Try this:** move **x** from −2 to −4. Then find the gap at which output is the same in year 0 and in year 1.""",
     ("python", "pm.cycle().plot()"),
     """**What happened?** At −4, output falls to 676, and everybody calls this a bad year. At about −3, output stands still, because the trend itself grows by 3 percent.
 
-Between −3 and 0, output rises and is still too low. So this notebook does not ask whether output falls. It calls a year **bad** when output is far below the trend. For real countries, far means 2 percent or more.""",
+Between −3 and 0, output rises and is still too low. So this notebook does not ask whether output falls. It calls a year **bad** when output is clearly below the trend. For real countries, clearly means 2 percent or more.""",
     """## 2. Write the two rules
 
 You have already seen both rules at work. The first one turns the gap into output: with a gap of −2, the island makes 98 percent of its trend. The second one turns the gap into jobs: when output is 2 percent too low, unemployment is 1 point too high. Economists call the second rule the **law of Okun**.

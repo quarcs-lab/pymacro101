@@ -1,6 +1,6 @@
 # Data
 
-The first three files were made with `tools/build_data.py` from the public data files of https://github.com/quarcs-lab/macro102-site, which come from the three databases below. The last five files come from the World Bank. The MIT license of pymacro101 covers the code. The data keep their own licenses.
+The first three files were made with `tools/build_data.py` from the public data files of https://github.com/quarcs-lab/macro102-site, which come from the three databases below. The other files come from the World Bank. The MIT license of pymacro101 covers the code. The data keep their own licenses.
 
 ## penn_110.csv
 
@@ -71,6 +71,28 @@ The first three files were made with `tools/build_data.py` from the public data 
 - **Changes:** these files use short names for some countries.
 
 `pm.data("interest")` joins the first file with inflation. `pm.data("money")` uses the second one for the growth of money in Bolivia from 1980 to 1989, because the series of growth rates begins in 1990.
+
+## growth_prices.csv
+
+- **Source:** World Bank, World Development Indicators, series NY.GDP.MKTP.KD.ZG, "GDP growth (annual %)", https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG, and NY.GDP.DEFL.KD.ZG, "Inflation, GDP deflator (annual %)", https://data.worldbank.org/indicator/NY.GDP.DEFL.KD.ZG. Update of December 16, 2026, read on December 26, 2026.
+- **License:** Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/. The World Bank says so on the page of the first series, and in the description of the second one.
+- **What it holds:** 19 countries, 2014 to 2024. Bolivia begins in 2018, because its prices have a break in 2017.
+- `output_growth`: growth of real GDP, in percent a year
+- `price_growth`: growth of the prices of all goods that the country makes, in percent a year
+- **Changes:** this file keeps 19 countries of all continents and uses short names for some of them. Nigeria is not in the file, because its prices have a break in 2019.
+
+The growth of GDP in money, in the graph of `pm.accounts(country="Germany").plot("prices")`, follows from both columns: 100 × ((1 + output growth/100) × (1 + price growth/100) − 1).
+
+## income_prices.csv
+
+- **Source:** World Bank, World Development Indicators, series NY.GDP.MKTP.CD, "GDP (current US$)", https://data.worldbank.org/indicator/NY.GDP.MKTP.CD, NY.GDP.MKTP.PP.CD, "GDP, PPP (current international $)", https://data.worldbank.org/indicator/NY.GDP.MKTP.PP.CD, and SP.POP.TOTL, "Population, total", https://data.worldbank.org/indicator/SP.POP.TOTL. Most numbers come from the public data files of https://github.com/quarcs-lab/macro102-site. The numbers of Argentina, Germany, and India, and the year 2023 of eight more countries, come from the update of December 16, 2026.
+- **License:** Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/. The page of each series says so.
+- **What it holds:** 203 countries, 2000 to 2024
+- `at_exchange_rate`: GDP per person in US dollars of the same year, with the exchange rate of that year
+- `at_common_prices`: GDP per person in the same year, with the prices of the United States for all goods
+- **Common prices are careful estimates.** They come from surveys of many goods, and most countries take part only every few years.
+- **Do not use this file for growth over the years.** Each year has its own prices.
+- **Changes:** this file divides GDP by the population, rounds to whole dollars, leaves out the euro area as a group, and uses short names for some countries.
 
 ## Notes
 

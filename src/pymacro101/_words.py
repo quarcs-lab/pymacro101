@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import difflib
+import math
+import re
 from collections.abc import Iterable
 from decimal import ROUND_HALF_UP, Context, Decimal
 from fractions import Fraction
@@ -12,6 +14,14 @@ def clean(value: float) -> float:
     """Take away the dust of computer arithmetic: 400.00000000000006 becomes 400.0."""
     number = float(f"{float(value):.12g}")
     return 0.0 if abs(number) < 1e-14 else number
+
+
+def nice(value: float) -> float:
+    """The round number just below: 12 becomes 10, and 7 becomes 5."""
+    if not value > 0:
+        return 1.0
+    ten = 10.0 ** math.floor(math.log10(value) + 1e-9)
+    return clean(next(f * ten for f in (5, 2, 1) if f * ten <= value * (1 + 1e-9)))
 
 
 def typed(value: float) -> str:
@@ -52,11 +62,21 @@ def capital(words: str) -> str:
     return words[:1].upper() + words[1:]
 
 
+def many(what: str) -> bool:
+    """New tools fall, and the wage falls. The first noun decides: tools per person rise, and the price of tools rises."""
+    first = re.split(r" (?:of|per|for|from|in|on|to|at|that|with|by|after|minus) ", f"{what} ")[0].split()
+    return bool(first) and first[-1].endswith("s") and not first[-1].endswith(("ss", "us", "is", "ics", "news"))
+
+
 def with_article(what: str) -> str:
-    """the wage, the output gap, but only inflation"""
+    """the wage, the output gap, new tools, but only inflation"""
     return (
         what
-        if what.startswith("GDP") or what.startswith("inflation") and not what.startswith("inflation target")
+        if many(what)
+        or what in ("consumption", "investment")
+        or what.startswith("GDP")
+        or what.startswith("inflation")
+        and not what.startswith("inflation target")
         else f"the {what}"
     )
 

@@ -111,7 +111,7 @@ def test_a_change_without_a_slider_also_gets_its_finding():
     assert "the price of one unit today rises from 2 to 4" in text
     assert "?" not in text
     assert "4 more apples" in pm.trade().change(n=1).plot().text
-    assert "nominal GDP rises from 100 to 200" in pm.accounts().change(P=2).plot().text
+    assert "nominal GDP rises from 400 to 800" in pm.accounts().change(P=2).plot().text
 
 
 def test_a_table_over_the_years_keeps_the_main_results():

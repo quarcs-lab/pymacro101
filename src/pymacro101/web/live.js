@@ -216,7 +216,7 @@
         return said.join(" ");
       }
       const inputs = s.inputs.filter((i) => changed.includes(i.letter));
-      const outcomes = s.outcomes.map((o) => ({ words: o.words, plain: o.plain, now: this.resolve(o.now), start: this.resolve(o.start) }));
+      const outcomes = s.outcomes.map((o) => ({ words: o.words, plain: o.plain, many: o.many, now: this.resolve(o.now), start: this.resolve(o.start) }));
       const tell = (s.tell || []).map((t) => this.resolve(t));
       if (outcomes.some((o) => !Number.isFinite(o.now)) || tell.some((t) => t.includes("?"))) return [...said, "The model has no answer for these numbers. Move a slider back."].join(" ");
       const both = [...inputs.map((i) => [start[i.letter], now[i.letter]]), ...outcomes.map((o) => [o.start, o.now])];
@@ -233,10 +233,10 @@
           said.push("With " + join(inputs.map((i) => times(start[i.letter], now[i.letter], i.words))) + ", " + this.state.the + " has "
             + join(outcomes.map((o) => times(o.start, o.now, o.words))) + than + (s.late || "") + ".");
         } else {
-          const goes = (a, b) => (Math.abs(b - a) < 0.0005 * Math.max(1, Math.abs(a)) ? "stays at " + show(b)
-            : this.state.named ? "is " + show(b) + " instead of " + show(a) : (b > a ? "rises" : "falls") + " from " + show(a) + " to " + show(b));
+          const goes = (a, b, many) => (Math.abs(b - a) < 0.0005 * Math.max(1, Math.abs(a)) ? (many ? "stay at " : "stays at ") + show(b)
+            : this.state.named ? (many ? "are " : "is ") + show(b) + " instead of " + show(a) : (b > a ? "rise" : "fall") + (many ? "" : "s") + " from " + show(a) + " to " + show(b));
           said.push("With " + join(inputs.map((i) => i.said ? i.said[now[i.letter]] : i.letter + " = " + show(now[i.letter]) + " instead of " + show(start[i.letter]))) + ", "
-            + join(tell.length ? tell : outcomes.map((o) => o.plain + " " + goes(o.start, o.now))) + ".");
+            + join(tell.length ? tell : outcomes.map((o) => o.plain + " " + goes(o.start, o.now, o.many))) + ".");
         }
       }
       for (const n of s.notes) if (this.moved(n.moved).length) said.push(this.resolve(n.text));

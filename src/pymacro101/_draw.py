@@ -24,7 +24,7 @@ from pymacro101._live import (
     words,
 )
 from pymacro101._look import ALONG, BLUE, GRAY, GUESS, INK, QUIET, SHIFT, axis, look
-from pymacro101._words import capital, clean, show, the, with_article
+from pymacro101._words import capital, clean, many, show, the, with_article
 
 
 def positions(value: float, start: float, reach: tuple[float, float] | float | None) -> list[float]:
@@ -44,6 +44,8 @@ def positions(value: float, start: float, reach: tuple[float, float] | float | N
     step = next(f * ten for f in (1, 2, 5, 10) if f * ten >= raw * 0.999)
     if float(start).is_integer() and high - low >= 20:
         step = max(step, 1)
+        # whole numbers get finer steps while there is room, so that 96 is on the way from 72 to 100
+        step = next(f for f in (1, 2, 5, 10, 20, 50, step) if step % f == 0 and (f == step or high - low <= 300 * f))
     count = range(math.ceil(low / step - 1e-9), math.floor(high / step + 1e-9) + 1)
     grid = {clean(i * step) for i in count} | {clean(value), clean(start)}
     if start > 0 and not isinstance(reach, tuple):
@@ -318,8 +320,9 @@ class Drawing:
     def outcome(self, source: str, after: str = "", name: str | None = None, **more) -> dict:
         meaning = name or self.meaning.get(source)
         what, plain = meaning or f"value of {source}", with_article(meaning) if meaning else source
+        more_than_one = {"many": True} if meaning and many(meaning) else {}
         ends = {"now": self.now(source, **more), "start": self.start(source, **more)}
-        return {"words": what + after, "plain": plain + after} | ends
+        return {"words": what + after, "plain": plain + after} | more_than_one | ends
 
     def sliders(self, letters: list[str], along: tuple[str, ...] = ()) -> list[dict]:
         found = []
@@ -422,11 +425,16 @@ class Drawing:
         )
         self.arrow([self.now(x), self.now(x)], [bridge, self.now(y)], SHIFT, 1, visible=when(self.shift, True, False))
         any_move = [x, *self.shift]
+        rises = calc(
+            "-",
+            self.now(y, at={x: high}),
+            self.now(y, at={x: low}) if x0 <= 0 else self.now(y, at={x: calc("*", high, 0.05)}),
+        )
         self.dot(
             self.start(x),
             self.start(y),
             when(any_move, words(f"{y} = ", self.start(y)), ""),
-            "bottom right",
+            if_positive(rises, "bottom right", "top right"),  # the side without the arrow
             QUIET,
             words(
                 "<b>",
@@ -439,11 +447,6 @@ class Drawing:
             hollow=True,
         )
         right = calc("-", self.now(x), calc("*", high, 0.22))
-        rises = calc(
-            "-",
-            self.now(y, at={x: high}),
-            self.now(y, at={x: low}) if x0 <= 0 else self.now(y, at={x: calc("*", high, 0.05)}),
-        )
         self.dot(
             self.now(x),
             self.now(y),
@@ -473,19 +476,21 @@ class Drawing:
         self.layout["yaxis"] = axis(self.axis(y), range=height)
         if flip:
             self.flip()
+        # economists say curve, also for a straight one. In the own model of a student, the picture decides.
+        shape = "line" if self.model.keywords == () and self._straight(x, y) else "curve"
         about = [
             {
                 "moved": [x],
                 "text": when(
                     self.shift,
-                    "The point moves along the curve, and the whole curve moves too.",
-                    "The point moves along the curve.",
+                    f"The point moves along the {shape}, and the whole {shape} moves too.",
+                    f"The point moves along the {shape}.",
                 ),
             },
-            {"moved": self.shift, "text": when([x], "", "The whole curve moves.")},
+            {"moved": self.shift, "text": when([x], "", f"The whole {shape} moves.")},
         ]
         what = self.meaning.get(y) or y
-        still = "Which slider moves the point along the curve, and which one moves the whole curve?"
+        still = f"Which slider moves the point along the {shape}, and which one moves the whole {shape}?"
         if len(letters) == 0:
             still = f"Move {x}, and watch {y}."
         if values:
@@ -500,6 +505,15 @@ class Drawing:
             next((eq.write(row, "html") for row in self.lines if row.name == y), ""),
         )
 
+    def _straight(self, x: str, y: str) -> bool:
+        """Is the graph a straight line, before a change and after it?"""
+        x0 = abs(self.start_numbers[x]) or 1
+        for start in (True, False):
+            a, b, c = (self.value_of((self.start if start else self.now)(y, at={x: t * x0})) for t in (0.5, 1, 2))
+            if not math.isfinite(a + b + c) or abs((c - b) - 2 * (b - a)) > 1e-7 * (abs(a) + abs(b) + abs(c)):
+                return False
+        return True
+
     def flip(self) -> None:
         """Change the two axes: economists put a price or an interest rate on the vertical axis."""
         sides = {"top left": "top right", "bottom right": "bottom left", "top right": "top right"}
@@ -509,7 +523,7 @@ class Drawing:
                 if isinstance(t.get(side), str):
                     t[side] = sides.get(t[side], t[side])
                 elif side in t:
-                    t[side] = "top right"
+                    t[side] = "bottom left" if t[side].get("then") == "bottom right" else "top right"
         for a in self.layout["annotations"]:
             a["x"], a["y"] = a["y"], a["x"]
             a |= {"xanchor": "center", "yanchor": "bottom", "xshift": calc("*", a["yshift"], 2.4), "yshift": 2}
@@ -597,7 +611,8 @@ class Drawing:
         y = ys[0]
         what = self.meaning.get(y) or y
         if still is None:
-            still = f"Does {with_article(what)} keep changing, or does it come to rest? Move a slider and compare."
+            does, it = ("Do", "do they") if many(what) else ("Does", "does it")
+            still = f"{does} {with_article(what)} keep changing, or {it} come to rest? Move a slider and compare."
         if self.shock:
             still = "The dashed line shows the years without the shock. " + still
         ends = []
@@ -606,6 +621,7 @@ class Drawing:
             said = f"{self.meaning.get(one) or f'value of {one}'} after {years} {unit}s"
             ends.append(
                 {"now": calc("last", new), "start": calc("last", old), "words": said, "plain": with_article(said)}
+                | ({"many": True} if many(said) else {})
             )
         return self.finish(
             title or words(f"{capital(what)} in ", self.place()),

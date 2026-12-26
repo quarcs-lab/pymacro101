@@ -6,11 +6,22 @@ from pymacro101._data import BANK
 from pymacro101._draw import Drawing
 from pymacro101._equations import ALWAYS
 from pymacro101._live import THE_NAME, Graph, calc, if_positive, level, when, words
-from pymacro101._look import BLUE, GAP, GRAY, INK, SHIFT, axis
+from pymacro101._look import ALONG, BLUE, GAP, GRAY, INK, SHIFT, axis
 from pymacro101._model import Model, Result
 from pymacro101._say import compared, goes, minus, output, tenth, total
+from pymacro101._words import nice, show
 from pymacro101.models._make import fast
-from pymacro101.models.countries import RealCycle, cycle_world, money_world, real_cycle, spending_of, spending_places
+from pymacro101.models.countries import (
+    RealCycle,
+    cycle_world,
+    growth_years,
+    money_world,
+    prices_world,
+    real_cycle,
+    spending_of,
+    spending_places,
+    spending_years,
+)
 from pymacro101.models.promises import RealPrices, real_prices
 from pymacro101.models.together import TURNS, draw_game, game, play, shock_plan
 
@@ -54,13 +65,35 @@ class Accounts(Model):
     }
     rows = ["NX = exports − imports", "Y = C + I + G + NX", "nominal GDP = P × Y"]
     axes = (("C", "Y"),)
-    reach = {"C": (0.0, 120.0), "I": (0.0, 60.0), "G": (0.0, 60.0), "exports": (0.0, 60.0), "imports": (0.0, 60.0)} | {
-        "P": (0.0, 3.0)
-    }
-    graphs = {"parts": "_draw_parts", "prices": "_draw_prices"}
+    graphs = {"parts": "_draw_parts", "prices": "_draw_prices", "counts": "_draw_counts", "world": "_draw_world"}
     speak = "level"
     limits = dict.fromkeys(("C", "I", "G", "exports", "imports"), (0, None, "Nobody can spend less than nothing."))
     year = 0  # the year of the data, for a real country
+    late = ""  # why it is not the newest year
+
+    @property
+    def reach(self) -> dict[str, tuple[float, float]]:
+        """The sliders reach from nothing to twice the start, so they fit a small island and a large one."""
+        if self.year:
+            return {"C": (0.0, 120.0)} | dict.fromkeys(("I", "G", "exports", "imports"), (0.0, 60.0))
+        first = (self._before or self)._numbers
+        return {i: (0.0, max(10.0, 2 * v)) for i, v in first.items()} | {"P": (0.0, 3.0)}
+
+    def _draw_counts(self) -> Graph:
+        """Ten things that happened on the island. The student ticks what belongs to GDP."""
+        return what_counts()
+
+    def _draw_world(self, country: str = "India") -> Graph:
+        """Income per person at the exchange rate, and at the same prices for all countries."""
+        return prices_world(country)
+
+    def _draw_years(self) -> Graph:
+        """The parts of GDP of a real country over the years, and a test of the rule that people buy a fixed share."""
+        return spending_years(self.name)
+
+    def _draw_growth(self) -> Graph:
+        """Growth in money of a real country: more goods, or higher prices?"""
+        return growth_years(self.name)
 
     def _draw_country(self, d: Drawing) -> Graph:
         """The same bars for a real country, in percent of its GDP."""
@@ -68,7 +101,7 @@ class Accounts(Model):
         nx = d.now("NX")
         buys = [tenth(d.now(i)) for i in ("C", "I", "G")]
         first = words(
-            f"In {self.year}, people in ", THE_NAME, " buy ", buys[0], " percent of GDP, firms and families invest ", buys[1],
+            f"In {self.year}{self.late}, people in ", THE_NAME, " buy ", buys[0], " percent of GDP, firms and families invest ", buys[1],
             " percent, and the government buys ", buys[2], " percent. The country sells ", tenth(calc("size", nx)),
             if_positive(nx, " percent more to other countries than it buys from them.", " percent less to other countries than it buys from them."),
             when("any", "", " Go to another country below: what is different?"),
@@ -116,7 +149,9 @@ class Accounts(Model):
         ]
         if self.year:
             return self._draw_country(d)
-        still = "A bakery buys an oven from another country: move I to 25 and imports to 23. Does GDP rise?"
+        price = nice(0.03 * abs(d.number("Y")))
+        more = [show(d.number(i) + price) for i in ("I", "imports")]
+        still = f"A firm buys a machine from another country for {show(price)}: move I to {more[0]} and imports to {more[1]}. Does GDP rise?"  # fmt: skip
         story = d.story([], d.shift, still, notes, tell=[goes(d, "GDP", d.now("Y"), d.start("Y"))])
         return d.finish(
             words("Who buys what ", d.place(), " makes?"),
@@ -159,12 +194,85 @@ class Accounts(Model):
         )
 
 
+THINGS = {  # what happened, its price in coins, does it count, and the reason
+    "haircut": ("a family pays a hairdresser", 20, 1, "a new service"),
+    "flour": ("a bakery buys it for its bread", 15, 0, "it is inside the bread"),
+    "bread": ("families buy it from the bakery", 40, 1, "a new good, with the flour inside"),
+    "old bicycle": ("a student sells it to a neighbor", 30, 0, "it counted when it was new"),
+    "new house": ("a family builds it", 90, 1, "a new good that lasts, so it is investment"),
+    "gift": ("a grandmother sends money", 25, 0, "nobody makes anything for it"),
+    "public school": ("the government pays the teachers", 35, 1, "it counts with its cost"),
+    "foreign phone": ("a family buys it", 50, 0, "another country made it"),
+    "coffee": ("farmers sell it to another country", 60, 1, "made here, so an export counts"),
+    "home cooking": ("a father cooks for his children", 20, 0, "real work, but nobody pays for it"),
+}
+
+
+def what_counts() -> Graph:
+    """A small game: ten boxes to tick, and a bar for each thing."""
+    names = list(THINGS)
+    rows = [f"{i} = 0" for i in (*names, "check")]
+    model = Model("\n".join([*rows, "zero = 0 × check"]), "Islandia")
+    model.switches = dict.fromkeys((*names, "check"), ("no", "yes"))
+    model.meaning |= {i: f"{what}, {price} coins" for i, (what, price, _, _) in THINGS.items()}
+    model.meaning["check"] = "show me which answers are right"
+    d = Drawing(model)
+    show_ = d.now("check")
+    right = [calc("-", 1, calc("size", calc("-", d.now(i), good))) for i, (_, _, good, _) in THINGS.items()]
+    good = right[0]
+    for one in right[1:]:
+        good = calc("+", good, one)
+    picked = calc("*", 0, show_)
+    for i, (_, price, _, _) in THINGS.items():
+        picked = calc("+", picked, calc("*", price, d.now(i)))
+    y = [f"{i} " for i in names]
+    prices = [price for _, price, _, _ in THINGS.values()]
+    d.data.append(
+        {
+            "type": "bar",
+            "orientation": "h",
+            "y": y,
+            "x": prices,
+            "marker": {"color": [if_positive(d.now(i), BLUE, "#d9d9d9") for i in names]},
+            "width": 0.68,
+            "hovertemplate": "%{y}: %{x} coins<extra></extra>",
+        }
+    )
+    for name, row, price, ok, (_, _, _, why) in zip(names, y, prices, right, THINGS.values(), strict=True):
+        told = if_positive(ok, words("<b>✓</b> ", why), words("<b>✗ ", why, "</b>"))
+        plain = if_positive(d.now(name), "in GDP", "")
+        d.note(price, row, if_positive(show_, told, plain), if_positive(show_, if_positive(ok, INK, ALONG), BLUE), xanchor="left", xshift=6)  # fmt: skip
+    d.layout["xaxis"] = axis("Price in coins", range=[0, 205])
+    d.layout["yaxis"] = axis("", autorange="reversed", showgrid=False)
+    d.layout["margin"] |= {"r": 12}
+    result = words("Your GDP is ", picked, " coins")
+    all_right = calc("-", good, len(names) - 0.5)
+    checked = if_positive(
+        all_right,
+        words(result, ", and all answers are right. GDP counts what is new and made here. The work at home is real too, but it stays outside."),
+        words(result, ". ", good, f" of your {len(names)} answers are right. The orange lines say why the others are not."),
+    )  # fmt: skip
+    first = if_positive(
+        show_,
+        checked,
+        when("any", words(result, " so far. Decide about all ten things, and then tick check."), "Ten things happened on the island this year. Which ones belong to the GDP of this year? Tick them below, and watch the bars."),
+    )  # fmt: skip
+    return d.finish(
+        "What counts in GDP, and what does not?",
+        d.story([], [], "", [], first),
+        d.sliders([*names, "check"]),
+        [],
+        "GDP = all final goods and services of a year, added up with their prices",
+        height=400,
+    )
+
+
 def accounts(
-    C: float = 60,
-    I: float = 20,  # noqa: E741
-    G: float = 18,
-    exports: float = 20,
-    imports: float = 18,
+    C: float = 240,
+    I: float = 80,  # noqa: E741
+    G: float = 72,
+    exports: float = 80,
+    imports: float = 72,
     P: float = 1,
     name: str = "Islandia",
     country: str | None = None,
@@ -172,8 +280,14 @@ def accounts(
 ) -> Accounts:
     """GDP and its parts: pm.accounts().plot()
 
-    pm.accounts().change(I=25, imports=23).plot()    an oven from another country
+    pm.accounts().change(I=90, imports=82).plot()    a machine from another country
     pm.accounts().plot("prices")                     more goods, or only higher prices?
+    pm.accounts().plot("counts")                     what belongs to GDP? Ten things to decide
+
+    ghana = pm.accounts(country="Ghana")             a real country
+    ghana.plot("years")                              the same parts since 1980
+    ghana.plot("prices")                             more goods, or higher prices, year by year?
+    pm.accounts().plot("world", country="India")     what does the income of a country buy at home?
 
     C, I, G: what people, firms, and the government buy
     exports, imports: goods sold to other countries, and bought from them
@@ -182,11 +296,12 @@ def accounts(
         Without a year, you get the newest one up to 2023.
     """
     if country is not None:
-        if (C, I, G, exports, imports, P) != (60, 20, 18, 20, 18, 1):
+        if (C, I, G, exports, imports, P) != (240, 80, 72, 80, 72, 1):
             raise ValueError("The numbers of a country come from the data. Use .change() to try other numbers.")
-        found, year, parts = spending_of(country, year)
+        found, year, parts, late = spending_of(country, year)
         made = fast(Accounts, found, parts, Accounts.rows[:2])
-        made.year, made.graphs = year, {"parts": "_draw_parts"}
+        made.year, made.late = year, late
+        made.graphs = {"parts": "_draw_parts", "years": "_draw_years", "prices": "_draw_growth"}
         made._note = f"The parts of GDP in {year}, in percent of GDP."
         return made
     return fast(Accounts, name, {"C": C, "I": I, "G": G, "exports": exports, "imports": imports, "P": P})

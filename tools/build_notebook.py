@@ -1119,12 +1119,12 @@ You need no Python for this. Press the ▶ button at the left of each gray cell,
     AGAIN,
     """## 1. Does buying from abroad make a country richer or poorer?
 
-GDP is the value of everything that the island makes in a year. Here it is 100.
+GDP is the value of everything that the island makes in a year. Here it is 400.
 
-A bakery on Islandia buys an oven from another country. The oven costs 5, so investment **I** rises from 20 to 25, and imports rise from 18 to 23.
+A bakery on Islandia buys an oven from another country. The oven costs 10, so investment **I** rises from 80 to 90, and imports rise from 72 to 82.
 
 **Predict:** does GDP go "up", "down", or stay the "same"?""",
-    ("python", 'pm.accounts().predict(I=25, imports=23, Y="up")'),
+    ("python", 'pm.accounts().predict(I=90, imports=82, Y="up")'),
     """**What happened?** The new oven is a part of I. But nobody on the island made it, so the imports take it out again. GDP counts only what the island makes.
 
 **Try this:** make GDP larger with one slider. Which sliders can do it?""",
@@ -1340,8 +1340,201 @@ Nobody can see a trend. Economists have to choose how much it may bend.
     ("python", 'pm.cycle(output=[100, 103, 107, 104, 105, 110, 114, 118, 113, 117], name="My town").plot()'),
 ]
 
+COUNT = [
+    f"""# What does a whole country make?
+
+{badge("count-an-economy")}
+
+A country makes bread, haircuts, houses, and software. How can one number stand for all of it? In this notebook you decide what belongs to this number, and you see how it can mislead you. Then you turn a simple sum into your first model.
+
+{HOW}""",
+    ("python", INSTALL),
+    AGAIN,
+    """## 1. What belongs to the number?
+
+Take every good and every service that a country makes in a year for its final users, and add up their prices. This is **gross domestic product**, or **GDP**. A final user is somebody who does not turn the good into another one. This notebook also says **output**, which means the same.
+
+Ten things happened on the island of Islandia this year.
+
+**Predict:** how many of the ten belong to GDP?
+
+**Try this:** tick what belongs to GDP. When you have decided about all ten, tick **check** and read the reasons.""",
+    ("python", 'pm.accounts().plot("counts")'),
+    """**What happened?** Five things count. The flour does not, because the price of the bread already pays for it. The old bicycle and the gift only change hands. The phone was made in another country. And home cooking is real work, but GDP leaves it out, because nobody pays for it.
+
+**A question without a right answer:** should home cooking count? How would you find its value?""",
+    """## 2. Who buys what the island makes?
+
+GDP is also the sum of what is bought: by families (**C**), by firms (**I**, for new tools and buildings), by the government (**G**), and by other countries (**exports**). Some of these goods came from abroad, so the **imports** go out again.
+
+The first line below gives the numbers of the island a name, `island`. After that, the name is enough.
+
+A firm on the island now buys a machine for 10 from another country. So **I** goes from 80 to 90, and imports go from 72 to 82.
+
+**Predict:** does GDP go "up", "down", or stay the "same"? Change the word in the last line, and run the cell.""",
+    (
+        "python",
+        """island = pm.accounts(C=240, I=80, G=72, exports=80, imports=72)
+island.predict(I=90, imports=82, Y="up")""",
+    ),
+    """**What happened?** GDP stays at 400. The machine is a part of I, but nobody on the island made it, so the imports take it out again.
+
+**Try this:** make GDP larger with one slider only. Which sliders can do it? And what would have to happen on the island?""",
+    ("python", "island.plot()"),
+    """## 3. More goods, or only higher prices?
+
+Tonight, all prices on the island double.
+
+**Predict:** what happens to GDP in coins, and what happens to the number of goods?
+
+**Try this:** move **P**, the price of one unit, from 1 to 2.""",
+    ("python", 'island.plot("prices")'),
+    """**What happened?** GDP in coins is called **nominal GDP**, and it doubles. **Real GDP** counts everything with the prices of one fixed year, and it does not move, because the island makes the same goods. To compare two years, always ask for real GDP.""",
+    """## 4. Your first model
+
+So far, this is only a sum, and a sum is always right. It cannot tell you what people will do. A **model** adds ideas about the island that could be wrong:
+
+- The island has all its people at work, so it can make 400 units and not more.
+- Families always buy the same share of output, 60 percent.
+
+What families, the government, and other countries do not take is left for new tools.
+
+You write a model in normal mathematics. To multiply two names, leave a space between them. Everything after `#` is a note for people, and the graph uses it as a name.""",
+    (
+        "python",
+        '''islandia = pm.learn.model("""
+    Y = 400               # output
+    share = 0.6           # what families buy, as a part of output
+    G = 72                # government purchases
+    NX = 8                # net exports
+    C = share Y           # consumption
+    I = Y - C - G - NX    # new tools
+""", name="Islandia")
+
+islandia.steps()''',
+    ),
+    """The government wants to pay for more lessons in schools. **G** goes from 72 to 96.
+
+**Predict:** how many new tools are left? Change the 80, and run the cell.""",
+    ("python", "islandia.predict(G=96, I=80)"),
+    """**What happened?** New tools fall from 80 to 56. The 24 units of new lessons need people, and all people were already at work, so fewer of them make tools.
+
+Now go back to the sum: write `island.plot()` in a new cell, and move G to 96. There, GDP rises to 424. Both use the same equation. The difference is the idea that the island cannot make more than 400.
+
+**Try this:** move **share** to 0.5. What moves now, only the point or the whole line? Why?""",
+    ("python", 'islandia.plot(x="G", y="I")'),
+    """**What happened?** A change of G moves the point along the line, because G stands on the axis. A change of the share moves the whole line: when families buy less, more is left for new tools at every G.""",
+    """## 5. Who buys in real countries?
+
+Here all numbers are in percent of GDP.
+
+**Predict:** in which country do families buy the larger share of GDP, in Ghana or in China?
+
+**Try this:** read the sentence under the title. Then go to China with the list, and to your own country.""",
+    ("python", 'pm.accounts(country="Ghana").plot()'),
+    """**What happened?** Families in Ghana buy 85 percent of GDP, and families in China 40 percent. In the middle of 129 countries, it is 61 percent, close to Islandia.
+
+Some countries open with an older year. The parts come from different offices, and in 2023 they do not always add up to 100. The sentence tells you when this happens.""",
+    """## 6. Is the rule of the model true?
+
+Our model says that families buy the same share in every year. A rule about people can be wrong, and data can show it.
+
+**Predict:** is the blue line of China flat?
+
+**Try this:** move **share** until the rule misses by as little as possible. Then choose France in the list, and do the same.""",
+    ("python", 'pm.accounts(country="China").plot("years")'),
+    """**What happened?** In France, a share of 55 percent misses by only about 0.6 of a point. In China, even the best share, 44 percent, misses by 5 points, because the line fell from 1983 to 2010.
+
+A rule that fails is not useless, because it tells you what to ask next. What happened in China in those years?""",
+    """## 7. Real countries: more goods, or higher prices?
+
+Each bar is one year. Blue is the growth of real output, gray is the growth of prices, and the black mark is the growth in money.
+
+**Predict:** in 2023, GDP of Germany in euros grew by 6 percent. Did people in Germany make more goods than the year before?""",
+    ("python", 'pm.accounts(country="Germany").plot("prices")'),
+    """**What happened?** They made fewer goods. Real output fell by 1 percent. All the growth in euros came from prices, which were 7.2 percent higher than in 2022.
+
+**Your task:** find a country and a year in which almost all of the growth in money was more goods. Then find one in which almost all of it was higher prices.""",
+    """## 8. The same income, but other prices
+
+With the exchange rate, income per person in India was 2,442 dollars in 2023. In the United States, it was 82,587 dollars, almost 34 times as much. But a meal or a haircut costs less in India.
+
+**Predict:** how wide is the gap when we count the goods of both countries with the same prices? Is it 34 times, 20 times, or 8 times?""",
+    ("python", 'pm.accounts().plot("world", country="India")'),
+    """**What happened?** About 8 times. Goods for 100 dollars in the United States cost about 25 dollars in India. The gap is still very large, but it is not 34.
+
+A point above the black line is a country with lower prices than the United States. In 2023, almost all countries were above it, and most poor countries were far above it.
+
+**Try this:** choose Japan, and press **Play**. In 2000, was Japan more expensive than the United States, or cheaper?""",
+    """## 9. Your own experiment
+
+1. Change the first line of Section 2, and build an island that buys more from others than it sells to them. What is NX? Is this island poorer because of it?
+2. In your model of Section 4, let net exports rise from 8 to 18. Predict the new tools first. Then compare with the sum: what does `island.change(exports=90).plot()` say?
+3. Write one question of your own that a slider can answer. Predict, move, and explain the result in two sentences.
+
+**Where to go next:** why does the island make 400 units, and why does another country make more? [Why are some countries richer than others?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-production-model.ipynb)""",
+    """## 10. Extra: the same count in plain Python
+
+You can skip this part. It counts a small island by hand, and it needs only three ideas:
+
+- A **variable** is a name for a value: `year = 1`.
+- A **list** holds several values in a fixed order: `[2, 1, 1, 3]`.
+- `sum(...)` adds up. `zip` walks through two lists at the same time.
+
+The island makes four goods. In the second year it gives four more lessons, and two of the prices rise.""",
+    (
+        "python",
+        """goods = ["fish", "bread", "tools", "lessons"]
+
+amounts_1, prices_1 = [100, 48, 80, 24], [2, 1, 1, 3]
+amounts_2, prices_2 = [100, 48, 80, 28], [2.2, 1, 1.1, 3]
+
+
+def value(amounts, prices):
+    return sum(a * p for a, p in zip(amounts, prices))
+
+
+pm.table(
+    {
+        "year 1, in its own prices": value(amounts_1, prices_1),
+        "year 2, in its own prices (nominal)": value(amounts_2, prices_2),
+        "year 2, in the prices of year 1 (real)": value(amounts_2, prices_1),
+    },
+    title="GDP of the small island, in coins",
+    decimals=0,
+)""",
+    ),
+    """In coins, GDP grew by 10 percent, from 400 to 440. In the prices of year 1, it grew by only 3 percent, from 400 to 412. The rest is higher prices.
+
+**Predict:** what if you use the prices of year 2 for both years? Is real growth still 3 percent?""",
+    (
+        "python",
+        """old_prices = 100 * (value(amounts_2, prices_1) / value(amounts_1, prices_1) - 1)
+new_prices = 100 * (value(amounts_2, prices_2) / value(amounts_1, prices_2) - 1)
+
+pm.table(
+    {"with the prices of year 1": old_prices, "with the prices of year 2": new_prices},
+    title="Growth of real GDP in percent",
+    decimals=1,
+)""",
+    ),
+    """**What happened?** Real growth is 2.8 percent now, and not 3.0. Lessons are what grew, and at the new prices they are a smaller part of the total. So even real GDP depends on a choice, the **base year**. Offices of statistics change their base year often, because small differences add up over the years.
+
+The library agrees with your count, because the island of Section 2 has the same GDP:""",
+    (
+        "python",
+        """pm.table(
+    {"your count": value(amounts_1, prices_1), "the library": island.Y},
+    title="GDP in year 1",
+    decimals=0,
+)""",
+    ),
+    """**Sources:** the parts of GDP, growth, prices, and income per person come from the World Development Indicators of the World Bank (series NE.CON.PRVT.ZS, NE.GDI.TOTL.ZS, NE.CON.GOVT.ZS, NE.EXP.GNFS.ZS, NE.IMP.GNFS.ZS, NY.GDP.MKTP.KD.ZG, NY.GDP.DEFL.KD.ZG, NY.GDP.MKTP.CD, NY.GDP.MKTP.PP.CD, and SP.POP.TOTL, CC BY 4.0). Common prices are the prices of the United States. They come from surveys of many goods, so they are careful estimates and not exact counts.""",
+]
+
 NOTEBOOKS = {
     "start-here": START,
+    "count-an-economy": COUNT,
     "try-the-production-model": PRODUCTION,
     "try-the-model-of-saving": SAVING,
     "try-the-model-of-ideas": IDEAS,

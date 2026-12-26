@@ -1,5 +1,21 @@
 # Changes
 
+## 0.14.0
+
+- A new notebook, "What does a whole country make?", is a lesson about GDP, prices, and a first model that students write themselves
+- **Changed:** `pm.accounts()` starts with an island that makes 400 units: C = 240, I = 80, G = 72, exports = 80, and imports = 72. Before, it was 100. For the old island, write `pm.accounts(C=60, I=20, G=18, exports=20, imports=18)`.
+- `pm.accounts().plot("counts")` is a game: ten things happen on the island, and you decide which ones belong to GDP
+- `pm.accounts(country="China").plot("years")` shows the parts of GDP since 1980. A slider tests the rule that people always buy the same share.
+- `pm.accounts(country="Germany").plot("prices")` divides the growth of GDP in money into more goods and higher prices, for 19 countries since 2014
+- `pm.accounts().plot("world", country="India")` compares income at the exchange rate with income at common prices, for 191 countries since 2000
+- Two new tables: `pm.data("growth")` and `pm.data("dollars")`
+- When the newest complete year of a country is not 2023, the sentence above the graph of `pm.accounts(country=...)` says so
+- The sentence above the graph of `pm.accounts()` uses your own numbers
+- In a model that you type, the sentence after a change gives the result with its numbers: "With G = 96 instead of 72, new tools fall from 80 to 56."
+- Sliders for whole numbers have finer steps, so G can go from 72 to 96. Every place where a slider could stand before is still there.
+- The label of the old point no longer covers the curve, and a straight curve of your own model is called a line
+- Words for many things get the right verb: "new tools fall", and not "new tools falls"
+
 ## 0.13.0
 
 - A new notebook, "Start here: four big questions", is the first lesson for students who have never used Python

@@ -161,7 +161,7 @@ def test_mistakes_get_a_clear_message(call, words):
 
 def test_data_carries_its_source():
     assert "Feenstra" in pm.data("penn").attrs["source"]
-    assert len(pm.data()) == 13
+    assert len(pm.data()) == 15
 
 
 def test_save_for_print(tmp_path):

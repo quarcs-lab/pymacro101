@@ -15,9 +15,10 @@ Every model comes in two forms that give the same numbers and the same graphs:
 - **Learn:** write the numbers and the equations in normal mathematics, and see each step.
 - **Simulate:** get the results in one line.
 
-Nine notebooks open in Google Colab, with nothing to install on your computer:
+Ten notebooks open in Google Colab, with nothing to install on your computer:
 
 - [Start here: four big questions](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/start-here.ipynb) The first lesson, for students who have never used Python: growth, bad years, prices, and trade.
+- [What does a whole country make?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/count-an-economy.ipynb) One lesson about GDP, prices, and a first model of your own, with data for 191 countries.
 - [What happens if ...?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/move-an-economy.ipynb) Ten economies that you can move, from growth to public debt.
 - [Money, trade, and the whole economy](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/money-trade-and-the-world.ipynb) Six more economies: GDP, money, good and bad years, trade, the currency, and all together.
 - [Do the models work in real countries?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/models-and-real-countries.ipynb) Seven models beside the data of three public databases.
@@ -42,7 +43,7 @@ This is an early version, so names can still change.
 - `pm.policy()`: the interest rate of the central bank meets the curve of spending. The rate stops at zero, and `premium=2` adds the extra interest that worried banks ask.
 - `pm.inflation()`: inflation, the output gap, and price shocks. `pm.inflation(country="Egypt", other="Japan")` shows what the same goods cost in real countries since 1999.
 - `pm.shocks()`: demand and supply together, year by year, with **Play**
-- `pm.accounts()`: the parts of GDP, and real or nominal GDP
+- `pm.accounts()`: the parts of GDP. `.plot("counts")` is a small game about what belongs to GDP, and `.plot("prices")` separates more goods from higher prices.
 - `pm.money()`: the growth of money, output, and prices. `pm.money(country="Bolivia", other="Brazil")` shows real countries since 1980.
 - `pm.loan()`: what a loan pays in coins and in goods, and who wins when prices rise by surprise. `pm.loan(country="Türkiye")` shows savings in a real bank.
 - `pm.budget()`: a government that pays with new coins, and the inflation that follows
@@ -179,6 +180,8 @@ pm.growth(country="South Korea", other="Ghana").plot()  # income since 1870
 pm.growth(country="Japan", other="Bolivia", since=1950).plot()  # the same with another first year
 pm.inflation(country="Egypt", other="Japan").plot()  # what the same goods cost since 1999
 pm.accounts(country="Bolivia").plot()  # the parts of GDP
+pm.accounts(country="China").plot("years")  # the parts since 1980, and a rule about C that you can test
+pm.accounts(country="Germany").plot("prices")  # more goods, or higher prices?
 pm.cycle(country="Japan").plot()  # good and bad years, with a trend that you can bend
 pm.cycle(output=[100, 103, 107, 104, 105, 110]).plot()  # the same with your own numbers
 ```
@@ -187,6 +190,7 @@ A graph of the world puts a model beside many countries. **Play** lets the avera
 
 ```python
 pm.growth().plot("world")  # who became rich since 1950?
+pm.accounts().plot("world", country="India")  # what does the income of a country buy at home?
 pm.cycle().plot("world")  # in which years did output fall, and where?
 pm.money().plot("world")  # do prices follow money?
 pm.loan().plot("world")  # do banks pay more where prices rise faster?
@@ -236,7 +240,7 @@ These commands draw model graphs of the book [Data Science and Macroeconomic Mod
 
 - [Penn World Table 11.0](https://doi.org/10.34894/FABVLR) (Feenstra, Inklaar and Timmer 2015): output, capital, population, and exchange rates
 - [Maddison Project Database 2023](https://doi.org/10.34894/INZBF2) (Bolt and van Zanden 2025): income per person since 1870. When you show it in a graph, its authors ask you to cite the original papers for each country too. Its source sheet lists them.
-- [World Development Indicators](https://databank.worldbank.org/source/world-development-indicators) of the World Bank: the parts of GDP, trade, money, inflation, interest, researchers, and jobs
+- [World Development Indicators](https://databank.worldbank.org/source/world-development-indicators) of the World Bank: the parts of GDP, growth and prices, income in two kinds of prices, trade, money, inflation, interest, researchers, and jobs
 
 The [notes on the data](src/pymacro101/datasets/README.md) say what each number measures and list the changes.
 

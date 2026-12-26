@@ -18,6 +18,11 @@ def page_of(graph) -> dict:
     return json.loads(re.search(r'id="page">(.*?)</script>', graph.page(), re.S)[1])
 
 
+FIRST_MODEL = """
+    Y = 400, share = 0.6, G = 72, NX = 8
+    C = share Y           # consumption
+    I = Y - C - G - NX    # new tools
+"""
 WORKER = """apples per worker = 4, computers per worker = 1
 price of a computer = apples per worker / computers per worker"""
 
@@ -52,7 +57,7 @@ def all_graphs() -> dict:
         "inflation": pm.inflation(start=6, x=-2, years=4),
         "shocks": pm.shocks(e=3),
         "demand shock": pm.shocks(a=2, years=4),
-        "accounts": pm.accounts().change(I=25, imports=23),
+        "accounts": pm.accounts().change(I=90, imports=82),
         "money": pm.money(),
         "cycle": pm.cycle(),
         "economy": pm.economy(e=3).change(s=0.3),
@@ -81,6 +86,9 @@ def all_graphs() -> dict:
     graphs |= {"typed floor": pm.learn.labor("w = 6 \n L = 170 - 20 w \n without a job = 20 + 10 w - L").plot()}
     graphs |= {"real jobs": pm.jobs(country="Spain"), "world of jobs": pm.jobs().plot("world", country="Niger")}
     graphs |= {"two real rates": pm.jobs(country="Brazil", other="Japan").change(level=9)}
+    first = pm.learn.model(FIRST_MODEL, name="Islandia")
+    for name, own in (("own model", first), ("own model later", first.change("G = 96", share=0.5))):
+        graphs |= {name: own.plot(x="G", y="I"), f"{name}, two lines": own.plot(x="share", y=["C", "I"])}
     graphs |= {
         "real money": pm.money(country="Bolivia", other="Brazil"),
         "gaps in the data": pm.money(country="Ukraine"),

@@ -90,6 +90,17 @@ def _prices() -> pd.DataFrame:
 
 
 @lru_cache
+def _growth() -> pd.DataFrame:
+    """Growth of real output and of its prices, for countries without a break in the series."""
+    return _by_country(_file("growth_prices.csv"))
+
+
+@lru_cache
+def _dollars() -> pd.DataFrame:
+    return _by_country(_file("income_prices.csv"))
+
+
+@lru_cache
 def _output() -> pd.DataFrame:
     d = _penn()
     d = d.assign(output=d.output_millions / 1000)
@@ -153,6 +164,16 @@ TABLES: dict[str, tuple[str, str, Callable[[], pd.DataFrame]]] = {
         _interest,
     ),
     "output": ("output in billions of dollars of 2021, by country and year", PENN, _output),
+    "growth": (
+        "growth of real output and of its prices in percent, in 19 countries, by year since 2014",
+        BANK,
+        _growth,
+    ),
+    "dollars": (
+        "income per person in dollars, at the exchange rate and at common prices, by country and year since 2000",
+        BANK,
+        _dollars,
+    ),
     "currency": (
         "price of one US dollar and inflation in percent, by country and year",
         f"{PENN}; {BANK}",
@@ -197,6 +218,11 @@ COLUMNS: dict[str, dict[str, str]] = {  # what stands in each column
     "money": PRICES | {"money_growth": "percent a year"},
     "interest": PRICES | {"deposit_rate": "interest on savings, percent"},
     "output": {"output": "billions of dollars of 2021"},
+    "growth": {"output_growth": "percent a year", "price_growth": "percent a year"},
+    "dollars": {
+        "at_exchange_rate": "dollars of each year per person",
+        "at_common_prices": "dollars of each year per person, at the prices of the United States",
+    },
     "currency": PRICES | {"dollar_price": "price of one US dollar"},
     "income": {"income": "dollars of 2022 per person"},
     "researchers": {

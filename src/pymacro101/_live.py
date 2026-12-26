@@ -357,13 +357,14 @@ class Scene:
         name = self.state.start_name if r.get("start") else self.state.name
         return the(name) if r.get("article") else name
 
-    def _goes(self, a: float, b: float) -> str:
-        """rises from 2 to 4, falls from 2 to 1, or stays at 2"""
+    def _goes(self, a: float, b: float, many: bool = False) -> str:
+        """rises from 2 to 4, falls from 2 to 1, or stays at 2. Many things rise, fall, or stay."""
+        s = "" if many else "s"
         if abs(b - a) < 0.0005 * max(1, abs(a)):
-            return f"stays at {said(b)}"
+            return f"stay{s} at {said(b)}"
         if self.state.named:
-            return f"is {said(b)} instead of {said(a)}"
-        return f"{'rises' if b > a else 'falls'} from {said(a)} to {said(b)}"
+            return f"{'are' if many else 'is'} {said(b)} instead of {said(a)}"
+        return f"{'rise' if b > a else 'fall'}{s} from {said(a)} to {said(b)}"
 
     def story(self, s: dict) -> str:
         """The sentence under the title: what changed, and what it brings."""
@@ -378,7 +379,13 @@ class Scene:
             return " ".join(told + ([self.resolve(s["still"])] if s["still"] else []))
         inputs = [i for i in s["inputs"] if i["letter"] in changed]
         outcomes = [
-            {"words": o["words"], "plain": o["plain"], "now": self.resolve(o["now"]), "start": self.resolve(o["start"])}
+            {
+                "words": o["words"],
+                "plain": o["plain"],
+                "many": o.get("many", False),
+                "now": self.resolve(o["now"]),
+                "start": self.resolve(o["start"]),
+            }
             for o in s["outcomes"]
         ]
         tell = [self.resolve(t) for t in s.get("tell", [])]
@@ -399,7 +406,7 @@ class Scene:
                     for i in inputs
                 ]
             )
-            brings = join(tell or [f"{o['plain']} {self._goes(o['start'], o['now'])}" for o in outcomes])
+            brings = join(tell or [f"{o['plain']} {self._goes(o['start'], o['now'], o['many'])}" for o in outcomes])
             told.append(f"With {gives}, {brings}.")
         told += [self.resolve(n["text"]) for n in s["notes"] if self.moved(n["moved"])]
         return " ".join(t for t in told if t)

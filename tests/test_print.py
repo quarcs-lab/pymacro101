@@ -467,6 +467,66 @@ def test_new_money_and_jobs():
     assert (bad.L, bad.change(floor=5).L) == (50, 70)
 
 
+def test_the_numbers_of_the_lesson_about_gdp():
+    """What the notebook count-an-economy says about its graphs."""
+    island = pm.accounts(C=240, I=80, G=72, exports=80, imports=72)
+    assert "move I to 90 and imports to 82" in island.plot().text
+    assert "move I to 22 and imports to 20" in pm.accounts(C=60, I=20, G=18, exports=20, imports=18).plot().text
+    assert "Y stays at 400" in island.predict(I=90, imports=82, Y="up").text
+    assert island.change(G=96).Y == 424
+    model = "Y = 400, share = 0.6, G = 72, NX = 8\nC = share Y\nI = Y - C - G - NX  # new tools"
+    typed = pm.learn.model(model, name="Islandia")
+    said = "With G = 96 instead of 72, new tools fall from 80 to 56. The point moves along the line."
+    assert typed.change(G=96).plot(x="G", y="I").text == said
+    assert "new tools rise from 80 to 120. The whole line" in typed.change(share=0.5).plot(x="G", y="I").text
+    assert "new tools rise from 80 to 120" in repr(typed.change(share=0.5))
+    places = {s["letter"]: s["values"] for s in typed.plot(x="G", y="I")._picture.sliders}
+    assert 96 in places["G"] and 0.5 in places["share"] and 18 in places["NX"]
+    every = pm.data("spending").pivot(index="year", columns="country", values="C")
+    miss = {c: (every[c].dropna() - best).abs().mean() for c, best in (("France", 55), ("China", 44))}
+    assert miss["France"] == pytest.approx(0.6, abs=0.05) and miss["China"] == pytest.approx(5.1, abs=0.1)
+    assert all((every.China.dropna() - x).abs().mean() >= miss["China"] - 0.01 for x in range(30, 60))
+    france = pm.accounts(country="France").plot("years")._picture
+    assert "misses by" in json.dumps(france.story) and len(france.places["list"]) > 150
+    growth = pm.data("growth").set_index(["country", "year"]).loc[("Germany", 2023)]
+    assert growth[["output_growth", "price_growth"]].round(1).tolist() == [-1.0, 7.2]
+    money = (
+        "output in Germany grew by 6.1 percent in money. Prices grew by 7.2 percent, and real output fell by 1 percent"
+    )
+    assert money in pm.accounts(country="Germany").plot("prices").text
+    world = pm.accounts().plot("world", country="India").text
+    assert "$2,442" in world and "$9,886" in world and "33.8 times" in world and "8.4 times" in world
+    d = pm.data("dollars")
+    level = d.at_exchange_rate / d.at_common_prices
+    assert (level[d.year == 2023] > 1).sum() == 6 and level[(d.country == "Japan") & (d.year == 2000)].item() > 1.4
+
+
+def test_what_counts():
+    """The game about GDP: five of the ten things count."""
+    from pymacro101.models.island import THINGS
+
+    graph = pm.accounts().plot("counts")
+    right = {i: float(counts) for i, (_, _, counts, _) in THINGS.items()}
+    assert (len(right), sum(right.values())) == (10, 5)
+
+    def said(now):
+        state = type(graph._state)(**{**graph._state.__dict__, "now": graph._state.now | now})
+        return type(graph)(graph._engine, graph._before, state, graph._picture).text
+
+    assert "Your GDP is 245 coins, and all answers are right" in said(right | {"check": 1.0})
+    assert "are right" not in said(right)
+    assert "9 of your 10 answers are right" in said(right | {"check": 1.0, "gift": 1.0})
+
+
+def test_a_country_with_an_older_year_says_why():
+    assert "In 2019 (the newest year in which the parts add up" in pm.accounts(country="Kenya").plot().text
+    assert "newest" not in pm.accounts(country="Kenya", year=2019).plot().text
+    assert "newest" not in pm.accounts(country="Ghana").plot().text
+    with pytest.raises(ValueError, match="19 countries without a break"):
+        pm.accounts(country="Peru").plot("prices")
+    assert "begin later" in json.dumps(pm.accounts(country="Bolivia").plot("prices")._picture.story)
+
+
 PRINTED = {
     "try-the-model-of-money": [
         "pm.money().plot()",
@@ -496,6 +556,18 @@ PRINTED = {
         'pm.cycle().plot("world", country="Bolivia")',
         'pm.inflation(country="Egypt", other="Japan").plot()',
         'pm.trade().plot("world", country="Viet Nam")',
+    ],
+    "count-an-economy": [
+        'pm.accounts().plot("counts")',
+        "pm.accounts(C=240, I=80, G=72, exports=80, imports=72)",
+        "island.plot()",
+        'island.plot("prices")',
+        "pm.learn.model(",
+        'islandia.plot(x="G", y="I")',
+        'pm.accounts(country="Ghana").plot()',
+        'pm.accounts(country="China").plot("years")',
+        'pm.accounts(country="Germany").plot("prices")',
+        'pm.accounts().plot("world", country="India")',
     ],
     "try-the-model-of-saving": [
         "pm.saving(A=2, s=0.2, d=0.1, k=8).plot()",

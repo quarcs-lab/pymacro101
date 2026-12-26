@@ -60,7 +60,9 @@ def model(text: str, name: str = "My model") -> Model:
     Each line is a number (A = 2), an equation (y = A k^(1/3)), or a letter to find (P = ?).
     The words after # say what a letter means. The graph gets a slider for each number.
     """
-    return Model(text, name)
+    made = Model(text, name)
+    made.speak = "level"  # "new tools fall from 80 to 56" says more about an unknown model than "70 percent"
+    return made
 
 
 def _typed(kind: type[Model], text: str, name: str, fast: Callable) -> Model:
@@ -222,7 +224,7 @@ def accounts(text: str, name: str = "Islandia") -> Model:
     """GDP and its parts, written by you.
 
     pm.learn.accounts('''
-        C = 60, I = 20, G = 18, exports = 20, imports = 18
+        C = 240, I = 80, G = 72, exports = 80, imports = 72
         NX = exports - imports
         Y = C + I + G + NX
     ''').plot()

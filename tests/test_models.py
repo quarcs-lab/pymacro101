@@ -328,11 +328,12 @@ def test_an_arrow_without_a_length_is_hidden():
 
 def test_accounts_count_what_the_island_makes():
     island = pm.accounts()
-    oven = island.change(I=25, imports=23)
-    assert island["Y"] == oven["Y"] == 100 and "GDP stays at 100" in oven.plot().text
-    assert island.change(C=65)["Y"] == 105
+    assert island._numbers == pm.accounts(C=240, I=80, G=72, exports=80, imports=72)._numbers
+    machine = island.change(I=90, imports=82)
+    assert island["Y"] == machine["Y"] == 400 and "GDP stays at 400" in machine.plot().text
+    assert island.change(C=250)["Y"] == 410
     twice = island.change(P=2)
-    assert (twice["nominal GDP"], twice["Y"]) == (200, 100)
+    assert (twice["nominal GDP"], twice["Y"]) == (800, 400)
     assert "only the prices change" in twice.plot("prices").text
 
 

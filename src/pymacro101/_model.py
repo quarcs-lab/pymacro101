@@ -285,9 +285,10 @@ class Model:
     def _sentence(self) -> str:
         """The change in words: with 8 times the tools per person, Islandia has twice the income per person."""
         d = Drawing(self)
-        main = next((y for _, y in self.axes if y in self._values and y not in self._numbers), None) or next(
-            (i for i in self._values if i not in self._numbers), None
-        )
+        results = [i for i in self._values if i not in self._numbers]
+        if not self.keywords:
+            results.reverse()  # the own model of a student ends with the result that it is about
+        main = next((y for _, y in self.axes if y in results), None) or next(iter(results), None)
         if main is None or d.other:
             return ""
         return Graph(d.engine, None, d.state, _only_story(d.story([d.outcome(main)], list(self._numbers), "", []))).text

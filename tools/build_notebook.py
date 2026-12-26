@@ -706,7 +706,12 @@ Section 3 said that the interest rate should be higher where prices rise faster.
 
 **Try this:** move **R** to 0. On this line, savings keep their value and gain nothing.""",
     ("python", 'pm.loan().plot("world", country="Turkey")'),
-    """**What happened?** Banks pay more where prices rise faster, as the model says. But in five of the twelve countries they paid less than inflation. Savers there lost a little every year.
+    """**What happened?** Banks pay more where prices rise faster, as the model says. But in five of the twelve countries they paid less than inflation on average:
+
+- In Bolivia, Kenya and Mexico, the gap was about 2 points a year or less.
+- In Egypt it was about 4 points, and in Nigeria about 5.
+
+Such gaps add up. After 23 years, money left in a bank in Egypt or Nigeria could buy less than half of what it bought at the start. Even the smaller gap in Mexico took more than a third.
 
 And a surprise? Here is Turkey, year by year.
 

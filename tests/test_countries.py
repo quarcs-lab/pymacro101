@@ -160,3 +160,17 @@ def test_only_similar_countries_catch_up():
         assert abs(np.polyfit(first, growth, 1)[0]) < 0.15
     assert income.min().min() > 2**8.9
     assert income.max().max() < 2**17.8
+
+
+def test_savers_lost_most_in_egypt_and_nigeria():
+    """The notebook about money says so, with the averages of the graph of the world."""
+    d = pm.data("interest").query("year >= 2002")
+    mean = d.groupby("country")[["deposit_rate", "inflation"]].mean()
+    gap = (mean.inflation - mean.deposit_rate).loc[lambda x: x > 0]
+    assert set(gap.index) == {"Bolivia", "Kenya", "Mexico", "Egypt", "Nigeria"}
+    assert gap[["Bolivia", "Kenya", "Mexico"]].max() < 2.1
+    assert (round(gap["Egypt"]), round(gap["Nigeria"])) == (4, 5)
+    kept = d.assign(x=(1 + d.deposit_rate / 100) / (1 + d.inflation / 100)).groupby("country").x
+    assert (kept.size()[gap.index] == 23).all()
+    assert kept.prod()[["Egypt", "Nigeria"]].max() < 0.5
+    assert 0.5 < kept.prod()["Mexico"] < 2 / 3

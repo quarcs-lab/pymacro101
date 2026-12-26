@@ -27,6 +27,188 @@ def badge(name: str) -> str:
     )
 
 
+START = [
+    f"""# Start here: four big questions
+
+{badge("start-here")}
+
+Why are some countries rich? Why do bad years come? Why do prices rise? And what do countries do for each other? These are four big questions about the economy, and you will look at each of them with a graph that moves.
+
+This is a **notebook**: a page with text and with gray boxes, which are called cells. Each cell holds a short program in the language Python.
+
+{HOW}
+
+Google may say that it did not write this notebook. Choose **Run anyway**.""",
+    ("python", INSTALL),
+    AGAIN,
+    """## 1. Your first line of Python
+
+Two islands start with an income of 100 for each person. Both grow by 1 percent a year. The next cell draws them.
+
+The line has four parts. `pm` is the short name of the library, a box of tools for this course. `growth` is the topic. The numbers in parentheses are the growth of the first island and of the second one. And `.plot()` asks for a graph.
+
+**Predict:** you will see only one line. Why?""",
+    ("python", "pm.growth(1, 1).plot()"),
+    """**What happened?** Both islands do the same in every year, so one line lies on top of the other. After 60 years, both have an income of 182.
+
+**Predict:** the second island finds a way to grow by 3 percent, year after year. How wide is the gap after 60 years: does it have twice, three times, or five times the income of its neighbor? Write your number down.
+
+**Try this:** go back to the graph, and pull the slider **second** to 3. You can also type the number at its right side. Then read the sentence under the title.
+
+**What happened?** The gap is wide: 3.24 times. In one year, growth of 1 percent and growth of 3 percent look almost the same. After a life of work, they do not. Look at the numbers at the left side too: the axis changed, because the new line needs more room.""",
+    """## 2. Where does the large gap come from?
+
+You can give the islands names. This table shows their income in the first years.
+
+**Predict:** in the first year, Mainland gains 3. Does it gain 3 in the second year too?""",
+    ("python", 'pm.growth(1, 3, names=["Islandia", "Mainland"]).table("y1", "y2", years=5)'),
+    """**What happened?** Mainland gains 3.00 in the first year and 3.09 in the second one, because 3 percent of 103 is more than 3 percent of 100. So growth also grows. Economists call this **compound growth**. In one year you do not see it, but after 60 years it is the larger part of the gain.
+
+**Predict:** now both islands are faster, with growth of 2 and of 4 percent. Again there are 2 points between them. Does the gap become wider than before, or not? Replace the 5 by your own number, and run the cell.""",
+    ("python", "pm.growth(2, 4).predict(gap=5)"),
+    """**What happened?** The gap is about the same, 3.21 and not 3.24. What matters for the gap is how many points lie between the two growth rates.""",
+    """## 3. Which job would you take?
+
+Compound growth also works for wages. Two firms offer you a job:
+
+- **Job A** pays 100 coins a day, and the wage rises by 2 percent every year.
+- **Job B** pays 120 coins a day, but the wage rises by only 1 percent every year.
+
+**Predict:** in which year does Job A pay more for the first time?
+
+**Try this:** point at the two lines where they cross, and read the year.""",
+    ("python", 'pm.growth(2, 1, start=120, years=40, names=["Job A", "Job B"]).plot()'),
+    """**What happened?** Job A pays more from year 19 on. After 40 years, its wage is about a quarter higher than the wage of Job B.
+
+**A question without a right answer:** which job would you take if you want to stay for five years? And for your whole life of work? Countries have the same problem: some decisions help today, and others help the people of later years.""",
+    """## 4. What to do with a red text
+
+Sooner or later you type something wrong, and a long red text appears. Nothing is broken. Go straight to the end of the red text, because the reason stands in its last line.
+
+**Try this:** spoil the line below on purpose, in each of these ways. Run it, read the last line, and repair it.
+
+1. Write `growht` in place of `growth`.
+2. Take the comma away.
+3. Write `.plott()` in place of `.plot()`.""",
+    ("python", "pm.growth(1, 3).plot()"),
+    """## 5. Why are some countries rich?
+
+Now two real countries. In 1950, Japan and Bolivia had almost the same income per person, about 3,900 dollars. **Income per person** means: add up what everybody earns in a year, and share it equally among all people, children too.
+
+The dashed line shows what steady growth would do, with the same percentage in every year. It starts at the income of Japan.
+
+**Predict:** which steady growth brings Japan from its income of 1950 to its income of 2022?
+
+**Try this:** move **growth** until the dashed line ends where the line of Japan ends.""",
+    ("python", 'pm.growth(country="Japan", other="Bolivia", since=1950).plot()'),
+    """**What happened?** Japan needs 3.6 percent a year. Bolivia grew by 1.1 percent a year, and today Japan has almost six times its income.
+
+But the real line is not steady. Until 1990 Japan grew much faster than the dashed line, and later much more slowly. An average hides this.
+
+Be careful with this comparison. A few years before 1950, a war destroyed a large part of Japan, and some of its fast growth was a recovery.
+
+**Your task:** what happened before 1950? Take `, since=1950` out of the cell, and run it again.""",
+    """## 6. And the rest of the world?
+
+Each point is a country. A point at the right side was rich in 1950. A point high up is rich in the year of the slider. A country on the black line has not moved since 1950.
+
+**Predict:** did every country become richer between 1950 and 2022?
+
+**Try this:** press **Play**, and follow the blue point. Then find your own country in the list.""",
+    ("python", 'pm.growth().plot("world", country="Bolivia")'),
+    """**What happened?** Most points climb far above the black line. More than half of the countries have over four times their income of 1950. But eight countries are poorer than they were.
+
+The graph shows who became rich, and it does not say why. For this we need models, small economies that we can move and test. The islands of the first sections were such a model.""",
+    """## 7. Why do bad years come?
+
+The **output** of a country is all that its people make in a year: bread, haircuts, software, and much more. It grows in most years. When it falls, many people lose their job.
+
+Each bar is one year. It shows how many countries, of every 100, produced less than in the year before. The blue bars are the bad years of one country.
+
+**Predict:** in which two years did output fall in the most countries?
+
+**Try this:** point at the bars. Then move **limit** to 2. Now a year counts as bad when output grows by less than 2 percent.""",
+    ("python", 'pm.cycle().plot("world", country="Bolivia")'),
+    """**What happened?** The highest bar is 2020, with 76 of 100 countries, because a pandemic closed shops and schools. The next one is 2009, with 39 of 100, after a crisis of banks that began in the United States. Bolivia had a good year in 2009, and its longest bad time was from 1982 to 1986.
+
+No year is good everywhere. But the bar after the highest one is very low: most countries grew again in 2021.
+
+**Your task:** find a country that you know. Did its bad years come together with those of other countries, or alone?""",
+    """## 8. Why do prices rise?
+
+Imagine a shopping basket that cost 100 coins in 1999. You buy the same things again every year and keep the bill. The graph shows these bills for Egypt and for Japan. The coins are the money of each country, and the things are those that its people often buy.
+
+**Predict:** how high are the two bills after 25 years?
+
+**Try this:** move **inflation** until the dashed line ends at the price in Egypt. **Inflation** is the growth of prices, in percent a year.""",
+    ("python", 'pm.inflation(country="Egypt", other="Japan").plot()'),
+    """**What happened?** The basket costs 1,421 coins in Egypt and only 111 in Japan. Egypt had an average inflation of 11.2 percent a year, and Japan had 0.4. This is compound growth again, and now prices grow, not incomes.
+
+Does this mean that people in Egypt are poorer than before? The graph cannot tell you, because wages changed too.
+
+**Your task:** choose the United States in the list, and then your own country. Is there a country where the basket became cheaper?""",
+    """## 9. What do countries do for each other?
+
+What a country sells abroad are its **exports**, and what it buys abroad are its **imports**. Goods count, and services such as travel too. The graph measures both in percent of **GDP**, which is another name for output.
+
+**Predict:** who exports a larger part of its output, Viet Nam or the United States?
+
+**Try this:** read the sentence under the title. Then choose the United States in the list.""",
+    ("python", 'pm.trade().plot("world", country="Viet Nam")'),
+    """**What happened?** Viet Nam sells 87 percent of its output abroad, and the United States only 11 percent. A large country finds most buyers at home. In the sentence, NX is the difference between exports and imports.
+
+Be careful with one step. Many ships that leave Singapore carry goods that came from another country and got only a small change. The full price counts as exports, but only the small change counts as output of Singapore. So its exports are larger than its output.""",
+    """## 10. Your own experiment
+
+1. How many years does the second island of Section 1 need to become ten times as rich as the first one? Use `pm.growth(1, 3, years=100).plot()`, and try other numbers of years.
+2. Find a country that was as rich as Bolivia in 1950 and is much richer or much poorer today. Use the graph of Section 6. What would you like to know about this country?
+3. Write one question of your own that a slider can answer. Predict, move, and explain the result in two sentences.
+
+**Where to go next:** each big question has its own notebooks. [Why are some countries richer than others?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-production-model.ipynb) is a good second one.""",
+    """## 11. Extra: the same results in plain Python
+
+You can skip this part. It shows that the library hides nothing. A **loop** repeats the same step for every year. In each step, income grows by its percentage:""",
+    (
+        "python",
+        """import plotly.graph_objects as go
+
+first, second = 100, 100
+years, firsts, seconds = [], [], []
+
+for year in range(61):
+    years.append(year)
+    firsts.append(first)
+    seconds.append(second)
+    first = first * 1.01  # 1 percent more
+    second = second * 1.03  # 3 percent more
+
+fig = go.Figure()
+fig.add_scatter(x=years, y=firsts, mode="lines", name="first island")
+fig.add_scatter(x=years, y=seconds, mode="lines", name="second island")
+fig.update_layout(
+    title="Two islands, two growth rates",
+    xaxis_title="Year",
+    yaxis_title="Income, first year = 100",
+    template="plotly_white",
+)
+fig""",
+    ),
+    "Both ways give the same gap after 60 years:",
+    (
+        "python",
+        """pm.table(
+    {
+        "one line": pm.growth(1, 3).simulate(years=60).data["gap"].iloc[-1],
+        "plain Python": seconds[-1] / firsts[-1],
+    },
+    title="How many times as rich is the second island?",
+    decimals=4,
+)""",
+    ),
+    """**Sources:** income per person comes from the Maddison Project Database 2023 (Bolt and van Zanden 2025, CC BY 4.0), in dollars of 2022 that buy about the same in every country. Its authors ask to cite the original papers of each country too, and the source sheet of the database lists them. Output comes from the Penn World Table 11.0 (Feenstra, Inklaar and Timmer 2015, CC BY 4.0), for countries with at least one million people. Prices, exports, and imports come from the World Development Indicators of the World Bank (series FP.CPI.TOTL.ZG, NE.EXP.GNFS.ZS, and NE.IMP.GNFS.ZS, CC BY 4.0).""",
+]
+
+
 PRODUCTION = [
     f"""# Why are some countries richer than others?
 
@@ -1159,6 +1341,7 @@ Nobody can see a trend. Economists have to choose how much it may bend.
 ]
 
 NOTEBOOKS = {
+    "start-here": START,
     "try-the-production-model": PRODUCTION,
     "try-the-model-of-saving": SAVING,
     "try-the-model-of-ideas": IDEAS,

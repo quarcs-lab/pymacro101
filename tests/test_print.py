@@ -488,6 +488,15 @@ PRINTED = {
         "islandia.change(A=6).steps()",
         'usa.compare("Poland", "Brazil", "India"',
     ],
+    "start-here": [
+        "pm.growth(1, 1).plot()",
+        "pm.growth(2, 1, start=120, ",
+        'pm.growth(country="Japan", other="Bolivia", since=1950).plot()',
+        'pm.growth().plot("world", country="Bolivia")',
+        'pm.cycle().plot("world", country="Bolivia")',
+        'pm.inflation(country="Egypt", other="Japan").plot()',
+        'pm.trade().plot("world", country="Viet Nam")',
+    ],
     "try-the-model-of-saving": [
         "pm.saving(A=2, s=0.2, d=0.1, k=8).plot()",
         "pm.learn.saving(",
@@ -532,3 +541,19 @@ def test_the_notebooks_keep_their_names(name):
     code = "\n".join("".join(c["source"]) for c in json.loads(file.read_text(encoding="utf-8"))["cells"])
     for command in PRINTED[name]:
         assert command in code
+
+
+def test_the_numbers_of_the_first_lesson():
+    """The notebook "Start here" names these results."""
+    assert pm.growth(1, 1).simulate(years=60).data["y1"].iloc[-1] == pytest.approx(181.67, abs=0.01)
+    jobs = pm.growth(2, 1, start=120).simulate(years=40).data
+    assert int((jobs.y1 > jobs.y2).idxmax()) == 19 and round(1 / jobs.gap.iloc[-1], 2) == 1.24
+    income = pm.data("income").pivot(index="year", columns="country", values="income")
+    japan, bolivia = income["Japan"], income["Bolivia"]
+    rates = [100 * ((c[2022] / c[1950]) ** (1 / 72) - 1) for c in (japan, bolivia)]
+    assert [round(r, 1) for r in rates] == [3.6, 1.1] and round(japan[2022] / bolivia[2022], 1) == 5.9
+    every = income.loc[1950:2022].dropna(axis=1)
+    times = every.loc[2022] / every.loc[1950]
+    assert ((times > 4).sum(), (times < 1).sum(), len(times)) == (76, 8, 142)
+    trade = pm.data("spending").query("year == 2023").set_index("country").exports
+    assert [round(trade[c]) for c in ("Viet Nam", "United States")] == [87, 11] and trade["Singapore"] > 100

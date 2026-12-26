@@ -45,6 +45,16 @@ def test_the_parts_of_gdp_add_up():
         (lambda: pm.growth(country="Jpan"), "Did you mean 'Japan'"),
         (lambda: pm.growth(country="Japan", other="Japan"), "Both countries are Japan"),
         (lambda: pm.growth(other="Japan"), "come alone"),
+        (lambda: pm.growth(since=1950), "needs a real country"),
+        (lambda: pm.growth(country="Japan", since=2020), "from 1870 to 2012"),
+        (lambda: pm.growth(country="Japan", other="Bolivia", since=1870), "so write since=1890"),
+        (lambda: pm.growth(country="Japan", names=["a", "b"]), "come alone"),
+        (lambda: pm.inflation(country="Egpt"), "Did you mean 'Egypt'"),
+        (lambda: pm.inflation(country="Egypt", x=2), "come alone"),
+        (lambda: pm.inflation(country="Egypt", since=1960), "from 1980 to 2014"),
+        (lambda: pm.inflation(country="Venezuela"), "Choose another country"),
+        (lambda: pm.inflation(country="Egypt").simulate(years=3), "only the steady inflation can change"),
+        (lambda: pm.cycle().plot("world", country="Malta"), "less than one million people"),
         (lambda: pm.growth(country="Japan", first=3), "come alone"),
         (lambda: pm.growth(country="Japan").simulate(growth=[1, 2]), "only the steady growth can change"),
         (lambda: pm.growth(country="Japan").change(me=3), "Only the steady growth"),
@@ -177,3 +187,34 @@ def test_savers_lost_most_in_egypt_and_nigeria():
     assert (kept.size()[gap.index] == 23).all()
     assert kept.prod()[["Egypt", "Nigeria"]].max() < 0.5
     assert 0.5 < kept.prod()["Mexico"] < 2 / 3
+
+
+def test_a_first_year_for_real_countries():
+    both = pm.growth(country="Japan", other="Bolivia", since=1950)
+    assert list(both.data.iloc[0]) == [3950, 3950, 3885] and list(both.data.index)[::72] == ["1950", "2022"]
+    assert both.plot().title == "Income in Japan and in Bolivia since 1950"
+    assert "This is 12.5 times as much" in both.plot().text
+    assert "You found it" in both.change(growth=3.6).plot().text
+    assert "$5,492 in 1938" in pm.growth(country="Japan", since=1938).plot().text
+
+
+def test_bad_years():
+    graph = pm.cycle().plot("world", country="Bolivia")
+    assert graph.title == "Bad years in Bolivia and in 127 countries"
+    assert "output fell in 7 of 53 years" in graph.text and "it fell in 76 of 100 countries" in graph.text
+    assert "fell in 0 of 53 years, so no bar is blue" in pm.cycle().plot("world", country="Egypt").text
+    gray, blue = (np.array(t.y) for t in graph.figure.data)
+    tall = dict(zip(graph.figure.data[0].x, gray + blue, strict=True))
+    assert [round(tall[t]) for t in (1983, 2009, 2020, 2021)] == [35, 39, 76, 3] and min(tall.values()) > 0
+    assert [int(x) for x, y in zip(graph.figure.data[1].x, blue, strict=True) if y] == [1980, *range(1982, 1987), 2020]
+
+
+def test_the_price_of_a_basket():
+    egypt = pm.inflation(country="Egypt", other="Japan")
+    assert "cost 1,421 coins in 2024 in Egypt and 111 in Japan" in egypt.plot().text
+    assert "You found it" in egypt.change(inflation=11.2).plot().text
+    last = egypt._prices().loc[2024]
+    names = ["France", "South Korea", "United States", "Bolivia", "India", "Kenya", "Türkiye"]
+    assert [round(last[i]) for i in names] == [152, 185, 188, 276, 436, 743, 9952]
+    assert (len(last), last.min() > 100) == (153, True)
+    assert "in 2010 cost" in pm.inflation(country="Japan", since=2010).plot().text

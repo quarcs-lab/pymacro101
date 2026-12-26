@@ -30,7 +30,7 @@ from pymacro101.models.promises import budget, loan
 from pymacro101.models.shortrun import inflation, policy, shocks, spending
 from pymacro101.models.world import currency, trade
 
-__version__ = "0.12.1"
+__version__ = "0.13.0"
 __all__ = [
     "accounts",
     "budget",
@@ -56,6 +56,16 @@ __all__ = [
     "table",
     "trade",
 ]
+
+
+def __getattr__(word: str):
+    """Python asks here only for a name that the library does not have, such as pm.growht."""
+    if word.startswith("_"):
+        raise AttributeError(f"module 'pymacro101' has no attribute {word!r}")
+    from pymacro101._words import suggest
+
+    known = " It has: " + ", ".join(__all__) + "."
+    raise AttributeError(f"The library has no {word!r}." + (suggest(word, __all__) or known))
 
 
 def __dir__() -> list[str]:

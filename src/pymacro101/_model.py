@@ -11,6 +11,7 @@ import html
 import re
 from collections.abc import Callable
 
+import numpy as np
 import pandas as pd
 
 from pymacro101 import _equations as eq
@@ -48,6 +49,11 @@ class Result:
             raise ValueError("This result has no graph. Use .table() to see its numbers.")
         return self._draw(*args, **options)
 
+    def __getattr__(self, word: str):
+        if word.startswith("_"):
+            raise AttributeError(word)
+        raise no_such_command("result", word, ["plot", "table"], [])
+
     def table(self, *columns: str, every: int | None = None) -> Table:
         """The numbers as a table. A long table shows only some of its years.
 
@@ -69,6 +75,23 @@ class Result:
 
     def _repr_html_(self) -> str:
         return self.table()._repr_html_()
+
+
+def whole_number(years: object, time: str = "year") -> int:
+    """The number of years of a graph or a table."""
+    good = isinstance(years, (int, float, np.integer, np.floating)) and years == years and 1 <= years <= 2000
+    if not good or int(years) != years:
+        raise ValueError(f"{time}s= needs a whole number from 1 to 2,000, such as {time}s=10, not {years!r}.")
+    return int(years)
+
+
+def no_such_command(kind: str, word: str, commands: list[str], letters: list[str]) -> AttributeError:
+    """The answer to a mistyped command, such as .plott(). It is short when the library can guess the right word."""
+    told = f"This {kind} has no {word!r}."
+    if hint := suggest(word, [*commands, *letters]):
+        return AttributeError(told + hint)
+    told += f" Its commands are {', '.join(f'.{c}()' for c in commands)}."
+    return AttributeError(told + (f" Its letters are {', '.join(letters)}." if letters else ""))
 
 
 class Maths:
@@ -120,6 +143,9 @@ class Check:
     def _repr_html_(self) -> str:
         rows = "".join(f"<p>{html.escape(row)}</p>" for row in self.text.splitlines())
         return rows + (self._graph._repr_html_() if self._graph else "")
+
+
+COMMANDS = ["plot", "table", "predict", "change", "compare", "simulate", "steps", "equations", "check", "python"]
 
 
 class Model:
@@ -185,7 +211,9 @@ class Model:
         name = eq.GREEK.get(letter, letter)
         if name in values:
             return values[name]
-        raise AttributeError(f"This model has no {letter!r}. It has: {', '.join(values)}.")
+        if letter.startswith("_"):
+            raise AttributeError(letter)
+        raise no_such_command("model", letter, COMMANDS, [i for i in values if i not in self.hidden and i != "me"])
 
     def __getitem__(self, letter: str) -> float:
         """islandia["y"] is the same as islandia.y. It also works for a name such as "past π"."""
@@ -611,11 +639,7 @@ class Model:
         years = self._how_long(years, values)
         values = self._own_names(values)
         if years is not None:
-            if int(years) != years or not 1 <= years <= 2000:
-                raise ValueError(
-                    f"{self.time}s= needs a whole number from 1 to 2,000, such as {self.time}s=10, not {years!r}."
-                )
-            return self._simulate_years(int(years), values)
+            return self._simulate_years(whole_number(years, self.time), values)
         if len(values) != 1:
             raise ValueError(
                 f"Choose one letter and its values, for example .simulate({self._keyword(self.inputs[0])}=[1, 2, 3])."
@@ -694,7 +718,9 @@ class Model:
             """Draw one letter of the table."""
             return Drawing(self, plan=plan).path(self._column(table, y), years, self.time)
 
-        return Result(f"{self.place}, {years} {self.time}s", table, draw, "", self.meaning, self._usual(table))
+        # a number of year 0 becomes a column for all years
+        meaning = {i: m.removesuffix(f" in {self.time} 0") for i, m in self.meaning.items()}
+        return Result(f"{self.place}, {years} {self.time}s", table, draw, "", meaning, self._usual(table))
 
     def compare(self, *others) -> Result:
         """The numbers of several economies, side by side."""

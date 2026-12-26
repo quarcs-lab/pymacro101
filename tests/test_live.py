@@ -92,6 +92,13 @@ def all_graphs() -> dict:
     graphs |= {"typed loan": pm.learn.loan("i = 4 \n π = 2 \n R = ? \n i = R + π").change(i=9)}
     hole = "G = 20, T = 15, ΔB = 0, V = 4, output growth = 3 \n ΔM = ? \n G = T + ΔB + ΔM"
     graphs |= {"typed budget": pm.learn.budget(hole)}
+    graphs |= {
+        "equal islands": pm.growth(1, 1, names=["Islandia", "Mainland"]),
+        "lines cross": pm.growth(2, 1, start=120),
+    }
+    graphs |= {"since 1950": pm.growth(country="Japan", other="Bolivia", since=1950)}
+    graphs |= {"bad years": pm.cycle().plot("world", country="Bolivia")}
+    graphs |= {"basket": pm.inflation(country="Egypt"), "two baskets": pm.inflation(country="France", other="Japan")}
     graphs = {name: g.plot() if hasattr(g, "graphs") else g for name, g in graphs.items()}
     return graphs
 

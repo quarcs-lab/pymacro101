@@ -414,3 +414,49 @@ def test_a_graph_asks_for_a_missing_line():
 def test_a_curve_without_an_end_keeps_its_picture():
     for graph in (pm.currency().plot("prices"), pm.currency().predict("prices = 4", "normal E = 200")):
         assert graph.figure.layout.yaxis.range[1] < 400
+
+
+def test_two_equal_islands_and_their_names():
+    graph = pm.growth(1, 1).plot()
+    assert "both islands have the same income" in graph.text and "?" in graph.text
+    names = {a.text: a.yshift for a in graph.figure.layout.annotations}
+    assert names == {"first": -9, "second": 9}  # the names of two equal lines do not cover each other
+    moved = pm.growth(1, 1).change(second=3).plot()
+    assert "3.24 times the income of the first one" in moved.text
+    assert {a.yshift for a in moved.figure.layout.annotations} == {0}
+    named = pm.growth(1, 3, names=["Islandia", "Mainland"])
+    assert "Mainland has 3.24 times the income of Islandia" in named.plot().text
+    assert named.plot().title == "Islandia and Mainland, two growth rates"
+    assert "growth of Mainland, percent a year" in repr(named)
+    assert "the lines cross" in pm.growth(2, 1, start=120).plot().text
+    for wrong in (["Islandia"], "Islandia", ["a", "a"], [1, 2]):
+        with pytest.raises(ValueError, match="two different names"):
+            pm.growth(1, 3, names=wrong)
+
+
+@pytest.mark.parametrize("years", [0, -3, 2.5, "ten", None])
+def test_a_graph_needs_a_whole_number_of_years(years):
+    with pytest.raises(ValueError, match="whole number from 1 to 2,000"):
+        pm.growth(1, 3, years=years)
+
+
+def test_a_mistyped_command_gets_a_short_answer():
+    for call, hint in [
+        (lambda: pm.growht, "The library has no 'growht'. Did you mean 'growth'?"),
+        (lambda: pm.growth(1, 3).plott(), "This model has no 'plott'. Did you mean 'plot'?"),
+        (lambda: pm.growth(1, 3).simulate(years=3).plott(), "This result has no 'plott'. Did you mean 'plot'?"),
+    ]:
+        with pytest.raises(AttributeError) as told:
+            call()
+        assert str(told.value) == hint
+    with pytest.raises(AttributeError, match="It has: accounts"):
+        pm.xyz  # noqa: B018
+    with pytest.raises(AttributeError, match="Its commands are .plot"):
+        pm.growth(1, 3).xyz  # noqa: B018
+
+
+def test_a_wrong_prediction_stays_in_the_picture():
+    graph = pm.growth(2, 4).predict(gap=5)
+    assert graph.figure.layout.yaxis.range[1] > 5 * 328
+    table = pm.growth(1, 3, names=["Islandia", "Mainland"]).table("y1", "y2", years=5)
+    assert "in year 0" not in table._repr_html_() and "income of Mainland" in table._repr_html_()

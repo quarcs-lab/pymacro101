@@ -40,9 +40,10 @@ class World(Model):
         "me": "the country with a name",
         "output growth": "growth of output, percent a year",
         "R": "real interest rate, percent a year",
+        "limit": "a bad year has less growth than this, percent",
     }
     limits = {"output growth": (-50, 1000, "It is a growth rate in percent a year, from −50 to 1,000.")}
-    reach = {"output growth": (-2.0, 10.0), "R": (-6.0, 8.0)}
+    reach = {"output growth": (-2.0, 10.0), "R": (-6.0, 8.0), "limit": (-10.0, 6.0)}
 
 
 def _cloud(me: str, countries: list[str], numbers: dict[str, float], year: int) -> tuple[World, Drawing, dict]:
@@ -229,12 +230,12 @@ def trade_world(country: str) -> Graph:
     )
 
 
-def _find(country: str, names: list[str], table: str) -> str:
+def _find(country: str, names: list[str], table: str, why: str = "") -> str:
     """The country in the picture. Some countries are in the data, but not for all years."""
     every = data(table).drop_duplicates("country")
     found = country_name(country, every.country, every.code, table)
     if found not in names:
-        raise ValueError(f"{found} has no data for some of the years, so this graph leaves it out.")
+        raise ValueError(f"{found} has no data for some of the years{why}, so this graph leaves it out.")
     return found
 
 
@@ -711,6 +712,15 @@ class RealGrowth(Model):
     example = "growth = 3"
     country = ""  # the name in the data, also after a change of the name
     other: str | None = None
+    since: int | None = None  # the first year of the graph, when a student chooses one
+
+    def _incomes(self) -> pd.DataFrame:
+        """One column for each country, and only the years that the graph shows."""
+        every = data("income").pivot(index="year", columns="country", values="income")
+        if self.since is None:
+            return every
+        # a country without a number for the first year has no fair start beside the others
+        return every.loc[every.index >= self.since, every.loc[self.since].notna()]
 
     def change(self, *lines: str, name: str | None = None, **new: float) -> RealGrowth:
         if set(new) - {"growth"} or any(not line.replace(" ", "").startswith("growth=") for line in lines):
@@ -720,12 +730,12 @@ class RealGrowth(Model):
     @property
     def data(self) -> pd.DataFrame:
         """Income in each year with data, and income with steady growth from the first year on."""
-        d = data("income")
-        mine = d[d.country == self.country].set_index("year").income
+        every = self._incomes()
+        mine = every[self.country].dropna().rename(None)
         steady = mine.iloc[0] * (1 + self["growth"] / 100) ** (mine.index - mine.index[0])
         table = pd.DataFrame({"income": mine, "steady growth": steady})
         if self.other:
-            table[self.other] = d[d.country == self.other].set_index("year").income
+            table[self.other] = every[self.other]
         table.index = pd.Index([str(i) for i in table.index], name="year")
         return table
 
@@ -740,8 +750,9 @@ class RealGrowth(Model):
     def _draw_path(self) -> Graph:
         d = Drawing(self)
         d.shift = ["growth"]
-        every = data("income").pivot(index="year", columns="country", values="income")
-        every = every[(every.index >= FIRST) | (every.index % 5 == 0)]  # every fifth year before 1950
+        every = self._incomes()
+        # every fifth year before 1950, and the year that the student chose
+        every = every[(every.index >= FIRST) | (every.index % 5 == 0) | (every.index == self.since)]
         names, years = list(every.columns), [int(t) for t in every.index]
         full = [every[i].dropna() for i in names]
         me = d.now("me")
@@ -775,7 +786,8 @@ class RealGrowth(Model):
         )
         found = if_positive(calc("-", 0.05, away), " You found it: this is the average growth of the country. Which years were better, and which ones were worse?", if_positive(calc("-", goal, end), " This is too much.", " This is too little."))  # fmt: skip
         story = d.story([], ["growth"], still, [{"moved": ["growth"], "text": words(told, found)}], first)
-        d.source = f"Before 1950, the graph shows every fifth year. Data: {MADDISON}. {PAPERS}"
+        rare = "Before 1950, the graph shows every fifth year. " if (self.since or 0) < FIRST else ""
+        d.source = f"{rare}Data: {MADDISON}. {PAPERS}"
         here = [{"name": i, "the": the(i), "numbers": {"me": float(n)}} for n, i in enumerate(names) if i != self.other]
         return d.finish(
             words("Income in ", THE_NAME, f" and in {the(self.other)}" if self.other else "", " since ", pick(me, [str(s.index[0]) for s in full])),
@@ -788,17 +800,202 @@ class RealGrowth(Model):
         )  # fmt: skip
 
 
-def real_growth(country: str, other: str | None = None) -> RealGrowth:
+def real_growth(country: str, other: str | None = None, since: int | None = None) -> RealGrowth:
     d = data("income")
     every = d.drop_duplicates("country")
     found = country_name(country, every.country, every.code, "income")
-    names = sorted(every.country)
-    made = fast(RealGrowth, found, {"growth": 2, "me": names.index(found)}, [])
-    made.country = found
-    if other is not None:
-        made.other = country_name(other, every.country, every.code, "income")
-        if made.other == found:
-            raise ValueError(f"Both countries are {the(found)}. Write another name for `other`.")
+    theirs = country_name(other, every.country, every.code, "income") if other is not None else None
+    if theirs == found:
+        raise ValueError(f"Both countries are {the(found)}. Write another name for `other`.")
+    if since is not None:
+        since = _first_year(since, 1870, END - 10)
+        for i in (found, theirs):
+            if i and since not in set(d[d.country == i].year):
+                years = d[(d.country == i) & (d.year <= END - 10)].year
+                near = min(years, key=lambda t: abs(t - since))
+                raise ValueError(
+                    f"The data have no income for {the(i)} in {since}. The closest year is {near}, so write since={near}."
+                )
+    made = fast(RealGrowth, found, {"growth": 2, "me": 0}, [])
+    made.country, made.other, made.since = found, theirs, since
+    made._numbers["me"] = float(list(made._incomes().columns).index(found))
+    made._solve()
+    return made
+
+
+def _first_year(since: object, first: int, last: int) -> int:
+    if isinstance(since, bool) or not isinstance(since, (int, np.integer)) or not first <= since <= last:
+        raise ValueError(
+            f"since= needs a year from {first} to {last}, such as since={max(first, min(last, 1950))}, not {since!r}."
+        )
+    return int(since)
+
+
+def cycle_world(country: str) -> Graph:
+    """How often does output fall? One bar for each year, and the bad years of one country in blue."""
+    (output,) = full_years("output", ("output",), 1970, LAST)
+    people = data("penn")
+    people = people[(people.year == LAST) & (people.pop_millions >= 1)].country
+    names = [i for i in output if i in set(people)]
+    me = _find(country, names, "output", " or less than one million people")
+    model, d, places = _cloud(me, names, {"limit": 0}, 0)
+    grew = 100 * (output[names] / output[names].shift(1) - 1).iloc[1:]
+    years = [int(t) for t in grew.index]
+    table, limit = d.table("growth", _lists([grew.loc[t] for t in years])), d.now("limit")
+    rows = [pick(n, table) for n in range(len(years))]
+    share = [calc("*", calc("sum", calc("above", limit, row)), 100 / len(names)) for row in rows]
+    mine = [calc("above", limit, pick(d.now("me"), row)) for row in rows]
+    for color, tall, name in ((GRAY, [calc("-", 1, i) for i in mine], "a normal year"), (BLUE, mine, "a bad year")):
+        d.data.append(
+            {
+                "type": "bar",
+                "x": years,
+                "y": [calc("*", s, i) for s, i in zip(share, tall, strict=True)],
+                "marker": {"color": color},
+                "width": 0.8,
+                "hovertemplate": words("<b>%{x}</b><br>a bad year in %{y:.0f} of 100 countries<br>", NAME, f": {name}<extra></extra>"),
+            }
+        )  # fmt: skip
+    d.layout |= {"barmode": "stack", "showlegend": False}
+    d.layout["xaxis"] = axis("Year", range=[years[0] - 1, years[-1] + 1])
+    d.layout["yaxis"] = axis("Countries with a bad year, of every 100", range=[0, 100])
+    d.layout["margin"] |= {"r": 24}
+    count = words(_total(mine), f" of {len(years)} years")
+    fell = if_positive(calc("size", limit), words("grew by less than ", limit, " percent"), "fell")
+    first = words("In ", THE_NAME, ", output ", fell, " in ", count, if_positive(_total(mine), ". These bars are blue. In 2020, it ", ", so no bar is blue. In 2020, it "), fell, " in ", calc("round", share[years.index(2020)]), " of 100 countries.")  # fmt: skip
+    still = "Is there a year in which output fell nowhere? Point at the bars, and then find a country that you know."
+    d.source = f"Output of the whole country, without the effect of prices. {SAMPLE} from 1970 to {LAST} and at least one million people. Data: {PENN}"  # fmt: skip
+    return d.finish(
+        words("Bad years in ", THE_NAME, f" and in {len(names)} countries"),
+        d.story([], ["limit"], still, [{"moved": ["limit"], "text": ""}], first),
+        d.sliders(["limit"]),
+        [],
+        "a bad year: output grows by less than the limit",
+        places=places,
+    )
+
+
+def _total(parts: list) -> object:
+    """The sum of numbers that the browser calculates."""
+    found = parts[0]
+    for one in parts[1:]:
+        found = calc("+", found, one)
+    return found
+
+
+class RealBasket(Model):
+    """The price of the same basket of goods in a real country, beside prices with steady inflation."""
+
+    meaning = {"inflation": "steady inflation, percent a year", "me": "the country"}
+    limits = {"inflation": (-50, 100000, "It is the growth of prices in percent a year, from −50 on.")}
+    reach = {"inflation": (0.0, 18.0)}  # in steps of 0.2
+    graphs = {"path": "_draw_path"}
+    speak = "level"
+    example = "inflation = 3"
+    country = ""  # the name in the data, also after a change of the name
+    other: str | None = None
+    since = 1999
+
+    def _prices(self) -> pd.DataFrame:
+        """What goods for 100 coins of the first year cost later, for each country with a number for every year."""
+        (rates,) = full_years("prices", ("inflation",), self.since + 1, LAST + 1)
+        level_ = 100 * (1 + rates / 100).cumprod()
+        level_.loc[self.since] = 100.0
+        return level_.sort_index()
+
+    def change(self, *lines: str, name: str | None = None, **new: float) -> RealBasket:
+        if set(new) - {"inflation"} or any(not line.replace(" ", "").startswith("inflation=") for line in lines):
+            raise ValueError('Only the steady inflation can change: .change(inflation=3). For another country, write pm.inflation(country="Japan").')  # fmt: skip
+        return super().change(*lines, name=name, **new)
+
+    @property
+    def data(self) -> pd.DataFrame:
+        """The price of the basket in each year, and its price with steady inflation."""
+        every = self._prices()
+        steady = 100 * (1 + self["inflation"] / 100) ** (every.index - self.since)
+        table = pd.DataFrame({"price of the basket": every[self.country], "steady inflation": steady})
+        if self.other:
+            table[self.other] = every[self.other]
+        table.index = pd.Index([str(i) for i in table.index], name="year")
+        return table
+
+    def solve(self) -> Result:
+        return Result(f"{self.name}: the price of goods that cost 100 coins in {self.since}", self.data.round(0), self.plot)  # fmt: skip
+
+    def _nothing(self, *_args, **_values):
+        raise ValueError("These are real numbers of the past, so only the steady inflation can change: .change(inflation=3), or the slider in .plot().")  # fmt: skip
+
+    predict = simulate = check = compare = equations = steps = python = _nothing
+
+    def _draw_path(self) -> Graph:
+        d = Drawing(self)
+        d.shift = ["inflation"]
+        every, last = self._prices().round(1), LAST + 1
+        names, years = list(every.columns), [int(t) for t in every.index]
+        me = d.now("me")
+        if self.other:
+            theirs = every[self.other].tolist()
+            d.line(years, theirs, GRAY, f"{self.other}, %{{x}}<br>%{{y:,.0f}} coins")
+        mine = pick(me, d.table("price", [every[i].tolist() for i in names]))
+        d.line(years, mine, BLUE, words(NAME, ", %{x}<br>%{y:,.0f} coins"))
+        end = calc("last", mine)
+        steady = [calc("*", 100, d.now("(1 + inflation / 100)^t", at={"t": t - self.since})) for t in years]
+        d.line(years, steady, INK, "steady inflation, %{x}<br>%{y:,.0f} coins", width=2, dash="dash")
+        high = pick(me, [float(1.15 * max(120, every[i].max(), every[self.other].max() if self.other else 0)) for i in names])  # fmt: skip
+        if self.other:  # two names at the same height move apart
+            close = calc("-", calc("*", high, 0.06), calc("size", calc("-", end, theirs[-1])))
+            up = if_positive(calc("-", theirs[-1], end), 9, -9)
+            d.note(last, theirs[-1], self.other, GRAY, xanchor="left", xshift=5, yshift=if_positive(close, up, 0))
+            d.note(last, end, NAME, BLUE, xanchor="left", xshift=5, yshift=if_positive(close, calc("-", 0, up), 0))
+        else:
+            d.note(last, end, NAME, BLUE, xanchor="left", xshift=5)
+        d.layout["xaxis"] = axis("Year", range=[self.since, last])
+        d.layout["yaxis"] = axis(f"Price of the basket (coins, {self.since} = 100)", range=[0, high])
+        d.layout["margin"] |= {"r": 110}
+        average = pick(me, [round(100 * ((v / 100) ** (1 / (last - self.since)) - 1), 1) for v in every.iloc[-1]])
+        away = calc("size", calc("-", d.now("inflation"), average))
+        first = words(f"A basket of goods for 100 coins in {self.since} cost ", calc("round", end), f" coins in {last} in ", THE_NAME)  # fmt: skip
+        first = words(first, f" and {theirs[-1]:,.0f} in {the(self.other)}." if self.other else ".")
+        still = "Which steady inflation leads from the first price to the last one? Move inflation."
+        told = words("With steady inflation of ", d.now("inflation"), " percent a year, the basket costs ", calc("round", steady[-1]), f" coins in {last}.")  # fmt: skip
+        found = if_positive(calc("-", 0.051, away), " You found it: this is the average inflation of the country. In which years did prices rise faster?", if_positive(calc("-", steady[-1], end), " This is too much.", " This is too little."))  # fmt: skip
+        story = d.story([], ["inflation"], still, [{"moved": ["inflation"], "text": words(told, found)}], first)
+        d.source = f"The coins are the money of each country. Data: {BANK}"
+        here = [{"name": i, "the": the(i), "numbers": {"me": float(n)}} for n, i in enumerate(names) if i != self.other]
+        return d.finish(
+            words("The price of a basket in ", THE_NAME, f" and in {the(self.other)}" if self.other else "", f" since {self.since}"),
+            story,
+            d.sliders(["inflation"]),
+            [],
+            "price after t years = 100 × (1 + inflation / 100)<sup>t</sup>",
+            ratio="offer",
+            places={"label": "Find a country", "stays": True, "list": here},
+        )  # fmt: skip
+
+
+def real_basket(country: str, other: str | None = None, since: int | None = None) -> RealBasket:
+    since = 1999 if since is None else _first_year(since, 1980, LAST - 9)
+    d = data("prices")
+    codes = d.drop_duplicates("country")
+    made = fast(RealBasket, country, {"inflation": 2, "me": 0}, [])
+    made.since = since
+    names = list(made._prices().columns)
+    found = [country_name(i, codes.country, codes.code, "prices") if i is not None else None for i in (country, other)]
+    for i in found:
+        if i and i not in names:
+            has = set(d[d.country == i].year)
+            later = next((t for t in range(since, LAST - 8) if has >= set(range(t + 1, LAST + 2))), None)
+            way = f"Its data are complete with since={later}." if later else "Choose another country."
+            raise ValueError(f"The data have no inflation for {the(i)} in some years after {since}. {way}")
+    if found[0] == found[1]:
+        raise ValueError(f"Both countries are {the(found[0])}. Write another name for `other`.")
+    made.country, made.other = found
+    made.name = made.place = found[0]
+    made._numbers["me"] = float(names.index(found[0]))
+    made._solve()
+    fast_ = 100 * ((made._prices()[found[0]].iloc[-1] / 100) ** (1 / (LAST + 1 - since)) - 1)
+    if fast_ > 15:  # a country with very high inflation needs a longer slider
+        made.reach = {"inflation": (0.0, float(np.ceil(fast_ / 5) * 10))}
     return made
 
 

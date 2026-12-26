@@ -10,7 +10,7 @@ from pymacro101._look import BLUE, GAP, GRAY, INK, SHIFT, axis
 from pymacro101._model import Model, Result
 from pymacro101._say import compared, goes, minus, output, tenth, total
 from pymacro101.models._make import fast
-from pymacro101.models.countries import RealCycle, money_world, real_cycle, spending_of, spending_places
+from pymacro101.models.countries import RealCycle, cycle_world, money_world, real_cycle, spending_of, spending_places
 from pymacro101.models.promises import RealPrices, real_prices
 from pymacro101.models.together import TURNS, draw_game, game, play, shock_plan
 
@@ -347,7 +347,7 @@ class Cycle(Model):
     rows = ["Δpotential Y = g / 100 × potential Y", "Y = potential Y × (1 + x / 100)", "u = u* − x / 2"]
     axes = (("x", "u"), ("x", "Y"))
     reach = {"x": (-8.0, 8.0), "years of x": (1.0, 8.0), "g": (-1.0, 6.0), "u*": (0.0, 12.0)}
-    graphs = {"path": "_draw_path"}
+    graphs = {"path": "_draw_path", "world": "_draw_world"}
     speak = "level"
     years = 12
     when = 1
@@ -355,6 +355,10 @@ class Cycle(Model):
     def _plan(self) -> dict:
         last = "years of x" if "years of x" in self._numbers else 1
         return {"x": {"first": 1, "last": last, "rest": 0.0}} if "x" in self._numbers else {}
+
+    def _draw_world(self, country: str = "Spain") -> Graph:
+        """The bad years of real countries since 1971."""
+        return cycle_world(country)
 
     def _draw_path(self) -> Graph:
         """Output and its trend, beside the unemployment rate."""
@@ -432,6 +436,7 @@ def cycle(
     """Output, its trend, and unemployment: pm.cycle().plot()
 
     pm.cycle(x=3, years=2).plot()    two good years
+    pm.cycle().plot("world", country="Bolivia")    bad years in 127 countries
 
     x: the output gap from year 1, in percent
     years: how many years the gap lasts

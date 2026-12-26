@@ -26,6 +26,8 @@ The first three files were made with `tools/build_data.py` from the public data 
 - `money_growth` (FM.LBL.BMNY.ZG): change of broad money, percent a year. The World Bank takes it, and inflation, from the International Monetary Fund.
 - **Changes:** this file keeps seven series, rounds them to two decimals, and uses short names for some countries.
 
+`pm.data("prices")` is the inflation of this file. `pm.inflation(country="Egypt")` turns it into the price of a basket: it costs 100 at the average prices of the first year, and then it rises by the inflation of each year. The baskets of two countries do not hold the same goods, because statistical offices follow what the people of each country buy.
+
 ## maddison_2023.csv
 
 - **Source:** Maddison Project Database, version 2023, by Jutta Bolt and Jan Luiten van Zanden, https://doi.org/10.34894/INZBF2. It is described in Bolt, Jutta and Jan Luiten van Zanden (2025), "Maddison-style estimates of the evolution of the world economy: A new 2023 update", Journal of Economic Surveys, 39(2), 631-671.

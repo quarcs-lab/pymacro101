@@ -84,6 +84,12 @@ def _money() -> pd.DataFrame:
 
 
 @lru_cache
+def _prices() -> pd.DataFrame:
+    d = _bank().dropna(subset=["inflation"])
+    return _by_country(d[["country", "iso3", "year", "inflation"]])
+
+
+@lru_cache
 def _output() -> pd.DataFrame:
     d = _penn()
     d = d.assign(output=d.output_millions / 1000)
@@ -139,6 +145,7 @@ TABLES: dict[str, tuple[str, str, Callable[[], pd.DataFrame]]] = {
         _production,
     ),
     "spending": ("the parts of GDP in percent: C, I, G, exports, and imports, by country and year", BANK, _spending),
+    "prices": ("inflation in percent, by country and year", BANK, _prices),
     "money": ("growth of money and inflation in percent, by country and year", BANK, _money),
     "interest": (
         "interest on savings in a bank and inflation in percent, in twelve countries, by year since 1995",
@@ -186,6 +193,7 @@ COLUMNS: dict[str, dict[str, str]] = {  # what stands in each column
         "exports": "percent of GDP",
         "imports": "percent of GDP",
     },
+    "prices": PRICES,
     "money": PRICES | {"money_growth": "percent a year"},
     "interest": PRICES | {"deposit_rate": "interest on savings, percent"},
     "output": {"output": "billions of dollars of 2021"},

@@ -15,8 +15,9 @@ Every model comes in two forms that give the same numbers and the same graphs:
 - **Learn:** write the numbers and the equations in normal mathematics, and see each step.
 - **Simulate:** get the results in one line.
 
-Eight notebooks open in Google Colab, with nothing to install on your computer:
+Nine notebooks open in Google Colab, with nothing to install on your computer:
 
+- [Start here: four big questions](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/start-here.ipynb) The first lesson, for students who have never used Python: growth, bad years, prices, and trade.
 - [What happens if ...?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/move-an-economy.ipynb) Ten economies that you can move, from growth to public debt.
 - [Money, trade, and the whole economy](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/money-trade-and-the-world.ipynb) Six more economies: GDP, money, good and bad years, trade, the currency, and all together.
 - [Do the models work in real countries?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/models-and-real-countries.ipynb) Seven models beside the data of three public databases.
@@ -31,7 +32,7 @@ This is an early version, so names can still change.
 ## The models
 
 - `pm.production(A=2, k=8)`: tools, people and productivity become income
-- `pm.growth(1, 3)`: two islands that grow at different rates
+- `pm.growth(1, 3)`: two islands that grow at different rates. `names=["Islandia", "Mainland"]` gives them names.
 - `pm.saving(k=1)`: saving, wear, and the way to the resting point. **Play** lets the years pass.
 - `pm.ideas()`: more research means less income today and more income later. `.plot("share")` shows the best share of researchers.
 - `pm.jobs()`: the unemployment rate, month by month. `pm.jobs().plot("diagram")` shows why it stops above zero, and `pm.jobs(country="Spain", other="Japan")` shows real countries.
@@ -39,7 +40,7 @@ This is an early version, so names can still change.
 - `pm.debt()`: public debt as a share of GDP
 - `pm.spending()`: the real interest rate and the output gap, with a multiplier if you want one
 - `pm.policy()`: the interest rate of the central bank meets the curve of spending. The rate stops at zero, and `premium=2` adds the extra interest that worried banks ask.
-- `pm.inflation()`: inflation, the output gap, and price shocks
+- `pm.inflation()`: inflation, the output gap, and price shocks. `pm.inflation(country="Egypt", other="Japan")` shows what the same goods cost in real countries since 1999.
 - `pm.shocks()`: demand and supply together, year by year, with **Play**
 - `pm.accounts()`: the parts of GDP, and real or nominal GDP
 - `pm.money()`: the growth of money, output, and prices. `pm.money(country="Bolivia", other="Brazil")` shows real countries since 1980.
@@ -175,6 +176,8 @@ usa.plot("world")
 pm.production(country="United States", other="India").plot()  # the same comparison for two countries
 
 pm.growth(country="South Korea", other="Ghana").plot()  # income since 1870
+pm.growth(country="Japan", other="Bolivia", since=1950).plot()  # the same with another first year
+pm.inflation(country="Egypt", other="Japan").plot()  # what the same goods cost since 1999
 pm.accounts(country="Bolivia").plot()  # the parts of GDP
 pm.cycle(country="Japan").plot()  # good and bad years, with a trend that you can bend
 pm.cycle(output=[100, 103, 107, 104, 105, 110]).plot()  # the same with your own numbers
@@ -183,6 +186,8 @@ pm.cycle(output=[100, 103, 107, 104, 105, 110]).plot()  # the same with your own
 A graph of the world puts a model beside many countries. **Play** lets the average cover more years, and a list finds your country:
 
 ```python
+pm.growth().plot("world")  # who became rich since 1950?
+pm.cycle().plot("world")  # in which years did output fall, and where?
 pm.money().plot("world")  # do prices follow money?
 pm.loan().plot("world")  # do banks pay more where prices rise faster?
 pm.currency().plot("world", country="Mexico")  # does a currency lose value when prices rise?

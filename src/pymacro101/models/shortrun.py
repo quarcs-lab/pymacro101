@@ -10,6 +10,7 @@ from pymacro101._look import ALONG, BLUE, GAP, GRAY, INK, QUIET, SHIFT, axis
 from pymacro101._model import Model
 from pymacro101._say import output, total
 from pymacro101.models._make import fast
+from pymacro101.models.countries import RealBasket, real_basket
 
 X = "Output gap, x (percent)"
 STAR = "#0f8a6d"
@@ -470,19 +471,34 @@ class Inflation(Model):
 
 
 def inflation(
-    x: float = 0, e: float = 0, v: float = 0.5, start: float = 2, years: int = 1, name: str = "Islandia"
-) -> Inflation:
+    x: float = 0,
+    e: float = 0,
+    v: float = 0.5,
+    start: float = 2,
+    years: int = 1,
+    name: str = "Islandia",
+    country: str | None = None,
+    other: str | None = None,
+    since: int | None = None,
+) -> Inflation | RealBasket:
     """Inflation year by year: pm.inflation().plot()
 
     pm.inflation(e=2).plot()                       a price shock in year 1
     pm.inflation(start=6, x=-2, years=4).plot()    four weak years bring inflation down
+    pm.inflation(country="Egypt", other="Japan").plot()    what the same goods cost since 1999
 
     x: the output gap, in percent
     e: a shock to prices in year 1
     v: how strongly inflation answers to the gap
     start: inflation in year 0
     years: how many years the gap lasts
+    country, other: real countries. You look for the steady inflation that brings the first price to the last one.
+    since: the first year of the graph with real countries, 1999 if you write none
     """
+    if country is not None or other is not None or since is not None:
+        if (x, e, v, start, years) != (0, 0, 0.5, 2, 1) or country is None:
+            raise ValueError('Real countries come alone: pm.inflation(country="Egypt", other="Japan").')
+        return real_basket(country, other, since)
     return _calm(fast(Inflation, name, {"past π": start, "v": v, "x": 0, "years of x": years, "e": 0}), x=x, e=e)
 
 

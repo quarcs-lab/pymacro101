@@ -8,8 +8,9 @@ from pymacro101 import _equations as eq
 from pymacro101._draw import Drawing, diamond
 from pymacro101._live import CLOCK, Graph, calc, if_positive, level, pick, when, words
 from pymacro101._look import BLUE, GAP, GRAY, INK, QUIET, axis
-from pymacro101._model import Model, Result
+from pymacro101._model import Model, Result, whole_number
 from pymacro101._say import compared, goes, percent, tenth
+from pymacro101._words import capital
 from pymacro101.models._make import fast, plus_and_minus
 from pymacro101.models.countries import RealGrowth, growth_world, ideas_world, real_growth, saving_world
 from pymacro101.models.together import rename, two_ways
@@ -37,6 +38,23 @@ class Growth(Model):
     speak = "level"
     main = "gap"
     years = 60
+    names: tuple[str, str] | None = None  # the names of the islands, when a student gives them
+
+    def _give_names(self, names: object) -> None:
+        """Give both islands a name. The graph, the sliders, and the tables use it."""
+        good = (
+            isinstance(names, (list, tuple))
+            and len(names) == 2
+            and all(isinstance(i, str) and i.strip() for i in names)
+        )
+        if not good or names[0].strip() == names[1].strip():
+            raise ValueError('Write two different names in square brackets, such as names=["Islandia", "Mainland"].')
+        self.names = names[0].strip(), names[1].strip()
+        for letter, words_ in self.meaning.items():
+            for old, new in zip(("the first island", "the second island"), self.names, strict=True):
+                words_ = words_.replace(old, new)
+            self.meaning[letter] = words_
+        self.name = self.place = " and ".join(self.names)
 
     @property
     def when(self) -> int:  # a prediction about two islands is about the last year of the graph
@@ -49,33 +67,56 @@ class Growth(Model):
     def _predicted(self, y, guess, first):
         if y != "gap":
             return None
-        graph = self._draw_path()
+        # the income that the second island would have with the predicted gap
+        income = calc("*", Drawing(self).now("y1", year=self.years), guess) if guess is not None else None
+        graph = self._draw_path(() if income is None else (income,))
         graph._picture.story |= {"first": first, "still": "", "notes": []}
-        if guess is not None:  # the income that the second island would have with the predicted gap
-            income = calc("*", Drawing(self).now("y1", year=self.years), guess)
+        if income is not None:
             mark = diamond(self.years, income, y, guess) | {"textposition": "middle left"}
             graph._picture.data.append(mark)
         return graph
 
-    def _draw_path(self) -> Graph:
+    def _draw_path(self, also: tuple = ()) -> Graph:
         d = Drawing(self)
         d.shift = [i for i in self.inputs if i in self.keywords]
-        d.time(["y1", "y2"], self.years, label="Income, first island in year 0 = 100")
-        for note, name in zip(d.layout["annotations"], ("first", "second"), strict=True):
-            note["text"] = name
-        gap = calc("/", d.now("y2", year=self.years), d.now("y1", year=self.years))
+        one = self.names[0] if self.names else "first island"
+        d.time(["y1", "y2"], self.years, label=f"Income, {one} in year 0 = 100", also=also)
+        y1, y2 = d.now("y1", year=self.years), d.now("y2", year=self.years)
+        # two names that would stand on top of each other move apart
+        close = calc("-", calc("*", calc("most", y1, y2), 0.07), calc("size", calc("-", y2, y1)))
+        above = calc("-", y1, y2)  # with equal incomes, the second name stands above the first one
+        labels_ = self.names or ("first", "second")
+        for note, name, up in zip(d.layout["annotations"], labels_, (9, -9), strict=True):
+            note |= {"text": name, "yshift": if_positive(close, if_positive(above, up, -up), 0)}
+        d.layout["margin"]["r"] = max(d.layout["margin"].get("r", 0), 26 + 8 * max(len(i) for i in labels_))
+        gap = calc("/", y2, y1)
+        one, two = self.names or ("the first one", "the second island")
+        both = " and ".join(self.names) if self.names else "both islands"
+        after = f"After {self.years} years, "
         told = if_positive(
-            calc("-", gap, 0.995),
-            words(f"After {self.years} years, the second island has ", gap, " times the income of the first one."),
-            words(
-                f"After {self.years} years, the second island has only ",
-                tenth(percent(gap)),
-                " percent of the income of the first one.",
+            calc("-", 0.005, calc("size", calc("-", gap, 1))),
+            after + both + " have the same income.",
+            if_positive(
+                calc("-", gap, 1),
+                words(after, two, " has ", gap, " times the income of ", one, "."),
+                words(after, two, " has only ", tenth(percent(gap)), " percent of the income of ", one, "."),
             ),
         )
-        still = words(told, " What if it grows by only 2 percent? Move second.") if self.second == 3 else told
+        still = words(told, " ", self._question())
         story = d.story([], d.shift, still, [{"moved": d.shift, "text": told}])
-        return d.finish("Two islands, two growth rates", story, d.sliders(d.shift), [], "", ratio="offer")
+        title = capital(" and ".join(self.names)) if self.names else "Two islands"
+        return d.finish(f"{title}, two growth rates", story, d.sliders(d.shift), [], "", ratio="offer")
+
+    def _question(self) -> str:
+        """What a student can look for in this graph."""
+        if self.second == 3:
+            return "What if it grows by only 2 percent? Move second."
+        if self.y2 == 100 and self.first == self.second:
+            return "What if one of them grows faster? Predict the gap, and then move second."
+        first, second = 100 * (1 + self.first / 100) ** self.years, self.y2 * (1 + self.second / 100) ** self.years
+        if (self.y2 - 100) * (second - first) < 0:
+            return "On the way, the lines cross. In which year? Point at the lines."
+        return "What makes the gap smaller? Move one slider at a time."
 
 
 def growth(
@@ -85,23 +126,32 @@ def growth(
     years: int = 60,
     country: str | None = None,
     other: str | None = None,
+    since: int | None = None,
+    names: list[str] | None = None,
 ) -> Growth | RealGrowth:
     """Two islands that grow at different rates: pm.growth(1, 3).plot()
 
     pm.growth(country="South Korea", other="Ghana").plot()   two real countries since 1870
+    pm.growth(country="Japan", other="Bolivia", since=1950).plot()
     pm.growth().plot("world", country="Japan")               who became rich since 1950?
 
     first, second: the growth of each island, in percent a year
     start: the income of the second island in year 0. The first island has 100.
     years: how many years the graph shows
+    names: your own names for the islands, such as names=["Islandia", "Mainland"]
     country, other: real countries. You look for the steady growth that brings the first one to its income of today.
+    since: the first year of the graph with real countries
     """
     if country is not None or other is not None:
-        if (first, second, start, years) != (1, 3, 100, 60) or country is None:
+        if (first, second, start, years) != (1, 3, 100, 60) or names is not None or country is None:
             raise ValueError('Real countries come alone: pm.growth(country="South Korea", other="Ghana").')
-        return real_growth(country, other)
+        return real_growth(country, other, since)
+    if since is not None:
+        raise ValueError('A first year needs a real country: pm.growth(country="Japan", since=1950).')
     made = fast(Growth, "two islands", {"first": first, "second": second, "y2": start})
-    made.years = int(years)
+    made.years = whole_number(years)
+    if names is not None:
+        made._give_names(names)
     return made
 
 

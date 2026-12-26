@@ -1,5 +1,18 @@
 # Changes
 
+## 0.13.0
+
+- A new notebook, "Start here: four big questions", is the first lesson for students who have never used Python
+- `pm.growth(1, 3, names=["Islandia", "Mainland"])` gives the islands names in the graph, the sliders, and the tables
+- `pm.growth(country="Japan", other="Bolivia", since=1950)` begins the graph of real countries in a year that you choose
+- `pm.cycle().plot("world", country="Bolivia")`: in how many countries did output fall, year by year since 1971? The bad years of one country are blue, and a slider changes what counts as a bad year.
+- `pm.inflation(country="Egypt", other="Japan").plot()` and `pm.data("prices")`: what goods for 100 coins of 1999 cost later, in 153 countries. A slider looks for the steady inflation between the first and the last price.
+- When two islands have the same income, the sentence of `pm.growth()` says so, and both names can be read. Before, it said "1 times the income", and one name covered the other.
+- The opening sentence of `pm.growth()` always asks a question
+- A prediction that is much too high stays inside the graph of `pm.growth().predict()`. Before, it was above the picture.
+- In a table over the years, the name of a column no longer ends with "in year 0"
+- A mistyped command gets a short answer: "This model has no 'plott'. Did you mean 'plot'?"
+
 ## 0.12.1
 
 - In the graph of `.compare()` for several countries, all labels have two decimals, such as 1.40 beside 1.33

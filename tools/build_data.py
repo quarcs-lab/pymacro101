@@ -20,13 +20,15 @@ def digits(x: pd.Series, n: int) -> pd.Series:
 
 
 def penn(source: Path) -> pd.DataFrame:
-    """Two more columns: output at the prices of one year, and the price of one US dollar."""
+    """Three more columns: output at the prices of one year, the price of one US dollar, and the price level."""
     keep = ["iso3", "country", "region", "year", "gdp_millions", "capital_millions", "pop_millions"]
     old = pd.read_csv(HERE / "penn_110.csv")[keep]
     output = pd.read_csv(source / "appD" / "pwt_accounting.csv")[["iso3", "year", "rgdpna"]]
-    dollar = pd.read_csv(source / "snapshots" / "country_snapshots.csv")[["iso3", "year", "xr"]]
+    dollar = pd.read_csv(source / "snapshots" / "country_snapshots.csv")[["iso3", "year", "xr", "price"]]
+    home = dollar[dollar.iso3 == "USA"].set_index("year").price
+    dollar["price_level"] = digits(dollar.price / dollar.year.map(home), 5)
     new = old.merge(output, how="left", on=["iso3", "year"]).merge(dollar, how="left", on=["iso3", "year"])
-    new = new.rename(columns={"rgdpna": "output_millions", "xr": "dollar_price"})
+    new = new.drop(columns="price").rename(columns={"rgdpna": "output_millions", "xr": "dollar_price"})
     new["output_millions"], new["dollar_price"] = digits(new.output_millions, 5), digits(new.dollar_price, 5)
     assert len(new) == len(old)
     return new

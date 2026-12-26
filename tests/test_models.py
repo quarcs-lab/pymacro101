@@ -419,14 +419,14 @@ def test_a_typed_model_without_a_name_has_a_short_title():
 
 
 def test_a_country_can_choose_two_of_three():
-    island = pm.currency().change(foreign=5)
-    assert (island["i"], island["x"], island["E"]) == (5, -3, 100)
-    flexible = pm.currency(fixed=False).change(foreign=5)
-    assert (flexible["i"], flexible["x"], flexible["E"]) == (4, 0, 95)
+    island = pm.currency().change(foreign=5)  # the coin stands still, so only loans become more expensive
+    assert (island["i"], island["x"], island["E"]) == (5, -2, 100)
+    flexible = pm.currency(fixed=False).change(foreign=5)  # a weaker coin brings foreign buyers
+    assert (flexible["i"], flexible["x"], flexible["E"]) == (4, 1, 95)
     closed = pm.currency(free=False).change(foreign=5)
     assert (closed["i"], closed["x"], closed["E"]) == (4, 0, 100)
     assert pm.currency(prices=4)["normal E"] == 50
-    assert "a flexible currency" in pm.currency().change(fixed=False).plot().text
+    assert "a flexible coin" in pm.currency().change(fixed=False).plot().text
     with pytest.raises(ValueError, match="True or False"):
         pm.currency(fixed=2)
 

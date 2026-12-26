@@ -380,7 +380,7 @@ class Scene:
 
         now, start = self.state.now, self.state.start
         changed = self.moved([i["letter"] for i in s["inputs"]])
-        told = [self.resolve(s["first"])] if s["first"] else []
+        told = [first] if s["first"] and (first := self.resolve(s["first"])) else []
         if not changed:
             return " ".join(told + ([self.resolve(s["still"])] if s["still"] else []))
         inputs = [i for i in s["inputs"] if i["letter"] in changed]

@@ -1178,7 +1178,7 @@ worker.plot()""",
     """A whole lesson about trade, with the people who win and the people who lose, is in [What can a small island sell?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/what-can-an-island-sell.ipynb)""",
     """## 6. What is a currency worth?
 
-The same basket of goods costs 2 coins on Islandia and 200 yen abroad. So one coin is worth 100 yen, and the basket costs the same everywhere.
+The same basket of goods costs 2 coins on Islandia and 200 notes on Mainland, where people pay with paper. So one coin is worth 100 notes, and the basket costs the same everywhere.
 
 **Predict:** prices on Islandia double. What is a coin worth then?""",
     ("python", 'pm.currency().predict("prices = 4", "normal E = 200")'),
@@ -1192,7 +1192,7 @@ Islandia keeps the value of its currency fixed, and money can cross the border f
 
 **Your task:** save the output of Islandia. Use the two boxes, and say what the island gives up each time.""",
     ("python", "pm.currency().change(foreign=5).plot()"),
-    """**What happened?** A country can have two of these three things: a fixed currency, an open border for money, and its own interest rate. It cannot have all three.""",
+    """**What happened?** A country can have two of these three things: a fixed currency, an open border for money, and its own interest rate. It cannot have all three. A whole lesson about currencies, with a box of notes that runs empty and with real countries, is in [What is a coin worth?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/what-is-a-coin-worth.ipynb)""",
     """## 8. The whole economy
 
 Now saving, tools, inflation, and the central bank work together.
@@ -3342,7 +3342,7 @@ Thailand borrowed too. In 1997, lenders took their money back in a few months, a
 2. Your island has to earn money for a hospital, and the machines come from abroad for 40 units. Use `pm.balance(I=180).plot("loan")`. How large does the later trade balance have to be, so that the loan is gone after four years? What do the people give up for it?
 3. Choose your country with `pm.balance(country="...").plot()`. Find the year with the largest distance between the two lines. What was built, bought, or lost in this year? Ask somebody who remembers it.
 
-**Where to go next:** find out how a *government* lives with its loans in [Can a government borrow forever?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/can-a-government-borrow-forever.ipynb), or what a currency is worth in [Money, trade, and the whole economy](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/money-trade-and-the-world.ipynb).""",
+**Where to go next:** find out how a *government* lives with its loans in [Can a government borrow forever?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/can-a-government-borrow-forever.ipynb), or what a currency is worth in [What is a coin worth?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/what-is-a-coin-worth.ipynb).""",
     """## 12. Extra: a table in plain Python
 
 You can skip this part. Real data often come as a table, and `pandas` is the tool for tables. The first line loads one with exports, imports, and investment for each country and each year.""",
@@ -3384,6 +3384,251 @@ for year_number in range(1, 5):
 *Sources: the World Development Indicators of the World Bank (CC BY 4.0). The idea of comparative advantage comes from D. Ricardo, "On the Principles of Political Economy and Taxation", 1817, Chapter 7.*""",
 ]
 
+COIN = [
+    f"""# What is a coin worth?
+
+{badge("what-is-a-coin-worth")}
+
+The oldest class of the school of Islandia is going on a trip. For one week, they will sleep in a youth hostel on Mainland, and everybody has saved some coins. But on Mainland people pay with notes made of paper.
+
+"My brother went last year," says Ines. "He got more notes for a coin than we do." Tomas is not worried. "Then we wait until it goes up again." "And if it goes down?" asks the teacher.
+
+Can somebody know this? In this notebook you find out what pulls at the price of a coin over many years, and what makes it jump in one morning. Then you help the island with a hard question: should it promise that a coin always has the same value? At the end, you look at the money of real countries.
+
+{HOW}""",
+    ("python", INSTALL),
+    AGAIN,
+    """## 1. How many notes for one coin?
+
+The letter **E** is the number of notes that you get for one coin. When E goes up, the coin gets *stronger*. When E goes down, it gets *weaker*.
+
+Think of a basket with things that a ship can carry, such as rice, fish, and shoes. It costs 2 coins on Islandia (**P**) and 200 notes on Mainland (**foreign P**).
+
+**Predict:** all prices on the island double. What is a coin worth then? More, the same, or half?
+
+**Try this:** move **P** from 2 to 4. Put it back, and double the prices on Mainland.""",
+    ("python", 'pm.currency().plot("prices")'),
+    """**What happened?** A coin that buys half as much at home is worth half as much abroad: 50 notes and not 100. When prices on Mainland double, a coin is worth 200 notes.
+
+Why does the point stay on this line? Suppose a coin were worth 120 notes. Then somebody could buy a basket on Mainland for 200 notes, sell it on the island for 2 coins, and get 240 notes for them. Many people would do this, all of them would want to change coins into notes, and the coin would become weaker until the trip brings nothing. Real ships cost money, so in real life a small gap stays open.""",
+    """## 2. Write the rule yourself
+
+In the same money, the basket costs the same on both sides. This is one line. The question mark says which number the library has to find.
+
+**Predict:** things on the island become *cheaper*, and the basket now costs 1.6 coins. What is a coin worth? Change the 100, and run the cell.""",
+    (
+        "python",
+        """coin = pm.learn.currency(\"\"\"
+    P = 2                   # coins for one basket at home
+    foreign P = 200         # notes for one basket on Mainland
+    E × P = foreign P       # the same price on both sides
+    E = ?
+\"\"\")
+
+coin.predict(P=1.6, E=100)""",
+    ),
+    """**What happened?** 125 × 1.6 = 200, so the coin is stronger. Try `coin.plot()` in a new cell, and say which slider moves the point and which one moves the whole line.
+
+Economists call this rule the *law of one price*. For a whole country, they call it *purchasing power parity*.""",
+    """## 3. Why is a haircut so cheap in some countries?
+
+Rice travels. A haircut does not, because nobody sends hair by ship.
+
+A worker on Islandia makes 4 baskets of fish in a week, and a worker on Mainland earns 24. A barber needs the same time in both countries, 20 haircuts in a week. But no barber stays if other work pays more, so a barber earns as much as the others.
+
+**Predict:** the workers of the island get better boats and catch twice as much. The barbers change nothing. What happens to the price of a haircut?
+
+**Try this:** move **fish** from 4 to 8, and then to 24.""",
+    ("python", 'pm.currency().plot("haircut")'),
+    """**What happened?** The haircut costs twice as much, although the scissors are the same. And when both countries have equal workers, life costs the same on both sides.
+
+So a country with few tools is cheap, and it becomes more expensive while it catches up. The price of one country compared with another one, in the same money, is the *real exchange rate*. When it is 0.4, your money goes far there. This does not mean that the coin of this country is too weak.""",
+    """## 4. The morning when everybody runs
+
+Prices move slowly. But a coin can lose 5 percent in one morning. Who does this?
+
+People with savings. Last night, banks on both sides paid 4 percent. This morning, Mainland pays 5 percent, and everybody expects this to last for five years.
+
+**Predict:** the coin becomes weaker at once, because people want notes. But when does the run stop? Does the coin fall by 1 percent, by 5 percent, or until nobody has coins any more?""",
+    ("python", 'pm.currency().plot("jump")'),
+    """**What happened?** The coin falls to about 95 notes and stops there. From this day on, people expect it to climb by about 1 percent a year, back to the 100 notes that the prices ask for. This is exactly what is missing in the interest at home. Whoever keeps coins and whoever takes notes has the same after one year, so nobody has a reason to run.
+
+**Try this:** turn it around, and let the island pay 1 point *more* than Mainland. Then let the difference last for ten years and not five. What makes the jump large?
+
+This rule is called *interest parity*. It is about what people expect, and people can be wrong.""",
+    """## 5. A second way for the interest rate
+
+In [Interest rates and spending](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/interest-rates-and-spending.ipynb), a higher rate makes loans expensive, so people build less. There, the coin stood still. Now it can move, and a higher rate at home makes it stronger.
+
+**Predict:** a stronger coin makes the hotels of the island expensive for guests from Mainland. Does one point of interest now do *more* or *less* to output than before?
+
+**Try this:** move **R**, and compare the two points. Then make **trade** larger.""",
+    ("python", 'pm.currency().plot("ways")'),
+    """**What happened?** One point takes away 2 percent through loans and 1 more percent through trade. So with a coin that moves, the bank has a stronger lever. The first island is still right for a coin that does not move. Section 6 shows such a coin.""",
+    """## 6. The same news, twice
+
+"Then somebody should just stop the coin from moving!" says Tomas. A bank can promise this. It keeps a box with notes, and whoever brings a coin gets 100 of them. This is a *fixed exchange rate*. Without the promise, the coin is *flexible*.
+
+But look at Section 4 again. When a coin cannot fall, savers run as long as Mainland pays more. So a bank with a fixed coin has to pay the same interest as Mainland.
+
+**Predict:** the real rate on Mainland rises from 2 to 3 percent. One island has a flexible coin, and the other one a fixed coin. Which one has a good year, and which one has a bad year?
+
+**Try this:** move **foreign R** to 3.""",
+    ("python", 'pm.currency().plot("choice")'),
+    """**What happened?** With the flexible coin, output is 1 percent *above* normal: the weak coin brings guests and buyers. With the fixed coin, it is 2 percent *below* normal: loans are expensive, and the coin cannot help. The news is the same.
+
+Now the trouble comes from the island itself. Put **foreign R** back to 2, and move **a** to −2, because people are afraid and buy less.
+
+**Predict:** which bank can help its people? Then tick **aim**, so that the bank with the flexible coin chooses its best rate.
+
+**What happened?** A real rate of 1.33 percent brings the flexible island back to its normal output. The bank with the fixed coin can only watch. If it lowered its rate, its box of notes would soon be empty.
+
+You can write both islands in one model. The letter **fixed** is a switch: 0 for a flexible coin, and 1 for a fixed one.""",
+    (
+        "python",
+        """island = pm.learn.currency(\"\"\"
+    r = 2                                      # normal real interest rate
+    foreign R = 2                              # real interest rate of Mainland
+    own R = 2                                  # the rate that the bank wants
+    fixed = 0                                  # the value of the coin is fixed
+    R = own R + fixed × (foreign R - own R)    # real interest rate
+    E = 100 (1 + 5 (R - foreign R) / 100)      # value of a coin
+    x = -2 (R - r) - 1 (R - foreign R)         # output gap
+\"\"\")
+
+island.predict(foreign_R=4, fixed=1, x=0)""",
+    ),
+    """**What happened?** With a fixed coin and a rate of 4 percent abroad, output is 4 percent below normal. Write `island.change(foreign_R=4).plot()` in a new cell for the flexible coin, and tick **fixed** there.""",
+    """## 7. Three wishes
+
+The island has three wishes. It wants a coin that keeps its value, so that everybody can plan. It wants its own interest rate, to help in bad years. And it wants an open border for money, so that a family can keep its savings anywhere.
+
+**Predict:** can you light up all three corners?
+
+**Try this:** tick and untick the two boxes. Then move **foreign i** to 5 for each choice, and read what it costs.""",
+    ("python", 'pm.currency().plot("goals")'),
+    """**What happened?** Each choice gives you two corners and takes one away. Economists call this the *trilemma*. With limits at the border, the savers cannot run. Then a fixed coin and an own interest rate go together. But then nobody may take their savings where they want.
+
+**In class:** which corner would you give up, and who on the island would disagree? A hotel, a family with a loan, and a fisher who sells to Mainland may give three different answers. The model shows what each choice does to interest and output. It does not see everything. It does not see the calm of a merchant who knows tomorrow's price, or the trust that a new bank can win with a promise.""",
+    """## 8. The good years send a bill
+
+Back to the flexible island. For three years, Mainland pays more interest, and the weak coin brings many guests. The central bank of the island uses its usual rule against inflation.
+
+**Predict:** in year 4, the rate of Mainland is normal again. Is the output of the island above normal, normal, or below normal?
+
+Press **Play**.""",
+    ("python", 'pm.currency(fixed=False).plot("bill")'),
+    """**What happened?** Below normal, by about half a percent. Three busy years made prices rise faster, and people got used to it. When the guests are gone, the bank keeps its rate high until inflation is back at 2 percent. The notebook [When a shock hits an island](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/when-a-shock-hits.ipynb) has more of such stories.""",
+    """## 9. A box that looks full
+
+Now the island has a fixed coin. But prices at home rise 5 percent a year faster than on Mainland, and E may not follow. So each year, the island becomes more expensive for others.
+
+The bars show what the island sells minus what it buys. These notes go into the box of the bank, and the line shows what is in the box.
+
+**Predict:** after four years, the box is fuller than ever. Is the promise safe?""",
+    ("python", 'pm.currency().plot("box")'),
+    """**What happened?** Four years of good news, and in year 9 the box is empty. The bars gave the warning from the start: each one is shorter than the one before.
+
+**Try this:** find the largest **speed** with which the box still holds notes after 20 years.
+
+In real life, nobody waits until year 9. Suppose you know that a coin will soon be worth 64 notes, and today the bank still gives 100. What do you do? Everybody does the same, so the box is empty much earlier. This is a *currency crisis*, and the people in the line are not mad. They have understood the graph.""",
+    """## 10. Debt in the money of others
+
+A weak coin brings guests to the hotels. Still, many countries had a terrible year when their money fell. One reason is what they owed.
+
+The debt of the government is half as large as the output of one year. A fifth of it is in notes.
+
+**Predict:** the coin loses half of its value. Nobody borrows anything new. How large is the debt now?
+
+**Try this:** move **E** to 50. Then move **part**. How much of the debt can be in notes, before it reaches the tipping point at 75 percent?""",
+    ("python", 'pm.currency().plot("debt")'),
+    """**What happened?** The debt is 60 percent with a fifth in notes, and it reaches 75 percent when half of it is in notes. With all of it in notes, it would double to 100 percent in one day. The tipping point comes from [Can a government borrow forever?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/can-a-government-borrow-forever.ipynb). Above it, lenders become nervous, and the debt climbs by itself.""",
+    """## 11. The money of real countries
+
+Now real numbers, from the Penn World Table. The line shows the value of a currency in dollars, so **up means stronger**, as with our E. The news often turns this around and shows the price of one dollar. Then a higher number is a *weaker* currency. Always ask: whose price is this?
+
+**Predict:** until July 1997, Thailand held its money at a fixed value. How much of this value was left one year later? And when did South Korea follow?""",
+    ("python", 'pm.currency(country="Thailand", other="South Korea", since=1996).plot()'),
+    """**What happened?** In 1998, the money of Thailand was worth 61 percent of its value of 1996, and the money of South Korea 57 percent. Both became stronger again later, but by 2023, neither was back at 100. Each point is the average of a whole year, so some weeks were even worse.
+
+**Try this:** choose Türkiye, and then Denmark. The money of Türkiye fell for many years. The one of Denmark is fixed, but to the euro. Does its line stand still against the *dollar*?
+
+Next, are prices the reason? Each point is a country. From left to right, you see how much faster its prices rose than those of the United States. From bottom to top, you see how fast the dollar became more expensive. So in this graph, up means *weaker*.
+
+**Predict:** do the points come close to the line in one year? And over 30 years?
+
+Press **Play**.""",
+    ("python", 'pm.currency().plot("world", country="Mexico")'),
+    """**What happened?** In one year, the countries are 5.5 points away from the line on average. Over 30 years, it is 1.2. In Mexico, prices rose 5.3 points a year faster than those of the United States, and each year a dollar cost 6 percent more. So Section 1 is a good guide for 30 years and a bad guide for your next holiday. The graph shows a link, and not what caused what: a weak currency also makes foreign goods expensive.
+
+One last question. Is life in a country expensive or cheap for a visitor?
+
+**Predict:** in 1995, was life in Switzerland more expensive than in the United States? And in Viet Nam?""",
+    ("python", 'pm.currency(country="Switzerland", other="Viet Nam").plot("prices")'),
+    """**What happened?** Life in Switzerland cost 76 percent more in 1995, and about the same as in the United States in 2023. Life in Viet Nam was always much cheaper. In 1980 it cost a tenth, and in 2023 less than a third. This is Section 3: while a country catches up, its haircuts become more expensive. But look at how the lines jump. Tools and barbers do not change that fast, so savers must have moved them.
+
+*The exchange rates are official ones. In some countries and years, people could not get dollars at this price and paid more.*""",
+    """## 12. Your own experiment
+
+1. Ines will travel in one year. Banks on Islandia pay 3 percent, and banks on Mainland pay 5, and everybody expects this for two years. Use `pm.currency().plot("jump")`. Should she change her coins today or next year? What does the rule of Section 4 say about such tricks?
+2. The island has a fixed coin, and Mainland raises its rate to 6 percent. Use `pm.currency().change(foreign=6).plot()`. Save the output of the island with one tick. What do you give up?
+3. Choose your own country with `pm.currency(country="...").plot()`. Find the year with the largest change. Ask somebody who remembers it what happened to their shopping, their work, or their travels.
+
+**Where to go next:** see why countries trade at all in [What can a small island sell?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/what-can-an-island-sell.ipynb), or put everything together in [Money, trade, and the whole economy](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/money-trade-and-the-world.ipynb).""",
+    """## 13. Extra: join two tables in plain Python
+
+You can skip this part. The question of Section 11 needs two databases. One has the price of a dollar, and the other one has inflation. Real work with data often begins like this, with two tables that do not know each other.""",
+    (
+        "python",
+        """dollars = pm.data("penn")[["country", "iso3", "year", "dollar_price"]]
+prices = pm.data("prices")[["code", "year", "inflation"]]
+
+print(len(dollars), "rows about dollars, and", len(prices), "rows about prices")
+prices.head(3)""",
+    ),
+    """Both tables have a short code for each country and a year. `merge` puts the rows with the same code and the same year side by side. The code has another name in each table, so you say both.""",
+    (
+        "python",
+        """both = dollars.merge(prices, left_on=["iso3", "year"], right_on=["code", "year"])
+both = both.dropna()
+
+print(len(both), "rows have both numbers")
+both[(both.country == "Mexico") & (both.year >= 1994)].head(3)""",
+    ),
+    """The short codes are safer than the names, because one table may write "Viet Nam" and the other one "Vietnam".
+
+Now compare two groups: the years with calm prices, and the years with fast prices. `groupby` with `shift` finds the price of the dollar one year before.""",
+    (
+        "python",
+        """before = both.groupby("country").dollar_price.shift(1)
+both["rise"] = 100 * (both.dollar_price / before - 1)
+
+calm = both[both.inflation < 5]
+fast = both[both.inflation > 20]
+print("Calm prices: the dollar rose by", round(calm.rise.median(), 1), "percent in the year in the middle")
+print("Fast prices: the dollar rose by", round(fast.rise.median(), 1), "percent in the year in the middle")""",
+    ),
+    """**What happened?** Where prices ran, the currency usually fell. This is a link and not a cause, as before.
+
+And here is the box of Section 9 as a loop. It stops by itself when the box is empty.""",
+    (
+        "python",
+        """real = 1     # how expensive the island is
+box = 14     # notes in the box
+year = 0
+
+while box > 0:
+    box = box + 14 - 70 * (real - 1)
+    real = real * 1.05
+    year = year + 1
+
+print("The box is empty in year", year)""",
+    ),
+    """**Your task:** let prices rise by 8 percent. Then try 1 percent, and add `and year < 100` after `box > 0`, so that the loop cannot run forever.
+
+*Sources: Penn World Table 11.0 (R. C. Feenstra, R. Inklaar, and M. P. Timmer, "The Next Generation of the Penn World Table", American Economic Review 105, 2015, CC BY 4.0) and the World Development Indicators of the World Bank (CC BY 4.0). On prices: G. Cassel, "Abnormal Deviations in International Exchanges", Economic Journal 28, 1918. On cheap haircuts: B. Balassa, "The Purchasing-Power Parity Doctrine: A Reappraisal", Journal of Political Economy 72, 1964. On three wishes: R. A. Mundell, "Capital Mobility and Stabilization Policy under Fixed and Flexible Exchange Rates", Canadian Journal of Economics and Political Science 29, 1963. On empty boxes: P. Krugman, "A Model of Balance-of-Payments Crises", Journal of Money, Credit and Banking 11, 1979.*""",
+]
+
 NOTEBOOKS = {
     "start-here": START,
     "count-an-economy": COUNT,
@@ -3399,6 +3644,7 @@ NOTEBOOKS = {
     "when-a-shock-hits": SHOCKS,
     "can-a-government-borrow-forever": DEBT,
     "what-can-an-island-sell": TRADE,
+    "what-is-a-coin-worth": COIN,
     "move-an-economy": MOVE,
     "money-trade-and-the-world": WORLD,
     "models-and-real-countries": REAL,

@@ -376,16 +376,21 @@ def balance(text: str, name: str = "Islandia") -> Model:
 
 
 def currency(text: str, name: str = "Islandia") -> Model:
-    """The currency and interest rates abroad, written by you. fixed and free are 1 for yes and 0 for no.
+    """What a coin is worth, or the coin and the interest rate abroad, written by you.
 
     pm.learn.currency('''
-        P = 2, foreign P = 200, foreign i = 4, own i = 4, fixed = 1, free = 1
-        a = 0, b = 3, r = 2, π = 2, c = 5
-        normal E = foreign P / P
-        i = own i + fixed × free × (foreign i - own i)
-        E = normal E × (1 + (1 - fixed) × free × c × (i - foreign i) / 100)
-        R = i - π
-        x = a - b (R - r)
+        P = 2, foreign P = 200
+        E × P = foreign P
+        E = ?
+    ''').plot()
+
+    With interest rates, fixed is 1 for a fixed coin and 0 for a flexible one:
+
+    pm.learn.currency('''
+        r = 2, foreign R = 2, own R = 2, fixed = 0
+        R = own R + fixed × (foreign R - own R)
+        E = 100 (1 + 5 (R - foreign R) / 100)
+        x = -2 (R - r) - 1 (R - foreign R)
     ''').plot()
     """
     return _typed(_world.Currency, text, name, _world.currency)

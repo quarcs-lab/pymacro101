@@ -19,6 +19,7 @@ from pymacro101._live import (
     if_positive,
     labels,
     level,
+    pick,
     said,
     when,
     words,
@@ -55,6 +56,11 @@ def positions(value: float, start: float, reach: tuple[float, float] | float | N
     return sorted(grid)
 
 
+def _name(meaning: str | None) -> str:
+    """A comment such as "notes in the box, in units" is a name and a unit. A sentence needs only the name."""
+    return (meaning or "").split(", ")[0]
+
+
 class Drawing:
     """Collects the parts of one graph. Every part is described for the start and for now."""
 
@@ -83,6 +89,7 @@ class Drawing:
         self.layout["margin"]["r"] = max(64, 16 + 8 * longest)
         self.state = State(now, start, model.place, before.place, named, year)
         self.shift: list[str] = []
+        self.own = type(model).__name__ == "Model"  # a model with letters of the student
 
     # Numbers of the picture -------------------------------------------------------------------
 
@@ -629,16 +636,18 @@ class Drawing:
         self.shift = [*letters, "equation"]
         self.time(ys, years, unit, rest=rest, panel=panel, label=label, also=also, room=room)
         y = ys[0]
-        what = self.meaning.get(y) or y
+        what = _name(self.meaning.get(y)) or y
         if still is None:
             does, it = ("Do", "do they") if many(what) else ("Does", "does it")
             still = f"{does} {with_article(what)} keep changing, or {it} come to rest? Move a slider and compare."
+        if first is None and self.own and len(ys) == 1:
+            first = self._ends(y, years, unit, what)
         if self.shock:
             still = "The dashed line shows the years without the shock. " + still
         ends = []
         for one in ys:
             new, old = self.years(years, one), self.years(years, one, start=True)
-            said = f"{self.meaning.get(one) or f'value of {one}'} after {years} {unit}s"
+            said = f"{_name(self.meaning.get(one)) or f'value of {one}'} after {years} {unit}s"
             ends.append(
                 {"now": calc("last", new), "start": calc("last", old), "words": said, "plain": with_article(said)}
                 | ({"many": True} if many(said) else {})
@@ -649,6 +658,23 @@ class Drawing:
             self.sliders(letters),
             [],
             ratio=ratio,
+        )
+
+    def _ends(self, y: str, years: int, unit: str, what: str) -> dict:
+        """A stock that starts above zero can fall below it. Notes in a box or fish in the sea cannot."""
+        path = self.years(years, y)
+        below = calc("walk", calc("above", 0, path))  # 0 until the first year below zero
+        first = calc("sum", calc("above", 0.5, below))
+        falls = if_positive(pick(0, path), calc("-", years + 0.5, first), 0)
+        verb = "fall" if many(what) else "falls"
+        return if_positive(
+            falls,
+            words(
+                f"In {unit} ",
+                first,
+                f", {with_article(what)} {verb} below zero. A box cannot hold less than nothing, so for such a thing the story ends there.",
+            ),
+            "",
         )
 
     def time(

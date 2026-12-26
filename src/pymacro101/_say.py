@@ -38,8 +38,11 @@ def goes(d, what: str, now: object, start: object, unit: str = "") -> dict:
 
 
 def output(d, x: object) -> dict:
-    """The output gap in words."""
-    return if_positive(
+    """The output gap in words. 0.01 percent is only the dust of a rounded number, such as R = 2.33."""
+    dust = calc("-", 0.015, calc("size", x))
+    near = calc("-", calc("size", x), SMALL)
+    almost = if_positive(near, words(d.place(), " produces almost exactly its normal output"), "")
+    told = if_positive(
         calc("-", x, SMALL),
         words(d.place(), " produces ", x, " percent more than normal"),
         if_positive(
@@ -48,6 +51,7 @@ def output(d, x: object) -> dict:
             words(d.place(), " produces its normal output"),
         ),
     )
+    return if_positive(dust, if_positive(near, almost, told), told)
 
 
 def total(d, gaps: object, years: int) -> dict:

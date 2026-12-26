@@ -33,7 +33,7 @@ from pymacro101.models.shortrun import inflation, policy, shocks, spending
 from pymacro101.models.trading import trade
 from pymacro101.models.world import currency
 
-__version__ = "0.21.0"
+__version__ = "0.22.0"
 __all__ = [
     "accounts",
     "balance",

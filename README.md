@@ -15,7 +15,7 @@ Every model comes in two forms that give the same numbers and the same graphs:
 - **Learn:** write the numbers and the equations in normal mathematics, and see each step.
 - **Simulate:** get the results in one line.
 
-Seventeen notebooks open in Google Colab, with nothing to install on your computer:
+Eighteen notebooks open in Google Colab, with nothing to install on your computer:
 
 - [Start here: four big questions](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/start-here.ipynb) The first lesson, for students who have never used Python: growth, bad years, prices, and trade.
 - [What does a whole country make?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/count-an-economy.ipynb) One lesson about GDP, prices, and a first model of your own, with data for 191 countries.
@@ -34,6 +34,7 @@ Seventeen notebooks open in Google Colab, with nothing to install on your comput
 - [When a shock hits an island](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/when-a-shock-hits.ipynb) One lesson about demand shocks, price shocks, the rule of a central bank, and trust, with the years 2008 and 2009 in 120 countries.
 - [Can a government borrow forever?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/can-a-government-borrow-forever.ipynb) One lesson about interest against growth, nervous lenders, and the question who pays, with the public debt of 191 countries.
 - [What can a small island sell?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/what-can-an-island-sell.ipynb) One lesson about trade: what to sell, who wins and who loses, and what a trade deficit means, with data for 144 countries.
+- [What is a coin worth?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/what-is-a-coin-worth.ipynb) One lesson about exchange rates, fixed and flexible currencies, and currency crises, with data for 178 countries.
 
 This is an early version, so names can still change.
 
@@ -57,7 +58,7 @@ This is an early version, so names can still change.
 - `pm.cycle()`: output around its trend, and the unemployment rate. `x=[-2, -4, -2]` gives each year its own gap, and `.plot("map")` shows the way from the interest rate to jobs and prices.
 - `pm.trade()`: fish and shoes, two countries, and why both can win. `.plot("limits")` shows between which prices they trade, `.plot("workers")` the same workers in other jobs, and `.plot("winners")` who wins, who loses, and what a tariff does. `pm.trade(country="Kenya")` shows the exports and imports of a real country.
 - `pm.balance()`: saving, new tools, and the trade balance, NX = S − I. `.plot("uses")` shows where the savings go, `.plot("tariff")` why a tariff can leave a deficit as it is, and `.plot("loan")` how a country pays its loans back. `pm.balance(country="Norway")` shows a real country.
-- `pm.currency()`: the currency, the border, and the interest rate abroad. Two boxes to tick show what a country can choose.
+- `pm.currency()`: what a coin is worth in the notes of another country, and the interest rate abroad. Two boxes to tick fix the coin and open the border. `.plot("prices")` and `.plot("haircut")` show the long run, `.plot("jump")` one morning at the bank, `.plot("choice")` the same news with a flexible and with a fixed coin, `.plot("goals")` three goals of which a country can have two, `.plot("box")` a bank that runs out of notes, and `.plot("debt")` a debt in the money of others. `pm.currency(country="Japan", other="Mexico")` shows the money of real countries since 1970.
 - `pm.economy()`: saving and shocks in one model, so that the long run and the short run meet
 
 **Play:** `pm.economy(surprises=7).plot("game")` makes you the central bank for 20 years. News arrives each year, you choose the interest rate, and a simple rule plays beside you. The same number always brings the same surprises, so a class can play one game. `pm.economy(surprises=7).simulate(R=[2, 2, 4])` plays it with a list of rates.
@@ -207,6 +208,7 @@ pm.cycle().plot("shock", country="Peru")  # growth and the output gap, year by y
 pm.money().plot("world")  # do prices follow money?
 pm.loan().plot("world")  # do banks pay more where prices rise faster?
 pm.currency().plot("world", country="Mexico")  # does a currency lose value when prices rise?
+pm.currency(country="Japan").plot("prices")  # how expensive is life, compared with the United States?
 pm.trade().plot("world")  # who sells more than it buys?
 pm.balance().plot("world", country="India")  # who saves more than it invests?
 pm.policy().plot("world", country="Peru")  # which central banks lowered their rates in 2020?

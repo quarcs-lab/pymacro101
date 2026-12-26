@@ -1,5 +1,20 @@
 # Changes
 
+## 0.22.0
+
+- A new notebook, "What is a coin worth?", is a lesson about currencies. Students find out what pulls at a coin in the long run, why it can jump in one morning, what a fixed currency gives and takes, how a full box of notes can be empty soon, and what happened to the money of real countries.
+- **Corrected:** with a fixed coin, one point of interest from abroad now takes away 2 percent of output in `pm.currency()`, and no longer 3. The third percent comes from a coin that becomes stronger, and a fixed coin does not move. With a flexible coin, the same news now brings 1 percent more output, because the weaker coin helps exports. Before, the model left this out.
+- **Changed:** `loans=2` and `trade=1` take the place of `b=3` in `pm.currency()`. A sentence above the graph names the interest rate that would bring normal output. The words speak of coins and notes, so the coin is stronger when `E` goes up.
+- `pm.currency().plot("choice")` puts the same news on an island with a flexible coin and on one with a fixed coin. `.plot("goals")` is a triangle with three goals, and `.plot("ways")` compares spending with a coin that moves and with one that stands still.
+- `.plot("haircut")` shows why life is cheap where workers have few tools, `.plot("jump")` a coin that falls at once and climbs back, and `.plot("bill")` the years after a high interest rate abroad
+- `.plot("box")` shows a bank that defends its coin until it has no notes, and `.plot("debt")` a debt in the money of others
+- `pm.currency(country="Mexico", other="Argentina", since=1994)` shows the value of real currencies in dollars since 1970, and `.plot("prices")` shows how expensive life is, compared with the United States
+- `pm.data("currency")` begins in 1970 and has a new column, `price_level`, from the Penn World Table 11.0 (CC BY 4.0)
+- In the graph `pm.currency().plot("world")`, the words name the countries outside the picture, and a note says that up means weaker there
+- `pm.learn.currency` takes a model with `fixed` as a switch, and draws the coin beside the line of spending
+- In a model of your own, the words above a graph say when something falls below zero, and they leave out the unit of a comment such as `# notes in a box, in units`
+- An output gap of 0.01 percent, from a rounded number such as `R=2.33`, reads "almost exactly its normal output"
+
 ## 0.21.0
 
 - A new notebook, "What can a small island sell?", is a lesson about trade. Students find out why an island that is worse at everything still has something to sell, look for the winners and the losers, test a tariff, follow a loan until it is paid back, and look at saving and investment in real countries.

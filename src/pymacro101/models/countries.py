@@ -100,6 +100,20 @@ def _outside(xs: dict, ys: dict, ends: tuple[float, float]) -> dict:
     )
 
 
+def _points_of(x: object) -> dict:
+    return words(tenth(x), if_positive(calc("size", calc("-", tenth(x), 1)), " points", " point"))
+
+
+def _named(names: list[str], xs: list[pd.Series], ys: list[pd.Series], ends: tuple[float, float]) -> list[str]:
+    """The countries outside the picture for each number of years. Five or fewer get their names."""
+    rows = []
+    for x, y in zip(xs, ys, strict=True):
+        out = [the(c) for c in names if not (ends[0] <= x[c] <= ends[1] and ends[0] <= y[c] <= ends[1])]
+        listed = f"{', '.join(out[:-1])} and {out[-1]}" if len(out) > 1 else "".join(out)
+        rows.append("" if not out else f" Outside the picture: {listed}." if len(out) < 6 else f" {len(out)} countries are outside the picture.")  # fmt: skip
+    return rows
+
+
 def _lists(tables: list[pd.Series]) -> list[list[float]]:
     return [[clean(round(v, 2)) for v in t] for t in tables]
 
@@ -188,14 +202,15 @@ def currency_world(country: str) -> Graph:
     d.layout["xaxis"] = axis("Inflation, own − United States (percent a year)", range=list(ends))
     d.layout["yaxis"] = axis("Rise of the price of a dollar (percent a year)", range=list(ends))
     d.layout["margin"] |= {"r": 24}
+    d.note(-18, 57, "weaker currency ↑", QUIET, xanchor="left", yanchor="top")
     miss, alone = _distance(ys, xs, len(names)), _distance(pick(0, ys_all), pick(0, xs_all), len(names))
-    more = if_positive(x, words(tenth(x), " points more"), words(tenth(minus(x)), " points less"))
+    more = if_positive(x, words(_points_of(x), " more"), words(_points_of(minus(x)), " less"))
     price = if_positive(y, words("rose by ", tenth(y)), words("fell by ", tenth(minus(y))))
-    first = words("Average of ", _span(), ". ", THE_NAME, ": inflation was ", more, " than in the United States, and the price of a dollar ", price, " percent a year. The countries are ", tenth(miss), " points away from the line on average", if_positive(turn, words(", and ", tenth(alone), " points with one year alone."), "."), _outside(xs, ys, ends))  # fmt: skip
+    first = words("Average of ", _span(), ". ", THE_NAME, ": inflation was ", more, " than in the United States, and the price of a dollar ", price, " percent a year. The countries are ", tenth(miss), " points away from the line on average", if_positive(turn, words(", and ", tenth(alone), " points with one year alone."), "."), pick(turn, _named(names, faster, dear, ends)))  # fmt: skip
     play = "Does a currency lose value when prices at home rise faster than in other countries? Press Play."
     still = if_positive(turn, "", play)
     story = d.story([], [], still, [], first)
-    d.source = f"{SAMPLE} from {LAST - SPAN} to {LAST}. Data: {PENN}; {BANK}"
+    d.source = f"A higher point is a weaker currency here, because the graph shows the price of a dollar and not E. {SAMPLE} from {LAST - SPAN} to {LAST}. Data: {PENN}; {BANK}"
     return d.finish(
         words("Prices and currencies in ", len(names), " countries"),
         story,

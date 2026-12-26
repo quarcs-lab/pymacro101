@@ -210,7 +210,8 @@
       const join = (a) => (a.length < 3 ? a.join(" and ") : a.slice(0, -1).join(", ") + ", and " + a[a.length - 1]);
       const changed = this.moved(s.inputs.map((i) => i.letter)), { now, start } = this.state;
       const said = [];
-      if (s.first) said.push(this.resolve(s.first));
+      const first = s.first ? this.resolve(s.first) : "";
+      if (first) said.push(first);
       if (!changed.length) {
         if (s.still) said.push(this.resolve(s.still));
         return said.join(" ");

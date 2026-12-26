@@ -133,9 +133,10 @@ def _output() -> pd.DataFrame:
 
 @lru_cache
 def _currency() -> pd.DataFrame:
+    """The price of a dollar and the price level since 1970. Inflation begins in 1980."""
     prices = _bank()[["iso3", "year", "inflation"]].dropna()
-    d = _penn()[["country", "iso3", "year", "dollar_price"]].merge(prices, on=["iso3", "year"])
-    return _by_country(d)
+    d = _penn()[["country", "iso3", "year", "dollar_price", "price_level"]]
+    return _by_country(d.merge(prices, how="left", on=["iso3", "year"]))
 
 
 @lru_cache
@@ -252,7 +253,7 @@ TABLES: dict[str, tuple[str, str, Callable[[], pd.DataFrame]]] = {
         _dollars,
     ),
     "currency": (
-        "price of one US dollar and inflation in percent, by country and year",
+        "price of one US dollar, price level (United States = 1), and inflation in percent, by country and year",
         f"{PENN}; {BANK}",
         _currency,
     ),
@@ -324,7 +325,11 @@ COLUMNS: dict[str, dict[str, str]] = {  # what stands in each column
         "at_exchange_rate": "dollars of each year per person",
         "at_common_prices": "dollars of each year per person, at the prices of the United States",
     },
-    "currency": PRICES | {"dollar_price": "price of one US dollar"},
+    "currency": PRICES
+    | {
+        "dollar_price": "price of one US dollar, official rate",
+        "price_level": "prices at home in dollars, United States = 1",
+    },
     "income": {"income": "dollars of 2022 per person"},
     "researchers": {
         "researchers": "for each 1,000 people",

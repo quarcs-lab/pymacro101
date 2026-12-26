@@ -103,16 +103,25 @@ def all_graphs() -> dict:
         "real growth": pm.growth(country="Bolivia"),
         "two real countries": pm.growth(country="South Korea", other="Ghana").change(growth=3),
         "currency": pm.currency().change(foreign=5),
+        "flexible coin": pm.currency(fixed=False, a=-2).change(foreign=3, inflation=1),
+        "typed coin": pm.learn.currency("P = 2 \n foreign P = 200 \n E × P = foreign P \n E = ?"),
+        "real currency": pm.currency(country="Japan"),
+        "two real currencies": pm.currency(country="Mexico", other="Türkiye", since=1994),
     }
     rounds = pm.learn.model("share = 1/2 \n first = -1 \n multiplier = 1/(1 - share) \n x = multiplier first")
     graphs |= {"typed rounds": rounds.plot(), "other share": rounds.change(share=0.8).plot()}
     graphs |= {
         f"{name} {g}": m.plot(g)
         for name, m in hits.items()
-        if name not in ("typed", "debt with other equations")
+        if name not in ("typed", "typed coin", "debt with other equations")
         for g in m.graphs
     }
     graphs |= {"other debt": hits["debt with other equations"].plot()}
+    graphs |= {"typed coin": hits["typed coin"].change(P=2.5).plot()}
+    rates = "r = 2, foreign R = 2, own R = 2, fixed = 0 \n R = own R + fixed × (foreign R - own R) \n E = 100 (1 + 5 (R - foreign R) / 100) \n x = -2 (R - r) - (R - foreign R)"
+    graphs |= {"typed coin and rates": pm.learn.currency(rates).change(foreign_R=3).plot()}
+    box = pm.learn.model("box = 14  # notes in a box, in units \n lost = 3 \n Δbox = -lost")
+    graphs |= {"a box": box.plot("box") if "box" in box.graphs else box.simulate(years=9).plot("box")}
     graphs |= {"typed": hits["typed"].plot(), "more money": pm.money().change(M=200).plot()}
     ideas = pm.learn.ideas(
         "share = 0, z = 1, n = 0.01, L = 9, A = 8 \n ΔA = z share L \n ΔL = n L \n y = A^(1/2) (1 - share)"

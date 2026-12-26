@@ -133,7 +133,7 @@ Each bar is one year. It shows how many countries, of every 100, produced less t
 
 No year is good everywhere. But the bar after the highest one is very low: most countries grew again in 2021.
 
-**Your task:** find a country that you know. Did its bad years come together with those of other countries, or alone?""",
+**Your task:** find a country that you know. Did its bad years come together with those of other countries, or alone? The notebook [Good years and bad years](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/good-and-bad-years.ipynb) shows bad years in which output still grows.""",
     """## 8. Why do prices rise?
 
 Imagine a shopping basket that cost 100 coins in 1999. You buy the same things again every year and keep the bill. The graph shows these bills for Egypt and for Japan. The coins are the money of each country, and the things are those that its people often buy.
@@ -1146,13 +1146,13 @@ The amount of money grows by 10 percent a year, and output grows by 3 percent.
     ("python", "pm.money(money=10, output=3).plot()"),
     """## 4. What is a bad year?
 
-The trend of output grows by 2 percent a year. In the three bad years, output is 4 percent below this trend.
+The island made 684 units last year, and its trend grows by 3 percent a year. In a bad year, output is below this trend. In a deep one, it is 4 percent below.
 
-**Predict:** the unemployment rate is 5 percent in a normal year. How high is it in the first bad year?""",
+**Predict:** the unemployment rate is 5 percent in a normal year. How high is it in the deep bad year?""",
     ("python", "pm.cycle().predict(x=-4, u=9)"),
     """**What happened?** In this model, 1 percent less output means half a point more unemployment. So 4 percent less output gives 5 + 2 = 7 percent.
 
-**Your task:** find an output gap **x** below zero for which output still grows in year 1. Is that a good year or a bad year?""",
+**Your task:** the graph opens with a gap **x** of −2. Output still grows in year 1. Is this a good year or a bad year? Then find the gap at which output starts to fall.""",
     ("python", "pm.cycle().plot()"),
     """## 5. Why does a strong country trade with a weak one?
 
@@ -1331,7 +1331,7 @@ Nobody can see a trend. Economists have to choose how much it may bend.
     ("python", 'pm.cycle(country="Japan").plot()'),
     """**What happened?** With a straight trend, Japan has one very long good time and then a very long bad time. With a trend that bends, only short bad times are left, such as 2009 and 2020. The numbers of output did not change. Your choice of the trend did.
 
-**Your task:** write the name of your own country in the cell above, and run it again. Which bad years stay bad with every trend?""",
+**Your task:** write the name of your own country in the cell above, and run it again. Which bad years stay bad with every trend? The notebook [Good years and bad years](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/good-and-bad-years.ipynb) goes on from here.""",
     """## Use your own numbers
 
 `pm.data()` lists the tables behind these graphs, and each table is ready for your own questions.""",
@@ -1532,6 +1532,208 @@ The library agrees with your count, because the island of Section 2 has the same
     """**Sources:** the parts of GDP, growth, prices, and income per person come from the World Development Indicators of the World Bank (series NE.CON.PRVT.ZS, NE.GDI.TOTL.ZS, NE.CON.GOVT.ZS, NE.EXP.GNFS.ZS, NE.IMP.GNFS.ZS, NY.GDP.MKTP.KD.ZG, NY.GDP.DEFL.KD.ZG, NY.GDP.MKTP.CD, NY.GDP.MKTP.PP.CD, and SP.POP.TOTL, CC BY 4.0). Common prices are the prices of the United States. They come from surveys of many goods, so they are careful estimates and not exact counts.""",
 ]
 
+YEARS = [
+    f"""# Good years and bad years
+
+{badge("good-and-bad-years")}
+
+Output grows, and more people are without a job. How can both be true in the same year? In this notebook you learn to see a bad year before output falls. You build a slump of three years, you count what it costs, and you look for bad years in real countries.
+
+{HOW}""",
+    ("python", INSTALL),
+    AGAIN,
+    """## 1. A year with more output
+
+Last year, the island of Islandia made 684 units of goods and services. This year it makes 690.
+
+But the island could have made more. It has more people than last year, and they have better ideas. With all of them at work at their usual speed, it would have made 705 units. So output is 2 percent below what is possible. We call this distance the **output gap** and write it as **x**.
+
+**Predict:** last year, 5 percent of the workers had no job. Does this number go "up", "down", or stay the "same"? Change the word, and run the cell.""",
+    ("python", 'pm.cycle(x=0).predict(x=-2, u="down")'),
+    """**What happened?** Unemployment goes up, from 5 to 6 percent. With better ideas, the workers of last year can make the six extra units alone. The young people who look for their first job this year are not needed.
+
+Now see the same year as a graph. The black line is the **trend**: output when everybody works at the usual speed. The blue line is what the island really makes.
+
+**Try this:** move **x** from −2 to −4. Then find the gap at which output is the same in year 0 and in year 1.""",
+    ("python", "pm.cycle().plot()"),
+    """**What happened?** At −4, output falls to 676, and everybody calls this a bad year. At about −3, output stands still, because the trend itself grows by 3 percent.
+
+Between −3 and 0, output rises and is still too low. So this notebook does not ask whether output falls. It calls a year **bad** when output is far below the trend. For real countries, far means 2 percent or more.""",
+    """## 2. Write the two rules
+
+You have already seen both rules at work. The first one turns the gap into output: with a gap of −2, the island makes 98 percent of its trend. The second one turns the gap into jobs: when output is 2 percent too low, unemployment is 1 point too high. Economists call the second rule the **law of Okun**.
+
+Write them in normal mathematics. Everything after `#` is a note for people. The name **u\\*** is the unemployment rate in a year without a gap.""",
+    (
+        "python",
+        '''islandia = pm.learn.model("""
+    trend = 704.5               # output at the usual speed
+    x = −2                      # output gap, in percent
+    u* = 5                      # unemployment rate without a gap
+    Y = trend × (1 + x / 100)   # output
+    u = u* − x / 2              # unemployment rate
+""", name="Islandia")
+
+islandia.steps()''',
+    ),
+    """Many tourists come to the island, and everybody sells more than usual. The gap rises to 2.
+
+**Predict:** how high is unemployment now? Change the 5, and run the cell.""",
+    ("python", "islandia.predict(x=2, u=5)"),
+    """**What happened?** Unemployment falls to 4 percent. A gap can also be positive. People work longer than they like, and firms look for workers that they cannot find. This is possible for some time, but not for ever.
+
+**Try this:** move **x**, and then move **u\\***. Which of the two moves the point along the line, and which one moves the whole line?""",
+    ("python", 'islandia.plot(x="x", y="u")'),
+    """Now a storm destroys a part of the tools. The island can make only 634 units, even when everybody works at the usual speed. So the **trend** falls, and the gap stays at −2.
+
+**Predict:** in this model, does unemployment go "up", "down", or stay the "same"?""",
+    ("python", 'islandia.predict(trend=634, u="up")'),
+    """**What happened?** Unemployment stays at 6 percent, although the island is much poorer. The output gap does not measure how rich a country is. It measures how many people and tools could work and do not.""",
+    """## 3. Three bad years, one after the other
+
+A bad time seldom ends after one year. Let the gap be −2, then −4, then −2 percent. After that, the island is back on its trend. Such a time is called a **slump**.
+
+**Predict:** in how many of these years is output lower than in the year before?""",
+    ("python", "slump = pm.cycle(x=[-2, -4, -2])\nslump.plot()"),
+    """**What happened?** In none of them. Output goes from 684 to 690, 697, and 732. A person who waits for falling output does not see this slump at all.
+
+Look at year 3. Output grows by 5 percent, faster than in a normal year, and the year is still bad. Growth is fast because the island comes back from far below.
+
+**Your task:** each year now has its own slider. Build a slump that costs as much as this one, 8 percent, but without a gap below −3. Which one would you prefer to live in?""",
+    """The exact numbers help you with the next question: what does the island lose?
+
+**Predict:** add up the difference between the trend and output in years 1, 2, and 3. Is it nearer to 15, to 30, or to 60 units?""",
+    ("python", 'slump.table("potential Y", "Y", "u", years=5)'),
+    """**What happened?** The island loses 14, 29, and 15 units, together 58. The graph also gives the loss as 8 percent of one year. This is the sum of the three gaps, 2 + 4 + 2.
+
+From year 4, all is well again. But nobody gives the 58 units back.""",
+    """## 4. The trend is a guess
+
+The trend of the island is a number in our own model. No office can measure the trend of a real country. Economists draw a smooth line through the data and decide how much the line may bend.
+
+**Predict:** how far was Japan below its trend in 2020: by 1, by 3, or by more than 10 percent?
+
+**Try this:** read the bar of 2020. Then move **bend** to 0, and read it again. Which bad year hardly changes?""",
+    ("python", 'pm.cycle(country="Japan").plot()'),
+    """**What happened?** Two of the three answers can be right. With the first trend, the distance is 3 percent. With a trend that cannot bend, it is 17 percent. The data are the same, and only the line is different.
+
+The year 2009 is another story. It is bad with every trend. So a number for the gap is worth little without a second question: does it survive when I change the trend?""",
+    """## 5. What did people know at the time?
+
+It is the end of 2007 in Spain. You are an economist, and you have the data until this year, but no later ones.
+
+**Predict:** you compare output in 2007 with its trend. Later, with the data until 2023, you do it again for the same year. Do you find the same gap?
+
+**Try this:** read the sentence above the graph. Then move **until** to 2010, to 2013, and to 2023. Watch the bar of 2007.""",
+    ("python", 'pm.cycle(country="Spain", until=2007).plot()'),
+    """**What happened?** In 2007, the gap looked like 0.3 percent, a calm year. Today it is 6.8 percent, a year far above the trend. Nobody corrected the output of 2007. Later years were bad, and they pulled the line down.
+
+So the gap of this year is always the least certain one, and it is the one that a government needs most.""",
+    """## 6. How many bad years does growth hide?
+
+Output in Egypt grew in every single year since 1971.
+
+**Predict:** in how many of these 53 years was output clearly below its trend, by 2 percent or more?
+
+**Try this:** read the sentence. Then take the tick away from **trend**, and move **limit** to 0. Now only falling output counts as bad. What happens to the blue bars?""",
+    ("python", 'pm.cycle().plot("gaps", country="Egypt")'),
+    """**What happened?** The answer is thirteen, and growth hides every one of them. When only falling output counts, Egypt has no bad year at all.
+
+Egypt is no exception. In these 127 countries, output still grew in 68 of every 100 bad years.
+
+**Your task:** choose your own country in the list. Which bad years do you know from the news, or from your family?""",
+    """## 7. One year in all countries
+
+Each point is a country. Points on the left had falling output, and points below the broken line had a bad year.
+
+**Predict:** in 2020, a pandemic closed shops and schools. In 2021, output grew again in almost every country. Were there still many bad years in 2021?
+
+**Try this:** move the slider for the year from 2020 to 2021. How do the points move, and which way do they not move?""",
+    ("python", 'pm.cycle().plot("shock", country="Peru")'),
+    """**What happened?** Almost all points jump to the right, because output grows again. But many of them stay below the line. In 2021, the year was bad in 56 of 127 countries, and in 53 of these output grew. This is Section 3 again, with real countries.
+
+**Try this:** press **Play**, and look for years in which the points fall together. Then look for years in which only a few countries fall.""",
+    """## 8. Does the rule about jobs hold everywhere?
+
+The second rule of Section 2 has a number in it: one half. Economists chose this number for the United States.
+
+**Predict:** is this number larger or smaller in Spain? And in Japan?
+
+**Try this:** move **effect** until the line runs through the middle of the points. Write the number down, choose the next country, and compare.""",
+    ("python", 'pm.cycle(country="Spain").plot("jobs")'),
+    """**What happened?** The best line for Spain has about 0.8, for the United States 0.6, for Brazil 0.35, and for South Africa and Japan 0.15. The same bad year costs many jobs in one country and few in another.
+
+Find the orange point of 2020 in Spain. Output was 8 percent below its trend, and unemployment hardly rose. The government paid workers who stayed at home, so they kept their jobs. A rule about people can change when a policy changes.""",
+    """## 9. Where do bad years come from?
+
+This map is a preview. It joins the ideas that you need to answer the question. The central bank sets an interest rate, **i**. When loans become expensive, people buy less, and the output gap moves. The gap then moves jobs and prices.
+
+**Predict:** the bank raises **i** from 4 to 5 percent. Which of the other four numbers change, and in which direction?
+
+**Try this:** move **i** to 5. Then find another way to the same gap, without the bank.""",
+    ("python", 'pm.cycle().plot("map")'),
+    """**What happened?** All four change. The real rate rises to 3 percent, the gap falls to −2, unemployment rises to 6, and inflation falls to 1. This is the bad year of Section 1.
+
+A demand shock of **a** = −2 brings the same gap: people buy less for a reason of their own. From the output of one year alone, you cannot see which of the two it was.""",
+    """## 10. Your own experiment
+
+1. Let the island have three good years, with a gap of 4 percent. Write `pm.cycle(x=4, years=3).plot()`. In year 4, output falls. Do you call this a bad year? Explain it to a friend who reads only the headline.
+2. An island has a trend that does not grow, `pm.cycle(g=0).plot()`. Can output rise in a bad year there? Why not?
+3. Choose a country that you know, and find its deepest bad year. Is it bad with every **bend**? Was unemployment high too? Write two sentences about how certain you are.
+
+**Where to go next:** move the real interest rate, the prices, and the shocks of a whole economy in [What happens if ...?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/move-an-economy.ipynb).""",
+    """## 11. Extra: make a trend in plain Python
+
+You can skip this part. A trend looks difficult, but the simplest one is only an average: for each year, take the three years before it, the year itself, and the three years after it. You need three ideas:
+
+- A **dictionary** gives a value for each name: `output[2009]` is the output of 2009.
+- A **loop** repeats a line for each item: `for year in range(1973, 2021):`
+- `sum(...)` adds up, and `/ 7` makes the average of seven years.""",
+    (
+        "python",
+        """data = pm.data("output").query("country == 'Japan'")
+output = dict(zip(data.year, data.output))
+
+gap = {}
+for year in range(1973, 2021):
+    around = [output[year + step] for step in (-3, -2, -1, 0, 1, 2, 3)]
+    trend = sum(around) / 7
+    gap[year] = 100 * (output[year] - trend) / trend
+
+pm.table(
+    {year: gap[year] for year in (2007, 2008, 2009, 2010, 2020)},
+    title="The output gap of Japan, with an average of seven years",
+    decimals=1,
+)""",
+    ),
+    """The library finds −4.9 percent for 2009 and −3.2 percent for 2020. Your simple average gives −4.5 and −3.4, so it is a good first try.
+
+**Predict:** why does the loop stop at 2020, although the data end in 2023?""",
+    """**Answer:** for 2021, we would need the output of 2024. The average has no years after the last one.
+
+What if you do not want to wait? Then you can use only the years until today. Here is the gap of 2007 as you could have measured it at the end of 2007, and as you can measure it now.""",
+    (
+        "python",
+        """known = [output[year] for year in (2004, 2005, 2006, 2007)]
+trend_then = sum(known) / 4
+
+pm.table(
+    {
+        "at the end of 2007": 100 * (output[2007] - trend_then) / trend_then,
+        "with three more years": gap[2007],
+    },
+    title="The output gap of Japan in 2007",
+    decimals=1,
+)""",
+    ),
+    """**What happened?** One year has two gaps, as in Section 5. At the end of 2007, nobody knew that 2009 would be so bad. Today, 2009 is a part of the average. It makes the average lower, so 2007 looks better than it did.
+
+**Your task:** change Japan to your own country in the first cell of this part. Then use five or nine years in place of seven. Which bad years stay?
+
+**Sources:** output comes from the Penn World Table 11.0 (Feenstra, Inklaar, and Timmer 2015, CC BY 4.0). Unemployment comes from the World Development Indicators of the World Bank, from estimates of the International Labour Organization (CC BY 4.0).""",
+]
+
+
 NOTEBOOKS = {
     "start-here": START,
     "count-an-economy": COUNT,
@@ -1540,6 +1742,7 @@ NOTEBOOKS = {
     "try-the-model-of-ideas": IDEAS,
     "try-the-model-of-jobs": JOBS,
     "try-the-model-of-money": MONEY,
+    "good-and-bad-years": YEARS,
     "move-an-economy": MOVE,
     "money-trade-and-the-world": WORLD,
     "models-and-real-countries": REAL,

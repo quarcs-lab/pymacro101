@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
+
 import numpy as np
 import pandas as pd
 
@@ -40,11 +42,20 @@ class World(Model):
         "me": "the country with a name",
         "output growth": "growth of output, percent a year",
         "R": "real interest rate, percent a year",
-        "limit": "a bad year has less growth than this, percent",
+        "limit": "a year is bad below this number, percent",
+        "trend": "compare output with its trend, and not with the year before",
+        "effect": "how far unemployment moves when the gap moves by one point",
         "share": "what people buy, percent of GDP in every year",
     }
+    switches = {"trend": ("the year before", "the trend")}
     limits = {"output growth": (-50, 1000, "It is a growth rate in percent a year, from −50 to 1,000.")}
-    reach = {"output growth": (-2.0, 10.0), "R": (-6.0, 8.0), "limit": (-10.0, 6.0), "share": (20.0, 100.0)}
+    reach = {
+        "output growth": (-2.0, 10.0),
+        "R": (-6.0, 8.0),
+        "limit": (-10.0, 6.0),
+        "share": (20.0, 100.0),
+        "effect": (0.0, 1.2),
+    }
 
 
 def _cloud(me: str, countries: list[str], numbers: dict[str, float], year: int) -> tuple[World, Drawing, dict]:
@@ -509,78 +520,99 @@ def trend_of(output: np.ndarray, strength: float | None) -> np.ndarray:
     if strength is None:
         t = np.arange(n)
         return np.exp(np.polyval(np.polyfit(t, y, 1), t))
+    return np.exp(_smooth(y, strength))
+
+
+def _smooth(y: np.ndarray, strength: float) -> np.ndarray:
+    n = len(y)
     bend = np.diff(np.eye(n), 2, axis=0)
-    return np.exp(np.linalg.solve(np.eye(n) + strength * bend.T @ bend, y))
+    return np.linalg.solve(np.eye(n) + strength * bend.T @ bend, y)
 
 
 class RealCycle(Model):
     """Output of a real country, year by year, and a trend that the student chooses."""
 
-    whole = ("bend",)
-    meaning = {"bend": "how much the trend may bend"}
+    whole = ("bend", "until")
+    dates = ("until",)
+    meaning = {"bend": "how much the trend may bend", "until": "the last year of the data"}
     limits = {"bend": (0, len(BENDS) - 1, "0 is a straight line, and 5 bends the most.")}
     reach = {"bend": (0.0, len(BENDS) - 1.0)}
-    graphs = {"path": "_draw_path"}
+    graphs = {"path": "_draw_path", "jobs": "_draw_jobs"}
     speak = "level"
     example = "bend = 2"
     series: pd.Series
     label, source = "Output", ""
+    country = ""  # the name in the data, also after a change of the name
 
     @property
     def data(self) -> pd.DataFrame:
         """Output, its trend, and the gap between them, for each year."""
-        output = self.series.to_numpy(float)
+        series = self.series[self.series.index <= self["until"]] if "until" in self._numbers else self.series
+        output = series.to_numpy(float)
         trend = trend_of(output, BENDS[int(self["bend"])])
         gap = 100 * (output / trend - 1)
-        index = pd.Index([str(i) for i in self.series.index], name="year")
+        index = pd.Index([str(i) for i in series.index], name="year")
         return pd.DataFrame({"output": output, "trend": trend, "gap": gap.round(2)}, index=index)
 
     def solve(self) -> Result:
         return Result(f"{self.name}: output, trend, and output gap (x)", self.data.rename(columns={"gap": "x"}), self.plot)  # fmt: skip
 
     def _nothing(self, *_args, **_values):
-        raise ValueError("These are real numbers of the past, so only the trend can change: .change(bend=4), or the slider in .plot().")  # fmt: skip
+        raise ValueError("These are real numbers of the past, so only the trend can change: .change(bend=4) or .change(until=2010), or the sliders in .plot().")  # fmt: skip
 
     predict = simulate = check = compare = equations = steps = python = _nothing
+
+    def _draw_jobs(self) -> Graph:
+        """The gap and unemployment."""
+        if not self.country:
+            raise ValueError('This graph needs a real country, for example pm.cycle(country="Spain").plot("jobs").')
+        return okun_countries(self.country)
 
     def _draw_path(self) -> Graph:
         """Output and its trend above, and the gap between them below."""
         d = Drawing(self)
-        d.shift = ["bend"]
+        moving = "until" in self._numbers
+        d.shift = ["bend", "until"] if moving else ["bend"]
         output, years = self.series.to_numpy(float), [int(t) for t in self.series.index]
-        trends = [trend_of(output, s) for s in BENDS]
-        gaps = [100 * (output / t - 1) for t in trends]
-        trend = pick(d.now("bend"), [[float(f"{v:.6g}") for v in t] for t in trends])
-        gap = pick(d.now("bend"), [[round(float(v), 2) for v in g] for g in gaps])
-        d.line(years, output.tolist(), BLUE, "%{x}<br>output: %{y:,.4~r}")
+        ends = list(range(int(self.limits["until"][0]) - years[0], len(years))) if moving else [len(years) - 1]
+        turn = calc("-", d.now("until"), years[0] + ends[0]) if moving else 0
+        every = [[trend_of(output[: e + 1], s) for e in ends] for s in BENDS]
+        table = d.table("trend", [[[float(f"{v:.6g}") for v in t] for t in row] for row in every])
+        trends = pick(d.now("bend"), table)
+        trend, newest = pick(turn, trends), pick(len(ends) - 1, trends)
+        made = d.table("output", output.tolist())
+        ratio = calc("/", 1, calc("/", trend, made))  # output as a part of its trend, for the years that count
+        gap = calc("*", calc("-", ratio, 1), 100)
+        cut = calc("-", years[-1], d.now("until")) if moving else 0  # the years that the economist cannot see
+        if moving:
+            hidden = {"visible": if_positive(cut, True, False)}
+            d.line(years, made, GRAY, "%{x}<br>output, seen later: %{y:,.4~r}", width=2, dash="dot", **hidden)  # fmt: skip
+            d.line(years, newest, GRAY, f"%{{x}}<br>trend with the data until {years[-1]}: %{{y:,.4~r}}", width=1.6, dash="dash", **hidden)  # fmt: skip
+        d.line(years, calc("*", ratio, trend), BLUE, "%{x}<br>output: %{y:,.4~r}")
         d.line(years, trend, INK, "%{x}<br>trend: %{y:,.4~r}", width=2)
         d.data.append(
             {"type": "bar", "x": years, "y": gap, "xaxis": "x2", "yaxis": "y2", "marker": {"color": GAP}}
             | {"hovertemplate": "%{x}<br>output gap: %{y:.1f} percent<extra></extra>"}
         )
-        high = max(output.max(), *(t.max() for t in trends))
-        d.layout["xaxis"] = axis("Year")
+        high = max(output.max(), *(row[-1].max() for row in every))
+        d.layout["xaxis"] = axis("Year", range=[years[0] - 0.5, years[-1] + 0.5])
         d.layout["yaxis"] = axis(self.label, range=[0, 1.08 * float(high)])
-        d.layout["xaxis2"] = axis("Year", anchor="y2")
-        size = level(5, pick(d.now("bend"), [1.1 * float(np.abs(g).max()) for g in gaps]))
+        d.layout["xaxis2"] = axis("Year", anchor="y2", range=[years[0] - 1, years[-1] + 1])
+        size = level(5, calc("*", calc("max", calc("size", gap)), 1.1))
         d.layout["yaxis2"] = axis("Output gap, x (percent)", anchor="x2", range=[minus(size), size])
         d.two_panels()
         d.layout["margin"] |= {"r": 20}
-        end = len(years) // 2
-        d.note(years[end], pick(d.now("bend"), [float(t[end]) for t in trends]), "trend", INK, yanchor="top", xanchor="left", yshift=-10, xshift=6)  # fmt: skip
-        worst = [int(np.argmin(g)) for g in gaps]
-        best = [int(np.argmax(g)) for g in gaps]
+        end = min(len(years) // 2, ends[0])
+        d.note(years[end], pick(end, trend), "trend", INK, yanchor="top", xanchor="left", yshift=-10, xshift=6)
         named = [str(t) if t >= 1000 else f"year {t}" for t in years]
-        say = [
-            f"The worst year is {named[a]}, {_one(-g[a])} percent below the trend. The best year is {named[b]}, {_one(g[b])} percent above it."
-            for g, a, b in zip(gaps, worst, best, strict=True)
-        ]
-        first = words(pick(d.now("bend"), say))
+        low, top = calc("min", gap), calc("max", gap)
+        first = words("The worst year is ", calc("where", minus(gap), named), ", ", tenth(minus(low)), " percent below the trend. The best year is ", calc("where", gap, named), ", ", tenth(top), " percent above it.")  # fmt: skip
         still = "Move bend. Which bad years stay bad with every trend, and which ones disappear?"
-        large = [pick(b, [float(np.abs(g).mean()) for g in gaps]) for b in (d.now("bend"), d.start("bend"))]
+        usual = d.table("usual", [[float(np.abs(100 * (output[: e + 1] / t - 1)).mean()) for e, t in zip(ends, row, strict=True)] for row in every])  # fmt: skip
+        was = calc("-", d.start("until"), years[0] + ends[0]) if moving else 0
         tell = [
-            goes(d, "the usual distance from the trend", tenth(large[0]), tenth(large[1]), " percent"),
-        ]
+            goes(d, "the usual distance from the trend", tenth(pick(turn, pick(d.now("bend"), usual))), tenth(pick(was, pick(d.start("bend"), usual))), " percent"),
+        ]  # fmt: skip
         notes = [
             {
                 "moved": ["bend"],
@@ -591,16 +623,27 @@ class RealCycle(Model):
                 ),
             }
         ]
+        if moving:
+            here = calc("+", turn, ends[0])
+            then = calc("last", gap)
+            now = calc("*", calc("-", calc("/", pick(here, made), pick(here, newest)), 1), 100)
+            last = pick(here, named)
+            first = if_positive(cut, words("An economist who has only the data until ", last, " sees output ", _from_trend(then), " in ", last, ". With the data until ", named[-1], ", the same year is ", _from_trend(now), "."), first)  # fmt: skip
+            still = if_positive(cut, "Move until, year by year. How much does the last year change when more data come?", words(still, " Then move until back: what did the newest year look like at that time?"))  # fmt: skip
         story = d.story([], ["bend"], still, notes, first, tell)
         d.source = self.source
         return d.finish(
             words("Good and bad years in ", THE_NAME),
             story,
-            d.sliders(["bend"]),
+            d.sliders(d.shift),
             [],
             "x = 100 × (Y − potential Y) / potential Y, and the trend stands for potential Y",
             ratio="offer",
         )
+
+
+def _from_trend(x: object) -> dict:
+    return if_positive(x, words(tenth(x), " percent above its trend"), words(tenth(minus(x)), " percent below its trend"))  # fmt: skip
 
 
 # Income over a long time ---------------------------------------------------------------------------------
@@ -1050,18 +1093,33 @@ def _first_year(since: object, first: int, last: int) -> int:
     return int(since)
 
 
-def cycle_world(country: str) -> Graph:
-    """How often does output fall? One bar for each year, and the bad years of one country in blue."""
+@lru_cache
+def _cycles() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Growth, and the distance from the usual trend, for all countries with every year and one million people."""
     (output,) = full_years("output", ("output",), 1970, LAST)
     people = data("penn")
     people = people[(people.year == LAST) & (people.pop_millions >= 1)].country
-    names = [i for i in output if i in set(people)]
-    me = _find(country, names, "output", " or less than one million people")
-    model, d, places = _cloud(me, names, {"limit": 0}, 0)
-    grew = 100 * (output[names] / output[names].shift(1) - 1).iloc[1:]
+    output = output[[i for i in output if i in set(people)]]
+    grew = 100 * (output / output.shift(1) - 1)
+    gap = output.apply(lambda y: pd.Series(100 * (y.to_numpy() / trend_of(y.to_numpy(float), BENDS[2]) - 1), y.index))
+    return grew.iloc[1:], gap.iloc[1:]
+
+
+SMALL_COUNTRIES = " or less than one million people"
+PEOPLE = f"{SAMPLE} from 1970 to {LAST} and at least one million people. Data: {PENN}"
+
+
+def cycle_world(country: str, gaps: bool = False) -> Graph:
+    """How often is a year bad? One bar for each year, and the bad years of one country in blue."""
+    grew, gap = _cycles()
+    names = list(grew.columns)
+    me = _find(country, names, "output", SMALL_COUNTRIES)
+    numbers = {"limit": -2, "trend": 1} if gaps else {"limit": 0, "trend": 0}
+    model, d, places = _cloud(me, names, numbers, 0)
     years = [int(t) for t in grew.index]
-    table, limit = d.table("growth", _lists([grew.loc[t] for t in years])), d.now("limit")
-    rows = [pick(n, table) for n in range(len(years))]
+    limit, below = d.now("limit"), d.now("trend")
+    growth, distance = (d.table(i, _lists([t.loc[y] for y in t.index])) for i, t in (("growth", grew), ("gap", gap)))
+    rows = [if_positive(below, pick(n, distance), pick(n, growth)) for n in range(len(years))]
     share = [calc("*", calc("sum", calc("above", limit, row)), 100 / len(names)) for row in rows]
     mine = [calc("above", limit, pick(d.now("me"), row)) for row in rows]
     for color, tall, name in ((GRAY, [calc("-", 1, i) for i in mine], "a normal year"), (BLUE, mine, "a bad year")):
@@ -1081,16 +1139,127 @@ def cycle_world(country: str) -> Graph:
     d.layout["margin"] |= {"r": 24}
     count = words(_total(mine), f" of {len(years)} years")
     fell = if_positive(calc("size", limit), words("grew by less than ", limit, " percent"), "fell")
-    first = words("In ", THE_NAME, ", output ", fell, " in ", count, if_positive(_total(mine), ". These bars are blue. In 2020, it ", ", so no bar is blue. In 2020, it "), fell, " in ", calc("round", share[years.index(2020)]), " of 100 countries.")  # fmt: skip
+    in_2020 = calc("round", share[years.index(2020)])
+    first = words("In ", THE_NAME, ", output ", fell, " in ", count, if_positive(_total(mine), ". These bars are blue. In 2020, it ", ", so no bar is blue. In 2020, it "), fell, " in ", in_2020, " of 100 countries.")  # fmt: skip
+    under = if_positive(
+        minus(limit),
+        words(minus(limit), " percent or more below its trend"),
+        if_positive(limit, words("less than ", limit, " percent above its trend"), "below its trend"),
+    )
+    grows = _total([calc("*", m, calc("above", pick(d.now("me"), pick(n, growth)), 0)) for n, m in enumerate(mine)])
+    second = words("In ", THE_NAME, ", output was ", under, " in ", count, if_positive(_total(mine), words(". These bars are blue. In ", grows, " of these years, output still grew."), ", so no bar is blue."), " In 2020, ", in_2020, " of 100 countries had such a year.")  # fmt: skip
+    first = if_positive(below, second, first)
     still = "Is there a year in which output fell nowhere? Point at the bars, and then find a country that you know."
-    d.source = f"Output of the whole country, without the effect of prices. {SAMPLE} from 1970 to {LAST} and at least one million people. Data: {PENN}"  # fmt: skip
+    if gaps:
+        still = "Take the tick away from trend, and move limit to 0. Then only falling output makes a year bad. How many bad years does this miss?"  # fmt: skip
+    d.source = f"Output of the whole country, without the effect of prices. {PEOPLE}"
     return d.finish(
         words("Bad years in ", THE_NAME, f" and in {len(names)} countries"),
-        d.story([], ["limit"], still, [{"moved": ["limit"], "text": ""}], first),
-        d.sliders(["limit"]),
+        d.story([], ["limit", "trend"], still, [{"moved": ["limit"], "text": ""}], first),
+        d.sliders(["limit", "trend"]),
         [],
-        "a bad year: output grows by less than the limit",
+        "a bad year: growth, or the distance from the trend, is below the limit",
         places=places,
+    )
+
+
+def one_shock(country: str) -> Graph:
+    """Growth and the output gap of all countries in one year. Play goes from year to year."""
+    grew, gap = _cycles()
+    names, years = list(grew.columns), [int(t) for t in grew.index]
+    me = _find(country, names, "output", SMALL_COUNTRIES)
+    _, d, places = _cloud(me, names, {}, years.index(2020))
+    xs, ys = (
+        pick(CLOCK, d.table(i, [[clean(round(v, 3)) for v in t.loc[y]] for y in t.index]))
+        for i, t in (("growth", grew), ("gap", gap))
+    )
+    (low, high), (deep, top) = (-15, 15), (-15, 12)
+    d.line([0, 0], [deep, top], INK, width=1)
+    d.line([low, high], [0, 0], INK, width=1)
+    d.line([low, high], [-2, -2], ALONG, width=1.6, dash="dash")
+    d.note(low, -2, "2 percent below the trend", ALONG, xanchor="left", yanchor="bottom", xshift=6, yshift=2)
+    d.note(high, deep, "output grows,<br>and the year is bad", GRAY, xanchor="right", yanchor="bottom", xshift=-4, yshift=6, align="right")  # fmt: skip
+    d.note(low, deep, "output falls,<br>and the year is bad", GRAY, xanchor="left", yanchor="bottom", xshift=6, yshift=6, align="left")  # fmt: skip
+    x, y = _points(d, xs, ys, names, "growth of output", "output gap")
+    d.layout["xaxis"] = axis("Growth of output (percent)", range=[low, high])
+    d.layout["yaxis"] = axis("Output gap, x (percent)", range=[deep, top])
+    d.layout["margin"] |= {"r": 24}
+    bad = calc("above", -2, ys)
+    grows = calc("sum", calc("*", bad, calc("above", xs, 0)))
+    outside = calc("most", calc("most", calc("above", xs, high), calc("above", low, xs)), calc("most", calc("above", ys, top), calc("above", deep, ys)))  # fmt: skip
+    n_out = calc("sum", outside)
+    away = if_positive(n_out, words(" ", n_out, if_positive(calc("-", n_out, 1), " countries are", " country is"), " outside the picture."), "")  # fmt: skip
+    where = if_positive(y, words(tenth(y), " percent above its trend"), words(tenth(minus(y)), " percent below its trend"))  # fmt: skip
+    first = words("In ", pick(CLOCK, [str(t) for t in years]), ", output in ", THE_NAME, " ", _changed(x), ", and it was ", where, ". The year was bad in ", calc("sum", bad), f" of {len(names)} countries, and in ", grows, " of them output still grew.", away)  # fmt: skip
+    still = "Which countries at the bottom right have a bad year in which output grows? Then press Play."
+    d.source = f"The newest years are the least certain, because later years can still change the trend. {PEOPLE}"
+    return d.finish(
+        f"One year in {len(names)} countries: growth and the output gap",
+        d.story([], [], still, [], first),
+        [],
+        [],
+        "a bad year: output is 2 percent or more below its trend",
+        places=places,
+        clock={"last": len(years) - 1, "zero": years[0], "unit": "", "pace": 700},
+        height=470,
+    )
+
+
+def okun_countries(country: str) -> Graph:
+    """A test of the law of Okun: does the same gap cost the same number of jobs in every country?"""
+    jobs = data("unemployment").pivot(index="year", columns="country", values="unemployment")
+    codes = data("unemployment").drop_duplicates("country")
+    names = list(jobs.columns)
+    try:
+        me = country_name(country, codes.country, codes.code, "unemployment")
+    except ValueError:
+        raise ValueError(f'The library has the unemployment of many years for {len(names)} countries: {", ".join(names)}. For {country}, .plot() shows good and bad years.') from None  # fmt: skip
+    gap = _cycles()[1]
+    years = [int(t) for t in jobs.index if t <= LAST]
+    _, d, places = _cloud(me, names, {"effect": 0.5}, 0)
+    d.shift = ["effect"]
+    turn, effect = d.now("me"), d.now("effect")
+    around = jobs.apply(lambda u: u - _smooth(u.to_numpy(float), BENDS[2]))
+    xs, ys = (pick(turn, d.table(i, _lists([t.loc[years, c] for c in names]))) for i, t in (("gap", gap), ("jobs", around)))  # fmt: skip
+    ends = [-9, 9]
+    d.line(ends, [0, 0], GRAY, width=1)
+    d.line([0, 0], ends, GRAY, width=1)
+    d.line(ends, [calc("*", effect, -x) for x in ends], INK, width=2.4)
+    pandemic = years.index(2020)
+    d.data.append(
+        {
+            "type": "scatter",
+            "mode": "markers",
+            "x": xs,
+            "y": ys,
+            "text": [str(t) for t in years],
+            "marker": {"color": [ALONG if t == 2020 else BLUE for t in years], "size": 9, "opacity": 0.8, "line": {"color": "white", "width": 1}},
+            "hovertemplate": "<b>%{text}</b><br>output gap: %{x:.1f} percent<br>unemployment: %{y:.1f} points from its trend<extra></extra>",
+        }
+    )  # fmt: skip
+    d.note(calc("most", ends[0], pick(pandemic, xs)), pick(pandemic, ys), "2020", ALONG, yanchor="bottom", yshift=7)
+    d.layout["xaxis"] = axis("Output gap, x (percent)", range=ends)
+    d.layout["yaxis"] = axis("Unemployment, from its trend (points)", range=ends)
+    d.layout["margin"] |= {"r": 24}
+    best = pick(turn, [clean(round(-float(np.polyfit(gap.loc[years, c], around.loc[years, c], 1)[0]), 2)) for c in names])  # fmt: skip
+    away = calc("/", calc("sum", calc("size", calc("+", ys, calc("*", xs, effect)))), len(years))
+    first = words("The line is a rule: when the gap moves by one point, unemployment moves by ", effect, if_positive(calc("size", calc("-", effect, 1)), " points", " point"), ". In ", THE_NAME, ", the rule misses by ", tenth(away), if_positive(calc("size", calc("-", tenth(away), 1)), " points", " point"), " on average.")  # fmt: skip
+    far = calc("-", effect, best)
+    found = if_positive(
+        calc("-", 0.031, calc("size", far)),
+        words("You found it: the line that fits the points best has ", best, "."),
+        if_positive(far, "A flatter line fits better.", "A steeper line fits better."),
+    )
+    still = "Does one half fit this country? Move effect until the line runs through the middle of the points. Then try another country."  # fmt: skip
+    d.source = f"Each point is one year, {years[0]} to {LAST}. Both distances are from a smooth trend, so they are estimates. Data: {PENN}; {WORK}"  # fmt: skip
+    return d.finish(
+        words("Bad years and jobs in ", THE_NAME),
+        d.story([], ["effect"], still, [{"moved": ["effect"], "text": found}], first),
+        d.sliders(["effect"]),
+        [],
+        "the rule: u − u* = −effect × x",
+        places=places,
+        height=440,
     )
 
 
@@ -1222,7 +1391,9 @@ def _one(x: float) -> str:
     return f"{x:.1f}".removesuffix(".0")
 
 
-def real_cycle(country: str | None = None, output: object = None, name: str | None = None) -> RealCycle:
+def real_cycle(
+    country: str | None = None, output: object = None, name: str | None = None, until: int | None = None
+) -> RealCycle:
     """Output of a country of the data, or a table of the student with one number for each year."""
     if country is not None:
         d = data("output")
@@ -1235,8 +1406,22 @@ def real_cycle(country: str | None = None, output: object = None, name: str | No
         series = pd.to_numeric(series, errors="coerce").dropna().astype(float)
         if len(series) < 5 or not (series > 0).all():
             raise ValueError("The trend needs at least five years, and every number has to be larger than zero.")
-    made = fast(RealCycle, name or found, {"bend": 2}, [])
-    made.series, made.label, made.source = series, label, source
+    years = [int(t) for t in series.index]
+    numbers = {"bend": 2}
+    whole = years == list(range(years[0], years[0] + len(years))) and len(years) >= 30  # no holes, and long enough
+    if whole:
+        first, last = years[19], years[-1]
+        limits = RealCycle.limits | {
+            "until": (first, last, f"The graph needs at least 20 years, so it goes from {first} to {last}.")
+        }
+        numbers["until"] = last if until is None else until
+    elif until is not None:
+        raise ValueError("until= needs at least 30 years of data without a hole.")
+    made = RealCycle("\n".join(f"{i} = {v}" for i, v in numbers.items()), name or found)
+    if whole:
+        made.limits, made.reach = limits, RealCycle.reach | {"until": (float(first), float(last))}
+        made._number("until", numbers["until"])
+    made.series, made.label, made.source, made.country = series, label, source, found if country is not None else ""
     return made
 
 

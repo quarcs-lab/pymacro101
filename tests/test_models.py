@@ -101,7 +101,7 @@ def test_a_shock_starts_from_a_calm_island():
 
 
 TYPED = {
-    "cycle": "g = 2, x = -4, years of x = 3, u* = 5, potential Y = 100\nY = potential Y × (1 + x / 100)\nu = u* - x / 2\nΔpotential Y = g / 100 × potential Y",
+    "cycle": "g = 3, x = -2, years of x = 1, u* = 5, potential Y = 684\nY = potential Y × (1 + x / 100)\nu = u* - x / 2\nΔpotential Y = g / 100 × potential Y",
     "economy": "A = 2, s = 0.2, d = 0.1, k = 8, b = 2, m = 1/2, v = 1/2, target = 2, past π = 2, a = 0, e = 0\npotential y = A k^(1/3)\nx = a - b m (π - target)\nπ = past π + v x + e\ny = potential y × (1 + x / 100)\nΔk = s y - d k",
     "saving": "A = 2, s = 0.2, d = 0.1, k = 8 \n y = A k^(1/3) \n Δk = s y - d k",
     "ideas": "share = 0.05, z = 0.5, n = 0.02, L = 100, A = 125 \n ΔA = z × share × L \n ΔL = n L \n y = A^(1/3) (1 - share)",
@@ -117,7 +117,7 @@ TYPED = {
 @pytest.mark.parametrize("name", TYPED)
 def test_the_typed_model_and_the_short_command_agree(name):
     typed, short = getattr(pm.learn, name)(TYPED[name]), getattr(pm, name)()
-    for letter in typed.solve().data.index:
+    for letter in typed._letters():
         assert typed[letter] == pytest.approx(short[letter]), letter
     assert "✓" in repr(typed.check()) and "✗" not in repr(typed.check())
     a, b = typed.plot(), short.plot()
@@ -353,12 +353,68 @@ def test_money_and_prices():
 
 
 def test_the_cycle():
-    year = pm.cycle(x=-2)
+    year = pm.cycle(x=-2, start=100, g=2)
     assert (year["Y"], year["u"]) == (98, 6)
-    table = pm.cycle(x=-4, years=3, g=2).simulate(years=5).data
+    table = pm.cycle(x=-4, years=3, g=2, start=100).simulate(years=5).data
     assert list(table["u"]) == [5, 7, 7, 7, 5, 5] and table["potential Y"][5] == near(110.41, 0.01)
-    assert "Output still grows" in pm.cycle().change(x=-1).plot().text
-    assert "recession" in pm.cycle().change(x=-5).plot().text
+    assert "Output grows in year 1, and the year is still bad." in pm.cycle(x=0).change(x=-2).plot().text
+    assert "it is only a little below its trend" in pm.cycle().change(x=-1).plot().text
+    assert "Output falls in year 1, and this is a bad year." in pm.cycle().change(x=-4).plot().text
+    assert "this is a good year" in pm.cycle().change(x=2).plot().text
+    assert "recession" not in "".join(pm.cycle().change(x=x).plot().text for x in range(-10, 7))
+
+
+def test_a_bad_year_in_which_output_rises():
+    """The numbers of the island in the notebook about good and bad years."""
+    d = pm.cycle().simulate(years=5).data
+    assert [round(v, 1) for v in d["Y"]] == [684, 690.4, 725.7, 747.4, 769.8, 792.9]
+    assert [round(v, 1) for v in d["potential Y"][:2]] == [684, 704.5] and list(d["u"]) == [5, 6, 5, 5, 5, 5]
+    assert round(pm.cycle(x=-4).simulate(years=1).data["Y"][1], 1) == 676.3
+    assert pm.cycle().simulate(years=3).data.equals(pm.cycle(x=-2, years=1, g=3, start=684).simulate(years=3).data)
+    text = pm.cycle().plot().text
+    assert "2 percent less than normal" in text and "still higher than in year 0" in text
+
+
+def test_a_slump_with_a_gap_for_each_year():
+    slump = pm.cycle(x=[-2, -4, -2])
+    d = slump.simulate(years=5).data
+    assert [round(v) for v in d["Y"]] == [684, 690, 697, 732, 770, 793] and list(d["u"]) == [5, 6, 7, 6, 5, 5]
+    text = slump.plot().text
+    assert text.startswith("Output is clearly below its trend in 3 years, and it falls in no year.")
+    assert "cost 8 percent of the output of one year, or 58 units" in text
+    deep = slump.change(x1=-6, x2=0, x3=-2).plot().text
+    assert "in 2 years, and it falls in 1 year." in deep and "8 percent" in deep
+    assert "below its trend in no year, and it falls in no year. Nothing is lost." in pm.cycle(x=[0, 0]).plot().text
+    lines = "potential Y = 684, g = 3, x1 = -2, x2 = -4, x3 = -2, u* = 5 \n Y = potential Y × (1 + x / 100) \n u = u* - x / 2 \n Δpotential Y = g / 100 × potential Y"  # fmt: skip
+    typed = pm.learn.cycle(lines)
+    assert typed.check().good and typed.plot().text == text
+    for wrong in ([-2], [1] * 9):
+        with pytest.raises(ValueError):
+            pm.cycle(x=wrong)
+    with pytest.raises(ValueError, match="x2"):
+        slump.change(x=-3)
+
+
+def test_the_typed_gap_without_years():
+    gap = pm.learn.cycle("Y = 690.4, potential Y = 704.5 \n x = 100 × (Y − potential Y) / potential Y \n u = 5 - x / 2")
+    now = gap.change(Y=676.3)
+    assert (round(now["x"]), round(now["u"])) == (-4, 7)
+    assert now.plot() is not None  # once, this graph stopped with an error of the computer
+
+
+def test_the_map_of_the_short_run():
+    d = pm.cycle().plot("map")
+    now = {i: d._state.now[i] for i in "iae"}
+    assert now == {"i": 4, "a": 0, "e": 0}
+    state = type(d._state)(**{**d._state.__dict__, "now": d._state.now | {"i": 5}})
+    text = type(d)(d._engine, d._before, state, d._picture).text
+    assert "This is a bad year." in text and "Inflation is below 2 percent" in text
+
+
+def test_a_typed_model_without_a_name_has_a_short_title():
+    lines = "Y = 690.4 \n potential Y = 704.5 \n x = 100 × (Y − potential Y) / potential Y  # output gap"
+    assert pm.learn.model(lines).plot(x="Y", y="x").title == "Output gap"
+    assert pm.learn.model(lines, name="Islandia").plot(x="Y", y="x").title == "Output gap in Islandia"
 
 
 def test_trade_helps_both():

@@ -1,5 +1,21 @@
 # Changes
 
+## 0.15.0
+
+- A new notebook, "Good years and bad years", is a lesson about output, its trend, and jobs. Students see bad years in which output grows, build a slump, and test how certain a trend is.
+- **Changed:** `pm.cycle()` starts with one bad year in which output still grows: x = −2 for one year, a trend that grows by 3 percent, and output of 684 units in year 0. Before, it was x = −4 for three years, 2 percent, and 100 units. For the old island, write `pm.cycle(x=-4, years=3, g=2, start=100)`.
+- **Changed:** the sentence above this graph compares output with its trend. A bad year is a year that is clearly below the trend, also when output grows. The word "recession" is gone.
+- The graph of `pm.cycle()` shows a few years around the bad time, from closer, with the numbers of year 1. Its table shows the years, too.
+- `pm.cycle(x=[-2, -4, -2])` gives each year its own gap and its own slider, and the sentence says what the slump costs. In your own words, it is `x1 = -2, x2 = -4, x3 = -2` in `pm.learn.cycle`.
+- `pm.cycle(country="Spain", until=2007)` shows the trend that people could see in 2007. A new slider moves the last year of the data.
+- `pm.cycle(country="Spain").plot("jobs")` tests the law of Okun in five countries
+- `pm.cycle().plot("gaps", country="Egypt")` counts bad years against the trend in 127 countries. A tick changes between this and falling output.
+- `pm.cycle().plot("shock", country="Peru")` shows growth and the output gap of 127 countries, year by year
+- `pm.cycle().plot("map")` is a map with sliders, from the interest rate to jobs and prices
+- `pm.learn.cycle` draws a model without time as a curve. Before, a change could end with an error of the computer.
+- The graph of your own model without a name has a short title: "Output gap", and not "Output gap in My model"
+- A year in a slider is written as 2007, and not as 2,007
+
 ## 0.14.1
 
 - `pm.accounts(country="Tajikistan")` opens. Its only complete year is 2024, and before it showed an error of the computer.

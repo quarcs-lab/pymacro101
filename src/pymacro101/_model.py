@@ -165,8 +165,10 @@ class Model:
     parts: tuple[str, ...] = ()  # the numbers that are a part of a whole, so they stay between −1 and 1
     limits: dict[str, tuple] = {}  # the lowest and the highest value of a letter, and the reason
     whole: tuple[str, ...] = ()  # numbers without decimals, such as a number of years
+    dates: tuple[str, ...] = ()  # numbers that are a year, so they are written as 2007 and not as 2,007
     switches: dict[str, tuple[str, str]] = {}  # letters that are 0 or 1, and the words for both
     waits: dict[str, str] = {}  # a slider that does nothing while another letter is zero
+    worlds: tuple[str, ...] = ("world",)  # the graphs that show one country among many others
     keywords: tuple[str, ...] = ()  # the numbers that the short form also has
     arguments: dict[str, str] = {}  # their names in the short form, when they differ
     also: dict[str, str] = {}  # other names that the short form accepts
@@ -380,7 +382,7 @@ class Model:
         if new:
             other._numbers = other._numbers | {i: other._number(i, v) for i, v in new.items()}
             other._solve()
-            changed += [f"{i} = {show(v)}" for i, v in new.items()]
+            changed += [f"{i} = {str(v) if i in self.dates else show(v)}" for i, v in new.items()]
         other.name = name or (f"{self.place}, " + ", ".join(changed))
         other.place = name or self.place
         return other
@@ -552,11 +554,14 @@ class Model:
         country: the country with a name in a graph of the world, for example plot("world", country="Bolivia").
         """
         if country is not None:
-            if graph != "world" or "world" not in self.graphs:
+            if graph not in self.worlds or graph not in self.graphs:
+                own = [i for i in self.worlds if i in self.graphs]
                 raise ValueError(
-                    'Only a graph of the world names a country, such as pm.money().plot("world", country="Bolivia").'
+                    f"Here, only these graphs name a country: {', '.join(own)}."
+                    if len(own) > 1
+                    else 'Only a graph of the world names a country, such as pm.money().plot("world", country="Bolivia").'
                 )
-            made = getattr(self, self.graphs["world"])(country)
+            made = getattr(self, self.graphs[graph])(country)
         else:
             made = self._plot(graph, x, y)
         if sliders is not None:

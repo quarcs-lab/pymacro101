@@ -260,6 +260,32 @@ def test_every_country_in_a_graph_of_the_world(name):
             assert not re.search(r"\bnan\b|None", text), (country, text)
 
 
+@pytest.mark.parametrize("name", ["gaps", "shock"])
+def test_every_country_in_the_graphs_of_bad_years(name):
+    opened = 0
+    for country in EVERY[::3] + ["Tajikistan", "Djibouti"]:
+        try:
+            text = pm.cycle().plot(name, country=country).text
+        except ValueError as e:
+            assert SENTENCE.search(str(e)), (country, str(e))
+        else:
+            assert not re.search(r"\bnan\b|None", text), (country, text)
+            opened += 1
+    assert opened >= 30
+
+
+def test_bad_years_against_the_trend():
+    """The notebook about good and bad years names these numbers."""
+    text = pm.cycle().plot("gaps", country="Egypt").text
+    assert "in 13 of 53 years" in text and "In 13 of these years, output still grew" in text
+    assert "In 2020, 74 of 100 countries" in text
+    assert "it fell in 76 of 100 countries" in pm.cycle().plot("world", country="Egypt").text
+    text = pm.cycle(country="Spain", until=2007).plot().text
+    assert "0.3 percent above its trend in 2007" in text and "the same year is 6.8 percent above its trend" in text
+    assert "until = 2007:" in repr(pm.cycle(country="Spain").change(until=2007))
+    assert "The worst year is 2009, 4.9 percent below the trend" in pm.cycle(country="Japan").plot().text
+
+
 def test_a_country_whose_complete_years_are_unusual():
     only = pm.accounts(country="Tajikistan").plot().text
     assert only.startswith("In 2024 (the only year in which the parts add up to 100 percent), people in Tajikistan buy")

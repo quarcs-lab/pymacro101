@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import re
+
+from pymacro101 import _equations as eq
 from pymacro101._data import BANK
 from pymacro101._draw import Drawing
 from pymacro101._equations import ALWAYS
@@ -16,6 +19,7 @@ from pymacro101.models.countries import (
     cycle_world,
     growth_years,
     money_world,
+    one_shock,
     prices_world,
     real_cycle,
     spending_of,
@@ -447,13 +451,16 @@ class Cycle(Model):
     positive = ("potential Y",)
     waits = {"years of x": "x"}
     whole = ("years of x",)
-    limits = {"x": (-60, 60, "It is a distance from the trend in percent.")}
+    limits = {
+        i: (-60, 60, "It is a distance from the trend in percent.") for i in ("x", *(f"x{t}" for t in range(1, 9)))
+    }
     example = "Y = potential Y × (1 + x / 100)"
     meaning = {
         "potential Y": "potential output, the trend",
         "g": "growth of the trend, percent a year",
         "x": "output gap from year 1",
         "years of x": "years that the gap lasts",
+        **{f"x{t}": f"output gap in year {t}" for t in range(1, 9)},
         "u*": "unemployment rate at rest",
         "Δpotential Y": "growth of the trend in one year",
         "Y": "output",
@@ -462,7 +469,9 @@ class Cycle(Model):
     rows = ["Δpotential Y = g / 100 × potential Y", "Y = potential Y × (1 + x / 100)", "u = u* − x / 2"]
     axes = (("x", "u"), ("x", "Y"))
     reach = {"x": (-8.0, 8.0), "years of x": (1.0, 8.0), "g": (-1.0, 6.0), "u*": (0.0, 12.0)}
-    graphs = {"path": "_draw_path", "world": "_draw_world"}
+    reach |= {f"x{t}": (-8.0, 8.0) for t in range(1, 9)}
+    graphs = {"path": "_draw_path", "map": "_draw_map", "world": "_draw_world", "gaps": "_draw_gaps", "shock": "_draw_shock"}  # fmt: skip
+    worlds = ("world", "gaps", "shock")
     speak = "level"
     years = 12
     when = 1
@@ -472,102 +481,289 @@ class Cycle(Model):
         return {"x": {"first": 1, "last": last, "rest": 0.0}} if "x" in self._numbers else {}
 
     def _draw_world(self, country: str = "Spain") -> Graph:
-        """The bad years of real countries since 1971."""
+        """The bad years of real countries since 1971: years in which output fell."""
         return cycle_world(country)
+
+    def _draw_gaps(self, country: str = "Spain") -> Graph:
+        """The same graph, where a bad year is clearly below the trend."""
+        return cycle_world(country, gaps=True)
+
+    def _draw_shock(self, country: str = "Peru") -> Graph:
+        """Growth and the output gap of many countries in one year."""
+        return one_shock(country)
+
+    def _draw_map(self) -> Graph:
+        return short_run_map()
+
+    def solve(self):
+        """The gap comes in year 1, and the trend has grown by then, so the numbers are a table by year."""
+        if not eq.moves(self._lines) or not self._plan():
+            return super().solve()
+        lasts = self._numbers.get("years of x", 1) if type(self) is Cycle else len(self._gaps())
+        return self.simulate(years=int(max(lasts, 1)) + 1)
+
+    def _gaps(self) -> list[str]:
+        """The sliders for the gap."""
+        return ["x", "years of x"]
+
+    def _span(self, d: Drawing) -> object:
+        """The last year on the axis: a short bad time needs a closer look than a long one."""
+        return calc("+", d.now("years of x"), 4) if "years of x" in self._numbers else 6
 
     def _draw_path(self) -> Graph:
         """Output and its trend, beside the unemployment rate."""
+        if not eq.moves(self._lines):
+            raise eq.EquationError(
+                "The graph over the years needs a line such as  Δpotential Y = g / 100 × potential Y"
+            )
         d = Drawing(self, plan=self._plan())
-        d.shift = [i for i in self.keywords if i in self._numbers and i != "potential Y"]
-        out, trend = d.years(self.years, "Y"), d.years(self.years, "potential Y")
+        d.shift = [i for i in (*self._gaps(), "g", "u*", "Y") if i in self._numbers]
+        n, last = self.years, self._span(d)
+        trend = d.years(n, "potential Y")
         d.data.append(
             {
                 "type": "bar",
-                "x": list(range(self.years + 1)),
+                "x": list(range(n + 1)),
                 "base": trend,
-                "y": d.years(self.years, "Y − potential Y"),
+                "y": d.years(n, "Y − potential Y"),
                 "width": 0.5,
                 "marker": {"color": GAP, "opacity": 0.55},
-                "customdata": d.years(self.years, "x"),
+                "customdata": d.years(n, "x"),
                 "hovertemplate": "year %{x}<br>output gap: %{customdata:.3~g} percent<extra></extra>",
             }
         )
-        d.time(["potential Y", "Y"], self.years, colors=(INK, BLUE), label="Output, Y")
+        d.time(["potential Y", "Y"], n, colors=(INK, BLUE), label="Output, Y")
         d.layout["annotations"] = []
-        d.note(self.years, calc("last", trend), "trend", INK, xanchor="right", yanchor="top", yshift=-14, xshift=-6)
-        d.note(1, d.now("Y", year=1), "output", BLUE, xanchor="center", yanchor=if_positive(d.now("x"), "bottom", "top"), yshift=if_positive(d.now("x"), 6, -6))  # fmt: skip
-        lowest, highest = (
-            calc("least", calc("min", out), calc("min", trend)),
-            calc("most", calc("max", out), calc("max", trend)),
-        )
+        shown = [d.years(last, i, start=old) for i in ("Y", "potential Y") for old in ((), True)]
         first_year = d.number("potential Y")
-        low = calc("least", 0.92 * first_year, calc("*", lowest, 0.98))
-        d.layout["yaxis"]["range"] = [low, level(1.32 * first_year, calc("*", highest, 1.02))]
-        d.time(["u"], self.years, panel="2", rest=d.now("u*"))
+        lowest, highest = first_year, first_year
+        for one in shown:
+            lowest, highest = calc("least", lowest, calc("min", one)), calc("most", highest, calc("max", one))
+        low = calc("least", 0.96 * first_year, calc("*", lowest, 0.98))
+        d.layout["yaxis"]["range"] = [low, level(1.2 * first_year, calc("*", highest, 1.02))]
+        d.layout["xaxis"]["range"] = [0, last]
+        d.note(last, d.now("potential Y", year=last), "trend", INK, xanchor="right", yanchor="top", yshift=-40, xshift=-10)  # fmt: skip
+        gap = d.now("x", year=1)
+        for source, color, sign in (("Y", BLUE, 1), ("potential Y", INK, -1)):  # the two numbers of year 1
+            number = calc("round", d.now(source, year=1)) if first_year >= 200 else tenth(d.now(source, year=1))
+            up = if_positive(calc("*", gap, sign), 1, -1)
+            text = words("output ", number) if source == "Y" else if_positive(calc("size", gap), number, "")
+            d.note(1, d.now(source, year=1), text, color, xanchor="center", yanchor=if_positive(up, "bottom", "top"), yshift=calc("*", up, 8))  # fmt: skip
+        d.time(["u"], n, panel="2", rest=d.now("u*") if "u*" in self._numbers else None)
+        if "u*" in self._numbers:  # the name stands on the side without the path
+            d.layout["annotations"][-1]["yanchor"] = if_positive(gap, "bottom", "top")
         d.layout["yaxis2"]["title"]["text"] = "Unemployment rate, u (percent)"
+        d.layout["xaxis2"]["range"] = [0, last]
         d.two_panels()
         d.layout["margin"] = d.layout["margin"] | {"r": 20}
         rate = {"now": d.now("u", year=1), "start": d.start("u", year=1)}
-        change = calc("-", d.now("Y", year=1), d.now("Y", year=0))
-        notes = [
-            {
-                "moved": ["x", "g"],
-                "text": if_positive(
-                    minus(d.now("x")),
-                    if_positive(
-                        change,
-                        "Output still grows in year 1, but it is below its trend.",
-                        "Output falls in year 1, and that is a recession.",
-                    ),
-                    "",
+        grows = calc("-", d.now("Y", year=1), d.now("Y", year=0))
+        clear = calc("-", minus(gap), 1.9999)
+        words_of_year = if_positive(
+            gap,
+            "Output is above its trend, so this is a good year.",
+            if_positive(
+                minus(gap),
+                if_positive(
+                    grows,
+                    if_positive(clear, "Output grows in year 1, and the year is still bad.", "Output grows in year 1, and it is only a little below its trend."),
+                    if_positive(clear, "Output falls in year 1, and this is a bad year.", "Output falls in year 1, but it stays close to its trend."),
                 ),
-            }
-        ]
-        first = words("In year 1, ", output(d, d.now("x", year=1)), ".")
-        still = (
-            "Look at both graphs in the bad years. Then move x: can output grow in a year when it is below its trend?"
+                "",
+            ),
+        )  # fmt: skip
+        notes = [{"moved": [i for i in (*self._gaps(), "g") if i in self._numbers], "text": words_of_year}]
+        first = words("In year 1, ", output(d, gap), ".")
+        still = if_positive(
+            calc("*", if_positive(minus(gap), 1, 0), if_positive(grows, 1, 0)),
+            "Output is below its trend and still higher than in year 0. Why do more people look for a job? Move x to −4: what changes?",
+            if_positive(
+                gap,
+                "Look at the first year after the good time. What do output and unemployment do? Then move x.",
+                "Look at both graphs in the bad years. Then move x: can output grow in a year when it is below its trend?",
+            ),
         )
         tell = [goes(d, "the unemployment rate in year 1", rate["now"], rate["start"], " percent")]
-        story = d.story([], d.shift, still, notes, first, tell)
+        first, still, notes, tell = self._told(d, first, still, notes, tell)
         return d.finish(
             words("The trend, and good and bad years in ", d.place()),
-            story,
+            d.story([], d.shift, still, notes, first, tell),
             d.sliders(d.shift),
             [],
             "x = 100 × (Y − potential Y) / potential Y &nbsp; and &nbsp; u = u* − x / 2",
         )
 
+    def _told(self, d: Drawing, first, still, notes, tell):
+        """Another form of the model can tell another story."""
+        return first, still, notes, tell
+
+
+class Slump(Cycle):
+    """The same island with a gap of its own for each year: x1, x2, x3, and so on."""
+
+    keywords = (*(f"x{t}" for t in range(1, 9)), "g", "u*", "potential Y")
+
+    @property
+    def each(self) -> list[str]:
+        return [i for i in self._numbers if re.fullmatch(r"x\d", i)]
+
+    def _gaps(self) -> list[str]:
+        return self.each
+
+    def _span(self, d: Drawing) -> int:
+        return max(5, len(self.each) + 2)
+
+    def _plan(self) -> dict:
+        return {"x": {"letters": self.each, "rest": 0.0}}
+
+    def _number(self, letter: str, value: object) -> float:
+        if letter == "x" and value:
+            raise ValueError("This island has one gap for each year, so write for example .change(x2=-6).")
+        return Model._number(self, letter, value)
+
+    def _told(self, d: Drawing, first, still, notes, tell):
+        """What the whole slump costs, and in how many of its years output falls."""
+        n = len(self.each)
+
+        def lost(source: str, **more) -> dict:
+            return minus(calc("sum", calc("least", d.years(n, source, first=1, **more), 0)))
+
+        falls = calc("sum", calc("above", d.years(n - 1, "Y"), d.years(n, "Y", first=1)))
+        bad = calc("sum", calc("above", -1.9999, d.years(n, "x", first=1)))
+        years = {k: if_positive(calc("-", v, 1), " years", " year") for k, v in (("falls", falls), ("bad", bad))}
+        cost = words("The bad years cost ", tenth(lost("x")), " percent of the output of one year, or ", calc("round", lost("Y − potential Y")), " units.")  # fmt: skip
+        first = words("Output is clearly below its trend in ", if_positive(bad, bad, "no"), years["bad"], ", and it falls in ", if_positive(falls, falls, "no"), years["falls"], ". ", if_positive(lost("x"), cost, "Nothing is lost."))  # fmt: skip
+        still = "Move the gap of each year. Can you make a slump without a gap below −3 that costs the same?"
+        return (
+            first,
+            still,
+            [],
+            [goes(d, "the lost output", tenth(lost("x")), tenth(lost("x", start=True)), " percent")],
+        )
+
 
 def cycle(
-    x: float = -4,
-    years: int = 3,
-    g: float = 2,
+    x: float | list[float] = -2,
+    years: int = 1,
+    g: float = 3,
     rest: float = 5,
-    start: float = 100,
+    start: float = 684,
     name: str | None = None,
     country: str | None = None,
     output: object = None,
+    until: int | None = None,
 ) -> Cycle | RealCycle:
     """Output, its trend, and unemployment: pm.cycle().plot()
 
-    pm.cycle(x=3, years=2).plot()    two good years
+    pm.cycle(x=3, years=2).plot()                  two good years
+    pm.cycle(x=[-2, -4, -2]).plot()                a slump with a gap of its own for each year
+    pm.cycle().plot("map")                         from the interest rate to jobs and prices
+    pm.cycle(country="Spain", until=2007).plot()   the trend that an economist could see in 2007
+    pm.cycle(country="Spain").plot("jobs")         the gap and unemployment in a real country
     pm.cycle().plot("world", country="Bolivia")    bad years in 127 countries
+    pm.cycle().plot("shock", country="Peru")       growth and the gap of 127 countries, year by year
 
-    x: the output gap from year 1, in percent
+    x: the output gap from year 1, in percent, or a list with one gap for each year
     years: how many years the gap lasts
     g: growth of the trend, in percent a year
     rest: the unemployment rate when the gap is zero
     start: potential output in year 0
     country: a real country, for example pm.cycle(country="Japan"). You choose how much its trend may bend.
     output: your own numbers, one for each year, for example a column of a table with the years as its index
+    until: the last year of the data, for a real country
     """
     if country is not None or output is not None:
-        if (x, years, g, rest, start) != (-4, 3, 2, 5, 100) or (country is not None and output is not None):
+        if (x, years, g, rest, start) != (-2, 1, 3, 5, 684) or (country is not None and output is not None):
             raise ValueError(
                 'Real numbers come alone: pm.cycle(country="Japan") or pm.cycle(output=my_table["output"]).'
             )
-        return real_cycle(country, output, name)
-    return fast(Cycle, name or "Islandia", {"x": x, "years of x": years, "g": g, "u*": rest, "potential Y": start})
+        return real_cycle(country, output, name, until)
+    if until is not None:
+        raise ValueError('until= is the last year of real data, for example pm.cycle(country="Spain", until=2007).')
+    others = {"g": g, "u*": rest, "potential Y": start}
+    if isinstance(x, (list, tuple)):
+        if not 1 < len(x) <= 8:
+            raise ValueError("Write between two and eight gaps, one for each year, for example x=[-2, -4, -2].")
+        if years != 1:
+            raise ValueError("The list has one gap for each year, so leave out years.")
+        gaps = {f"x{t}": v for t, v in enumerate(x, start=1)}
+        return fast(Slump, name or "Islandia", {"x": 0, **gaps, **others})
+    return fast(Cycle, name or "Islandia", {"x": x, "years of x": years, **others})
+
+
+def short_run_map() -> Graph:
+    """The map of the short run: one interest rate, and all that follows from it."""
+    text = """
+        i = 4                      # interest rate of the central bank
+        a = 0                      # demand shock
+        e = 0                      # price shock
+        R = i - 2                  # real interest rate
+        x = a - 2 (R - 2)          # output gap
+        u = 5 - x / 2              # unemployment rate
+        π = 2 + x / 2 + e          # inflation
+    """
+    model = Model(text, "Islandia")
+    model.speak, model.reach = "level", {"i": (0.0, 8.0), "a": (-4.0, 4.0), "e": (-3.0, 3.0)}
+    d = Drawing(model)
+    d.shift = ["i", "a", "e"]
+    places = {"i": (0.5, 1.5), "R": (1.5, 1.5), "x": (2.5, 1.5), "u": (2.5, 0.5), "π": (1.5, 0.5)}
+    names = {
+        "i": "Interest<br>rate, i",
+        "R": "Real<br>rate, R",
+        "x": "Output<br>gap, x",
+        "u": "Unemployment<br>rate, u",
+        "π": "Inflation,<br>π",
+    }
+    colors = {"i": INK, "R": INK, "x": BLUE, "u": GAP, "π": SHIFT}
+    d.layout["shapes"] = []
+    for i, (x, y) in places.items():
+        moved = calc("size", calc("-", d.now(i), d.start(i)))
+        d.layout["shapes"].append(
+            {"type": "rect", "xref": "x", "yref": "y", "x0": x - 0.42, "x1": x + 0.42, "y0": y - 0.3, "y1": y + 0.3}
+            | {"line": {"color": if_positive(moved, colors[i], GRAY), "width": if_positive(moved, 3, 1.4)}}
+            | {"fillcolor": "white", "layer": "below"}
+        )
+        d.note(x, y + 0.13, names[i], INK, xanchor="center", bgcolor=CLEAR, font={"color": INK, "size": 12})
+        number = words("<b>", d.now(i), "</b>", if_positive(moved, words("<br>was ", d.start(i)), ""))
+        d.note(x, y - 0.13, number, colors[i], xanchor="center", bgcolor=CLEAR, font={"color": colors[i], "size": 17})
+
+    def arrow(tail: tuple, head: tuple, color=INK) -> None:
+        d.note(*head, "", ax=tail[0], ay=tail[1], axref="x", ayref="y", showarrow=True, arrowhead=2, arrowwidth=2, arrowcolor=color)  # fmt: skip
+
+    for tail, head in (((0.92, 1.5), (1.08, 1.5)), ((1.92, 1.5), (2.08, 1.5)), ((2.5, 1.2), (2.5, 0.8)), ((2.2, 1.2), (1.8, 0.8))):  # fmt: skip
+        arrow(tail, head)
+    arrow((1.08, 0.5), (0.5, 1.2), GRAY)
+    d.note(0.42, 0.72, "the bank<br>answers", GRAY, xanchor="center", bgcolor=CLEAR)
+    for letter, (x, y), (tx, ty), word in (
+        ("a", (2.5, 1.8), (2.5, 2.1), "demand shock, a"),
+        ("e", (1.5, 0.2), (1.5, -0.1), "price shock, e"),
+    ):
+        on = calc("size", d.now(letter))
+        arrow((tx, ty), (x, y), if_positive(on, ALONG, "#d0d0d0"))
+        d.note(tx, ty, word, if_positive(on, ALONG, GRAY), xanchor="center", yanchor="bottom" if ty > 1 else "top")
+    d.layout["xaxis"] = {"visible": False, "range": [0.05, 2.95], "fixedrange": True, "title": {"text": ""}}
+    d.layout["yaxis"] = {"visible": False, "range": [-0.32, 2.32], "fixedrange": True, "title": {"text": ""}}
+    d.layout["margin"] = {"l": 4, "r": 4, "t": 4, "b": 4}
+    d.data.append(
+        {"type": "scatter", "x": [0.5], "y": [1.5], "mode": "markers", "marker": {"opacity": 0}, "hoverinfo": "skip"}
+    )
+    x, prices = d.now("x"), d.now("π")
+    year = if_positive(calc("-", minus(x), 1.9999), "This is a bad year.", if_positive(x, "Firms get more orders than people can finish at the usual speed.", ""))  # fmt: skip
+    bank = if_positive(
+        calc("-", calc("size", calc("-", prices, 2)), 0.001),
+        if_positive(calc("-", prices, 2), "Inflation is above 2 percent, so the bank may raise i.", "Inflation is below 2 percent, so the bank can lower i."),
+        "",
+    )  # fmt: skip
+    still = "People expect inflation of 2 percent. The bank is afraid of higher prices: move i to 5. Which numbers change, and in which order?"  # fmt: skip
+    notes = [{"moved": ["i", "a", "e"], "text": year}, {"moved": ["i", "a", "e"], "text": bank}]
+    return d.finish(
+        "A map of the short run",
+        d.story([d.outcome("x"), d.outcome("u"), d.outcome("π")], d.shift, still, notes),
+        d.sliders(d.shift),
+        [],
+        "R = i − 2, &nbsp; x = a − 2 (R − 2), &nbsp; u = 5 − x / 2, &nbsp; π = 2 + x / 2 + e",
+        height=400,
+    )
 
 
 class Economy(Model):

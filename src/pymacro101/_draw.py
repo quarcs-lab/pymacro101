@@ -26,6 +26,8 @@ from pymacro101._live import (
 from pymacro101._look import ALONG, BLUE, GRAY, GUESS, INK, QUIET, SHIFT, axis, look
 from pymacro101._words import capital, clean, many, show, the, with_article
 
+UNNAMED = "My model"  # the name of a typed model when the student writes none
+
 
 def positions(value: float, start: float, reach: tuple[float, float] | float | None) -> list[float]:
     """The numbers where a slider can stop. Its start and its present value are always among them."""
@@ -299,7 +301,7 @@ class Drawing:
     ):
         speak = "times" if self.model.speak == "times" else "level"
         if letters:
-            letters = [*letters, *self.others(letters)]
+            letters = [*letters, *(i for i in self.others(letters) if i not in self.model.dates)]
         inputs = [{"letter": i, "words": self.meaning.get(i) or i} for i in letters]
         if speak == "times":
             inputs = [
@@ -359,6 +361,7 @@ class Drawing:
         ends = {
             "switch": i in self.model.switches or None,
             "whole": i in self.model.whole or None,
+            "date": i in self.model.dates or None,
             "least": low,
             "most": high,
             "needs": self.model.waits.get(i),
@@ -498,7 +501,7 @@ class Drawing:
             still = f"{x} = {_and(said(float(v)) for v in values)} give {y} = {_and(at)}. What do you notice?"
         letters = [i for i in self.now_numbers if i == x or i in letters]
         return self.finish(
-            title or words(f"{capital(what)} in ", self.place()),
+            title or self.title_of(what),
             self.story([self.outcome(y)], letters, still, about + (notes or []), first),
             self.sliders(letters, (x,)),
             self.equation(y),
@@ -532,6 +535,13 @@ class Drawing:
 
     def place(self) -> object:
         return the(self.model.place) if not self.named else THE_NAME
+
+    def title_of(self, what: str) -> object:
+        """Output gap in Islandia. A model without a name of its own needs only the first part."""
+        what = what if len(what) == 1 else capital(what)  # y and Y are two different names
+        if self.model.place == UNNAMED and not self.named:
+            return what
+        return words(f"{what} in ", self.place())
 
     def curves(self, x: str, sources: list[str], notes=None, title=None) -> Graph:
         """Several typed expressions in one graph, such as saving and wear."""
@@ -624,7 +634,7 @@ class Drawing:
                 | ({"many": True} if many(said) else {})
             )
         return self.finish(
-            title or words(f"{capital(what)} in ", self.place()),
+            title or self.title_of(what),
             self.story(ends, letters, still, notes or [], first, tell),
             self.sliders(letters),
             [],

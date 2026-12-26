@@ -528,6 +528,17 @@ def test_a_country_with_an_older_year_says_why():
 
 
 PRINTED = {
+    "good-and-bad-years": [
+        "pm.cycle().plot()",
+        "pm.learn.model(",
+        "pm.cycle(x=[-2, -4, -2])",
+        'pm.cycle(country="Japan").plot()',
+        'pm.cycle(country="Spain", until=2007).plot()',
+        'pm.cycle().plot("gaps", country="Egypt")',
+        'pm.cycle().plot("shock", country="Peru")',
+        'pm.cycle(country="Spain").plot("jobs")',
+        'pm.cycle().plot("map")',
+    ],
     "try-the-model-of-money": [
         "pm.money().plot()",
         "pm.learn.money(",
@@ -629,3 +640,24 @@ def test_the_numbers_of_the_first_lesson():
     assert ((times > 4).sum(), (times < 1).sum(), len(times)) == (76, 8, 142)
     trade = pm.data("spending").query("year == 2023").set_index("country").exports
     assert [round(trade[c]) for c in ("Viet Nam", "United States")] == [87, 11] and trade["Singapore"] > 100
+
+
+def test_the_numbers_of_good_and_bad_years():
+    """The notebook "Good years and bad years" names these results."""
+    from pymacro101.models.countries import _cycles
+
+    grew, gap = _cycles()
+    bad, up = gap <= -2, grew > 0
+    assert (int(bad.loc[2021].sum()), int((bad & up).loc[2021].sum()), bad.shape[1]) == (56, 53, 127)
+    assert round(100 * (bad & up).sum().sum() / bad.sum().sum()) == 68
+    assert int(bad["Egypt"].sum()) == 13 and up["Egypt"].all()
+    japan = {bend: pm.cycle(country="Japan").change(bend=bend).data.gap for bend in (0, 1, 2, 3, 4, 5)}
+    assert [round(japan[b].iloc[-4]) for b in (0, 2)] == [-17, -3]
+    assert all(-6.1 < x.iloc[-15] < -3.4 for x in japan.values())  # 2009, with every trend
+    output = pm.data("output").query("country == 'Japan'").set_index("year").output
+    middle = {y: 100 * (output[y] / output.loc[y - 3 : y + 3].mean() - 1) for y in (2007, 2009, 2020)}
+    assert [round(x, 1) for x in middle.values()] == [2.9, -4.5, -3.4]
+    assert round(100 * (output[2007] / output.loc[2004:2007].mean() - 1), 1) == 2.2
+    island = pm.learn.model("trend = 704.5 \n x = -2 \n u* = 5 \n Y = trend × (1 + x / 100) \n u = u* − x / 2")
+    assert island.change(x=2)["u"] == 4 and island.change(trend=634)["u"] == 6
+    assert pm.cycle(x=-3).simulate(years=1).data["Y"][1] < 684 < pm.cycle(x=-2.9).simulate(years=1).data["Y"][1]

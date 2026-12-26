@@ -350,7 +350,8 @@
       });
       rows.push({ update() {
         const x = state.now[c.letter];
-        range.value = near(x); range.setAttribute("aria-valuetext", show(x)); box.value = show(x);
+        const seen = c.date ? String(x) : show(x);
+        range.value = near(x); range.setAttribute("aria-valuetext", seen); box.value = seen;
         row.classList.toggle("moved", scene.moved([c.letter]).length > 0);
         row.classList.toggle("asleep", !!c.needs && state.now[c.needs] === 0);   // "years of the shock" waits for a shock
       } });

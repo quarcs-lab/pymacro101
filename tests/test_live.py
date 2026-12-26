@@ -106,6 +106,12 @@ def all_graphs() -> dict:
     }
     graphs |= {"since 1950": pm.growth(country="Japan", other="Bolivia", since=1950)}
     graphs |= {"bad years": pm.cycle().plot("world", country="Bolivia")}
+    graphs |= {f"bad years {g}": pm.cycle().plot(g, country="Egypt") for g in ("gaps", "shock")}
+    slump = pm.cycle(x=[-2, -4, -2])
+    graphs |= {"slump": slump, "slump later": slump.change(x1=-6, x3=1), "good years": pm.cycle(x=3, years=8, g=0)}
+    graphs |= {"until 2007": pm.cycle(country="Spain", until=2007), "jobs": pm.cycle(country="Spain").plot("jobs")}
+    graphs |= {"until later": pm.cycle(country="Spain").change(until=2007, bend=0)}
+    graphs |= {"a town": pm.cycle(output=[100, 103, 107, 104, 105, 110, 114, 118, 113, 117], name="My town")}
     graphs |= {"basket": pm.inflation(country="Egypt"), "two baskets": pm.inflation(country="France", other="Japan")}
     graphs = {name: g.plot() if hasattr(g, "graphs") else g for name, g in graphs.items()}
     return graphs

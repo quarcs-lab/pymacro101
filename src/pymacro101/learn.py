@@ -15,9 +15,11 @@ The function without `learn`, such as pm.production(A=2, k=8), gives the same re
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 
 from pymacro101 import _equations as eq
+from pymacro101._draw import UNNAMED
 from pymacro101._model import Model
 from pymacro101.models import island as _island
 from pymacro101.models import jobs as _jobs
@@ -54,7 +56,7 @@ def __dir__() -> list[str]:
     return __all__  # a notebook suggests only these names
 
 
-def model(text: str, name: str = "My model") -> Model:
+def model(text: str, name: str = UNNAMED) -> Model:
     """Your own model, with any letters.
 
     Each line is a number (A = 2), an equation (y = A k^(1/3)), or a letter to find (P = ?).
@@ -285,13 +287,24 @@ def cycle(text: str, name: str = "Islandia") -> Model:
     """Output, its trend, and unemployment, written by you.
 
     pm.learn.cycle('''
-        potential Y = 100, g = 2, x = -4, u* = 5
+        potential Y = 684, g = 3, x = -2, u* = 5
         Y = potential Y × (1 + x / 100)
         u = u* - x / 2
         Δpotential Y = g / 100 × potential Y
     ''').plot()
+
+    For a slump with a gap of its own for each year, write x1 = -2, x2 = -4, x3 = -2 in the place of x.
     """
-    return _typed(_island.Cycle, text, name, _island.cycle)
+    if not re.search(r"\bx1\s*=", text):
+        return _typed(_island.Cycle, text, name, _island.cycle)
+    if not re.search(r"(^|[\n,;])\s*x\s*=", text):
+        text = "x = 0\n" + text  # the gap before the slump
+
+    def short_form(name: str, **given) -> Model:
+        gaps = [given.pop(i) for i in sorted(given) if re.fullmatch(r"x\d", i)]
+        return _island.cycle(gaps, name=name, **given)
+
+    return _typed(_island.Slump, text, name, short_form)
 
 
 def economy(text: str, name: str = "Islandia", surprises: int | None = None) -> Model:

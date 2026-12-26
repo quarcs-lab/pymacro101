@@ -1814,7 +1814,7 @@ You do not need a hundred rounds to find the end. One small equation does it. Wr
 
 rounds.steps()''',
     ),
-    """Did you write the equations right? The library can test them, also with numbers that you did not choose.""",
+    """Did you write the equations right? The library can test them, also with numbers that you did not choose. It can do this because `pm.learn.spending` knows this model. With `pm.learn.model`, the same equations work too, but then the library has nothing to compare them with.""",
     ("python", "rounds.check()"),
     """Tourists discover the island. Their hotels and meals are a first change of +1.5.
 
@@ -1882,9 +1882,9 @@ The blue line shows how much firms want to spend on new tools. The other line sh
 
 **Try this:** move **R** to 3.""",
     ("python", 'pm.spending().plot("saving")'),
-    """**What happened?** Output changes. At a gap of zero, saving would leave 20 percent for new tools, and firms want only 19. The rest stays in the store, so firms make less. People earn less and save less, until both are 19. This happens at a gap of −2, the number that you know.
+    """**What happened?** Output changes. At a gap of zero, saving would leave 20 percent for new tools, and firms want only 19. The rest stays in the store, so firms make less. People earn less and save less, until their saving leaves just 19. This happens at a gap of −2, the number that you know.
 
-This gives the line of Section 1 its name in other books. They call it the **IS curve**, because investment and saving are equal at each of its points.
+This gives the line of Section 1 its name in other books. They call it the **IS curve**, after the words investment and saving. At each of its points, saving leaves as much for new tools as firms want to spend on them. Saving itself is a little larger than new tools, because a part of it goes abroad: other countries buy 2 percent more from us than they sell to us.
 
 **Your task:** go back to the start, and move **families** to −1. The families want to save more. Do they save more in the end?""",
     """**Answer:** no. New tools stay at 20, and what saving leaves for them is 20 as well. The families tried to save more, output fell, and nothing was left of the plan.""",

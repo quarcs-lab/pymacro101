@@ -679,7 +679,7 @@ On this scale, equal steps up are equal *percentages*, because the years are so 
 
 **Try this:** press **Play**, or move the year.""",
     ("python", 'pm.money(country="Bolivia", other="Brazil").plot()'),
-    """**What happened?** In 1985, prices rose by 11,750 percent, so they became 118 times as high. Prices followed money, but look at the sentence for 1985: prices rose even more than money. People spent their money on the day they got it, because it was worth less on the next day. So V went up, and here the simple model is wrong.
+    """**What happened?** In 1985, prices rose by 11,750 percent, so they became 118 times as high. Prices followed money, but look at the sentence for 1985: prices rose even more than money. People spent their money on the day they got it, because it was worth less on the next day. So V went up, and here the simple model is wrong. In 1981, each peso paid for goods between 6 and 7 times a year. In 1985, it was about 29 times. Economists call such extreme inflation **hyperinflation**.
 
 Now look at 1987. The amount of money almost doubled, and inflation was only 15 percent. Nobody was in a hurry to spend any more, so V went down.
 
@@ -755,7 +755,7 @@ You can skip this part. It shows that the library hides nothing. One loop follow
         "python",
         'print("price after ten years, one line:    ", round(pm.money(money=5).simulate(years=10).table["P"].iloc[-1], 6))\nprint("price after ten years, plain Python:", round(prices[-1], 6))\nprint("inflation with a hole of 10, one line:    ", round(pm.budget(T=10)["π"], 6))\nprint("inflation with a hole of 10, plain Python:", round(inflation(10), 6))',
     ),
-    "The numbers on money, prices, and interest come from the World Development Indicators of the World Bank (series FM.LBL.BMNY.ZG, FM.LBL.BMNY.CN, FP.CPI.TOTL.ZG, and FR.INR.DPST, CC BY 4.0), which takes them from the International Monetary Fund. Money means cash and most deposits in banks. It is counted at the end of a year, and prices are averages of a year, so the two do not fit exactly when prices change fast. The growth of output comes from the Penn World Table 11.0 (Feenstra, Inklaar and Timmer 2015, CC BY 4.0).",
+    "The numbers on money, prices, and interest come from the World Development Indicators of the World Bank (series FM.LBL.BMNY.ZG, FM.LBL.BMNY.CN, FP.CPI.TOTL.ZG, and FR.INR.DPST, CC BY 4.0), which takes them from the International Monetary Fund. Money means cash and most deposits in banks. It is counted at the end of a year, and prices are averages of a year, so the two do not fit exactly when prices change fast. The two numbers for V in Bolivia use averages of the year for both. They are calculated from Table 1.9 of Morales and Sachs, “An Overview of Macroeconomic Performance” (University of Chicago Press, 1990), page 168. The growth of output comes from the Penn World Table 11.0 (Feenstra, Inklaar and Timmer 2015, CC BY 4.0).",
 ]
 
 

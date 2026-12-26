@@ -51,6 +51,11 @@ def labels(of: object, before: str = "", after: str = "") -> dict:
     return {"$": "labels", "of": of, "before": before, "after": after}
 
 
+def digits(of: object, places: int = 2) -> dict:
+    """Numbers that stand beside each other get the same decimals: 1.40 beside 1.33."""
+    return {"$": "digits", "of": of, "places": places}
+
+
 def when(moved: list[str] | str, then: object, otherwise: object = "") -> dict:
     """`then` when one of the letters is not at its start, and `otherwise` when all of them are."""
     return {"$": "when", "moved": moved, "then": then, "else": otherwise}
@@ -337,6 +342,10 @@ class Scene:
 
     def _labels(self, r):
         return [r["before"] + said(x) + r["after"] for x in self.resolve(r["of"])]
+
+    def _digits(self, r):
+        found = self.resolve(r["of"])
+        return [show(x, r["places"]) for x in found] if isinstance(found, list) else show(found, r["places"])
 
     def _when(self, r):
         return self.resolve(r["then"] if self.moved(r["moved"]) else r["else"])

@@ -5,6 +5,7 @@ import pytest
 
 import pymacro101 as pm
 from pymacro101._table import _aligned, _latex, _letter
+from pymacro101._words import show
 
 ISLAND = "M = 342   # coins\nV = 4   # speed\nY = 684   # output\nP = ?   # price of one unit\nM V = P Y"
 
@@ -123,3 +124,16 @@ def test_a_table_of_own_numbers():
     made = pm.table({"your equation": 4.0, "plain Python": 4}, title="Income per person", decimals=4)
     assert str(made).split("\n")[0] == "Income per person"
     assert "your equation & 4.0000" in made.latex()
+
+
+def test_labels_beside_each_other_have_the_same_decimals():
+    graph = pm.production(country="United States").compare("Poland", "Brazil", "India").plot()
+    bars = [list(trace.text) for trace in graph.figure.data[:2]]
+    assert bars == [["× 1.40", "× 2.74", "× 4.36"], ["× 1.33", "× 1.43", "× 1.87"]]
+    assert [show(v, 2) for v in (1.4, 0.3, 1234, -2)] == ["1.40", "0.30", "1,234.00", "−2.00"]
+
+
+def test_the_meanings_in_print_begin_at_the_same_height():
+    made = pm.saving(k=1).simulate(years=5).table().latex()
+    meaning = r"\begin{tabular}[t]{@{}r@{}}\footnotesize tools per \\ \footnotesize person\end{tabular}"
+    assert meaning in made and "shortstack" not in made

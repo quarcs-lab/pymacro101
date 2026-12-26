@@ -22,14 +22,16 @@ def typed(value: float) -> str:
     return f"{clean(value):.12g}"
 
 
-def show(value: object) -> str:
-    """Write a number for a person: 400, 2.67, or 0.167."""
+def show(value: object, places: int | None = None) -> str:
+    """Write a number for a person: 400, 2.67, or 0.167. With places=2, it is 400.00."""
     if isinstance(value, str):
         return value
     number = clean(value)  # type: ignore[arg-type]
     if number != number:
         return ""
     exact = Decimal(number)  # 1.125 becomes 1.13, as students learn it
+    if places is not None:
+        return f"{exact.quantize(Decimal(1).scaleb(-places), ROUND_HALF_UP):,}".replace("-", "−")
     if abs(number) >= 1:
         text = f"{exact.quantize(Decimal('0.01'), ROUND_HALF_UP):,}"
     else:

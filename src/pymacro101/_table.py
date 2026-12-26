@@ -356,7 +356,7 @@ def _safe(text: str) -> str:
 def _small(text: str, wide: int = 15) -> str:
     """The meaning of a letter below its column, in short lines, so that six columns fit on a page."""
     lines = [r"\footnotesize " + _safe(x) for x in textwrap.wrap(text, wide)]
-    return r"\shortstack[r]{" + r" \\ ".join(lines) + "}" if lines else ""
+    return r"\begin{tabular}[t]{@{}r@{}}" + r" \\ ".join(lines) + r"\end{tabular}" if lines else ""
 
 
 def _bold(cell: str) -> str:

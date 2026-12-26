@@ -165,17 +165,17 @@ Then a storm comes, and only 1 of the 8 tools is left.
     """**What happened?** Income fell from 4 to 2, but it came back. The growth was fast at first: after 20 years, income was already 3.6. Then it became slower and slower, because more and more of the new tools only replaced worn ones. Where the two lines cross, new and worn tools are equal, and the island rests. This is its *resting point*. Many books call it the *steady state*.""",
     """## 2. Write the model yourself
 
-The graph came from two equations. Now you write them, in normal mathematics. A space means "times", ^ means "to the power of", and Δ means "change". So Δk is the change in the number of tools of each person.
+The graph came from two equations. Now you write them, in normal mathematics. A space means "times", ^ means "to the power of", and Δ means "change". So Δk is the change in the number of tools of each person: the new ones minus the worn ones.
 
 The **saving rate** s is the share of income that people save. The **depreciation rate** d is the share of the tools that wears out each year.
 
 **Predict:** in the first year after the storm, income is 2. How many tools does each person make, how many wear out, and how many are there one year later?""",
     (
         "python",
-        'islandia = pm.learn.saving("""\n    A = 2              # productivity\n    s = 0.2            # saving rate\n    d = 0.1            # depreciation rate\n    k = 1              # tools per person, after the storm\n    y = A k^(1/3)      # income per person\n    Δk = s y - d k     # change in tools: new ones minus worn ones\n""")\n\nislandia.steps()',
+        'islandia = pm.learn.saving("""\n    A = 2              # productivity\n    s = 0.2            # saving rate\n    d = 0.1            # depreciation rate\n    k = 1              # tools per person\n    y = A k^(1/3)      # income per person\n    Δk = s y - d k     # change in tools\n""")\n\nislandia.steps()',
     ),
     """Each person makes 0.4 new tools and loses 0.1, so one tool becomes 1.3 tools. The computer can do the same for the next years:""",
-    ("python", "islandia.simulate(years=5)"),
+    ("python", "islandia.simulate(years=5).table()"),
     """**What happened?** Look at the last column: in these years, each person gains about 0.3 tools a year. But income rises by 0.18 in the first year, and only by 0.11 in the fifth. Each new tool helps less than the one before, and this is one reason why growth becomes slower.
 
 Every table of this kind also has a graph. This one shows the first 20 years:""",
@@ -272,10 +272,10 @@ Three rules are enough: one for new ideas, one for new people, and one for incom
 **Predict:** five researchers find half an idea each. How many ideas does the island have one year later?""",
     (
         "python",
-        'islandia = pm.learn.ideas("""\n    share = 0.05              # share of researchers\n    z = 0.5                   # new ideas of one researcher\n    n = 0.02                  # growth of the number of people\n    L = 100                   # people in year 0\n    A = 125                   # ideas in year 0\n    ΔA = z × share × L        # new ideas\n    ΔL = n L                  # new people\n    y = A^(1/3) (1 - share)   # income per person\n""")\n\nislandia.steps()',
+        'islandia = pm.learn.ideas("""\n    share = 0.05              # share of researchers\n    z = 0.5                   # new ideas of one researcher\n    n = 0.02                  # growth of the number of people\n    L = 100                   # number of people\n    A = 125                   # number of ideas\n    ΔA = z × share × L        # new ideas\n    ΔL = n L                  # new people\n    y = A^(1/3) (1 - share)   # income per person\n""")\n\nislandia.steps()',
     ),
     """The island has 127.5 ideas after one year. Here are the next years:""",
-    ("python", "islandia.simulate(years=5)"),
+    ("python", "islandia.simulate(years=5).table()"),
     """**What happened?** Read the column ΔA from top to bottom. The island finds more new ideas every year, because it has more people, and so more researchers. The model of saving is different: there, the number of new tools minus worn tools goes to zero in the end.
 
 The graph of your equations shows many years at once:""",
@@ -484,17 +484,17 @@ Each month, 1 percent of the workers of Islandia lose their job. In the same mon
     """**What happened?** The rate falls fast at first, and then it stops at 5 percent. It never reaches zero.""",
     """## 5. Write the model of jobs yourself
 
-One rule is enough. Each month, some people come into the group without a job, and some people leave it. The sign Δ means "change".
+One rule is enough. Each month, some people come into the group without a job, and some people leave it. The sign Δ means "change", so Δu is the number of jobs lost minus the number of jobs found.
 
 Two models of this library use the letter s. In the model of saving, it is the share of income that people save. Here, it is the share of workers who lose their job in a month.
 
 **Predict:** use your head or a piece of paper. With u = 10, what is the rate one month later?""",
     (
         "python",
-        'islandia = pm.learn.jobs("""\n    s = 0.01                    # share of workers who lose their job\n    f = 0.19                    # share of the unemployed who find one\n    u = 10                      # unemployment rate in month 0\n    Δu = s (100 - u) - f u      # jobs lost minus jobs found\n""")\n\nislandia.steps()',
+        'islandia = pm.learn.jobs("""\n    s = 0.01                    # share of workers who lose their job\n    f = 0.19                    # share of the unemployed who find one\n    u = 10                      # unemployment rate\n    Δu = s (100 - u) - f u      # change of the rate\n""")\n\nislandia.steps()',
     ),
     """The rate falls by 1, so it is 9 percent after one month. Here are the next months:""",
-    ("python", "islandia.simulate(months=6)"),
+    ("python", "islandia.simulate(months=6).table()"),
     """**What happened?** Read the column Δu from top to bottom. Each step is smaller than the one before. Each month, the distance to 5 percent becomes one fifth smaller. The graph of your equation shows this too, for one year:""",
     ("python", "islandia.simulate(months=12).plot()"),
     """## 6. Why does it stop there?
@@ -922,7 +922,7 @@ island.equations()""",
 You can skip this part. The library writes the program for you:""",
     ("python", "pm.saving(k=1).python(years=60)"),
     "And these are the years as a table:",
-    ("python", "pm.saving(k=1).simulate(years=10)"),
+    ("python", "pm.saving(k=1).simulate(years=10).table()"),
 ]
 
 WORLD = [

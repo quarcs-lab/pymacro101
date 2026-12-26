@@ -12,13 +12,14 @@
     const y = Number(x.toPrecision(12));
     return Math.abs(y) < 1e-14 ? 0 : y;
   }
-  function show(x) {
+  function show(x, places) {
     x = clean(x);
     if (Number.isNaN(x)) return "?";
     let s;
-    if (Math.abs(x) >= 1) {
-      const [whole, part] = Math.abs(x).toFixed(2).split(".");
+    if (places !== undefined || Math.abs(x) >= 1) {
+      const [whole, part] = Math.abs(x).toFixed(places ?? 2).split(".");
       s = whole.replace(/\B(?=(\d{3})+$)/g, ",") + "." + part;
+      if (places !== undefined) return (x < 0 ? "\u2212" : "") + s;
     } else s = Math.abs(x) < 1e-6 ? "0" : Number(Math.abs(x).toPrecision(3)).toFixed(9);
     if (s.includes(".")) s = s.replace(/0+$/, "").replace(/\.$/, "");
     return (x < 0 && s !== "0" ? "\u2212" : "") + s;
@@ -192,6 +193,10 @@
         }
         case "words": return r.parts.map((p) => (typeof p === "string" ? p : this.said(this.resolve(p)))).join("");
         case "labels": return this.resolve(r.of).map((x) => r.before + this.said(x) + r.after);
+        case "digits": {
+          const found = this.resolve(r.of);
+          return Array.isArray(found) ? found.map((x) => show(x, r.places)) : show(found, r.places);
+        }
         case "when": return this.resolve(this.moved(r.moved).length ? r.then : r.else);
         case "if": return this.resolve(this.resolve(r.test) > 0 ? r.then : r.else);
         case "name": return r.start ? this.state.startName : r.article ? this.state.the : this.state.name;

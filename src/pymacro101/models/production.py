@@ -13,7 +13,7 @@ import pandas as pd
 
 from pymacro101._data import PENN, YEAR, data, find_country
 from pymacro101._draw import Drawing
-from pymacro101._live import THE_NAME, Graph, calc, if_positive, labels, level, when, words
+from pymacro101._live import THE_NAME, Graph, calc, digits, if_positive, labels, level, when, words
 from pymacro101._look import ALONG, BLUE, GRAY, INK, QUIET, axis
 from pymacro101._model import Model, Result
 from pymacro101._words import clean, show, the, typed
@@ -433,12 +433,12 @@ class Production(Typed):
                     "name": what,
                     "width": 0.62,
                     "marker": {"color": color, "line": {"color": "white", "width": 1.5}},
-                    "text": labels(values, "× "),
+                    "text": labels(digits(values), "× "),
                     "textposition": "inside",
                     "insidetextanchor": "middle",
                     "textangle": 0,
                     "textfont": {"color": "white"},
-                    "customdata": labels(values),
+                    "customdata": labels(digits(values)),
                     "hovertemplate": f"<b>%{{y}}</b><br>{what}: %{{customdata}} times<extra></extra>",
                 }
             )
@@ -446,7 +446,7 @@ class Production(Typed):
         far = max(4, int(np.ceil(np.log2(max(self.y / o.y for o in others)))) + 1)
         for name, a, b, gap in zip(names, skill, tools, gaps):
             right = calc("+", calc("most", calc("log2", a), 0), calc("most", calc("log2", b), 0))
-            d.note(right, name, words("<b>", gap, "</b>"), xanchor="left", xshift=8)
+            d.note(right, name, words("<b>", digits(gap), "</b>"), xanchor="left", xshift=8)
         ticks = list(range(-2, far + 1))
         d.layout |= {
             "barmode": "relative",

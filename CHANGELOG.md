@@ -1,5 +1,11 @@
 # Changes
 
+## 0.12.1
+
+- In the graph of `.compare()` for several countries, all labels have two decimals, such as 1.40 beside 1.33
+- In a LaTeX table, the meanings below the letters begin at the same height
+- The lessons about saving, ideas, and jobs show the first years with `.table()`, and the comments of the typed equations fit as names of the columns
+
 ## 0.12.0
 
 **Tables**

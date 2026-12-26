@@ -133,7 +133,8 @@ IDEAS = """
     share = 0.05              # share of researchers
     z = 0.5                   # new ideas of one researcher
     n = 0.02                  # growth of the number of people
-    L = 100, A = 125          # people and ideas in year 0
+    L = 100                   # number of people
+    A = 125                   # number of ideas
     ΔA = z × share × L        # new ideas
     ΔL = n L                  # new people
     y = A^(1/3) (1 - share)   # income per person
@@ -240,7 +241,7 @@ MARKET = """
 JOBS = """
     s = 0.01                     # share of workers who lose their job
     f = 0.19                     # share of the unemployed who find one
-    u = 10                       # unemployment rate in month 0
+    u = 10                       # unemployment rate
     Δu = s (100 - u) - f u
 """
 

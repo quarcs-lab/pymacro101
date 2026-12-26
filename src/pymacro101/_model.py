@@ -176,6 +176,7 @@ class Model:
     hidden: tuple[str, ...] = ()
     columns: tuple[str, ...] = ()  # results that a table over the years always shows, also when they stand still
     main = ""  # the result that a table over the years marks, and that its graph draws
+    shape = "curve"  # what the words call the graph of one letter against another one
     unit = ""  # stands after the name of an axis
     time = "year"
     years = 50  # how far a graph over time goes
@@ -403,6 +404,16 @@ class Model:
             other._numbers = other._numbers | {i: other._number(i, v) for i, v in new.items()}
             other._solve()
             changed += [f"{i} = {str(v) if i in self.dates else show(v)}" for i, v in new.items()]
+        if other._numbers.keys() != self._numbers.keys():  # an equation became a number, or a number an equation
+            first = copy.copy(other)  # so the graph starts after this step, and shows what the other numbers do
+            first._numbers = {i: self._numbers.get(i, v) for i, v in other._numbers.items()}
+            if first._numbers != other._numbers:
+                first._before, first.name = self, self.name
+                try:
+                    first._solve()
+                    other._before = first
+                except ValueError:  # the new line has no answer with the old numbers
+                    pass
         other.name = name or (f"{self.place}, " + ", ".join(changed))
         other.place = name or self.place
         return other
@@ -888,9 +899,10 @@ class Model:
         here, away = True, None
         for n, other in enumerate(others):
             known = self._numbers | other._values
-            if not x.is_open and eq.letters_in(x.right) - set(known):  # a letter that only the student uses
-                known = self._values
             try:
+                if not x.is_open and eq.letters_in(x.right) - set(known):  # a letter that only the student uses
+                    mine_too = eq.solve(self._lines, {i: known.get(i, v) for i, v in self._numbers.items()})[0]
+                    known = mine_too | known
                 if x.is_open:  # P = ? has no equation of its own, so the other lines find it
                     mine = eq.solve(self._lines, {i: other._values.get(i, v) for i, v in self._numbers.items()})[0][
                         x.name

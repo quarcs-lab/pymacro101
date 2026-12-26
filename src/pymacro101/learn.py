@@ -214,8 +214,12 @@ def inflation(text: str, name: str = "Islandia") -> Model:
 
     pm.learn.inflation('''
         past π = 2, v = 1/2, x = 0, e = 0
-        π = past π + v x + e
+        expected π = past π
+        π = expected π + v x + e
     ''').plot()
+
+    The gap x lasts one year. A line such as  years of x = 3  makes it longer.
+    expected π = 2 is an island on which people trust the goal of the central bank.
     """
     return _typed(_short.Inflation, text, name, _short.inflation)
 

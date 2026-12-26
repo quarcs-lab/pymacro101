@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from pymacro101 import _equations as eq
 from pymacro101._draw import Drawing, diamond
 from pymacro101._equations import ALWAYS
@@ -34,6 +36,8 @@ from pymacro101.models.countries import (
     real_spending,
     spending_world,
 )
+from pymacro101.models.prices import busy_graph, firms_graph, lines_graph, plans_graph, rate_graph, trust_graph
+from pymacro101.models.realprices import inflation_wave, prices_line
 
 X = "Output gap, x (percent)"
 STAR = "#0f8a6d"
@@ -586,24 +590,77 @@ class Inflation(Model):
     whole = ("years of x",)
     meaning = {
         "past π": "inflation of last year",
+        "expected π": EXPECTED,
         "v": "how strongly inflation answers to the gap",
         "x": "output gap",
         "years of x": "years that the gap lasts",
         "e": "price shock in year 1",
+        **{f"x{t}": f"output gap in year {t}" for t in range(1, 9)},
+        **{f"e{t}": f"price shock in year {t}" for t in range(1, 9)},
         "π": "inflation",
     }
     rows = ["π = past π + v x + e"]
     axes = (("x", "π"),)
-    reach = {"v": (0.0, 1.5), "x": (-8.0, 8.0), "years of x": (1.0, 8.0), "e": (-4.0, 4.0), "past π": (0.0, 10.0)}
-    graphs = {"path": "_draw_path", "curve": "_draw_curve"}
+    shape = "line"
+    reach = {"v": (0.0, 1.5), "x": (-8.0, 8.0), "years of x": (1.0, 8.0), "e": (-4.0, 4.0), "past π": (0.0, 10.0), "expected π": (0.0, 10.0)}  # fmt: skip
+    reach |= {f"x{t}": (-8.0, 8.0) for t in range(1, 9)} | {f"e{t}": (-4.0, 4.0) for t in range(1, 9)}
+    graphs = {"path": "_draw_path", "curve": "_draw_curve", "lines": "_draw_lines", "firms": "_draw_firms", "trust": "_draw_trust", "busy": "_draw_busy", "rate": "_draw_rate", "plans": "_draw_plans", "wave": "_draw_wave", "world": "_draw_world"}  # fmt: skip
+    worlds = ("wave", "world")
     speak = "level"
     years = 9
     when = 9
+
+    def _read(self, text: str) -> None:
+        """A student can leave out how long the gap lasts. Then it lasts one year, and the slider is there."""
+        super()._read(text)
+        if type(self) is Inflation and "x" in self._numbers and "years of x" not in self._values:
+            rows = self._text().splitlines()
+            place = next(n for n, row in enumerate(rows) if row.startswith("x ="))
+            rows.insert(place + 1, f"years of x = 1   # {Inflation.meaning['years of x']}")
+            super()._read("\n".join(rows))
 
     def _plan(self) -> dict:
         last = "years of x" if "years of x" in self._numbers else 1
         plan = {"x": {"first": 1, "last": last, "rest": 0.0}, "e": {"first": 1, "last": 1, "rest": 0.0}}
         return {i: p for i, p in plan.items() if i in self._numbers}
+
+    def _now(self, graph: str) -> dict[str, float]:
+        """The numbers for a graph that asks another question about the same island."""
+        self._need(graph, "past π", "v")
+        return {"x": 0.0, "e": 0.0, "years of x": 1.0} | {i: self[i] for i in Inflation.keywords if i in self._values}
+
+    def _draw_firms(self) -> Graph:
+        """Two kinds of firms, and the average of their prices."""
+        return firms_graph(self.place, self._now("firms"))
+
+    def _draw_trust(self) -> Graph:
+        """The same shock with memory and with trust in the bank."""
+        return trust_graph(self.place, self._now("trust"))
+
+    def _draw_busy(self) -> Graph:
+        """The same gap in every year, and the rate of the bank."""
+        return busy_graph(self.place, self._now("busy"))
+
+    def _draw_rate(self) -> Graph:
+        """The rate of the bank while inflation comes down."""
+        return rate_graph(self.place, self._now("rate"))
+
+    def _draw_plans(self) -> Graph:
+        """A fast plan, a slow plan, and a slump, with the output that each one costs."""
+        return plans_graph(self.place, self._now("plans"))
+
+    def _draw_lines(self) -> Graph:
+        """The line of prices of each year. Play goes from year to year."""
+        self._need("lines", "x", "v", "past π", "π")
+        return lines_graph(self, self._plan())
+
+    def _draw_wave(self, country: str = "Peru") -> Graph:
+        """Inflation in one real country and in the middle of all countries, year by year."""
+        return inflation_wave(country)
+
+    def _draw_world(self, country: str = "Japan") -> Graph:
+        """One point for each real year: does a gap go together with a change of inflation?"""
+        return prices_line(country)
 
     def _draw_curve(self) -> Graph:
         """Inflation against the output gap in one year."""
@@ -611,10 +668,14 @@ class Inflation(Model):
         graph._picture.sliders = [s for s in graph._picture.sliders if s["letter"] != "years of x"]
         return graph
 
+    def _shocks(self) -> list[str]:
+        """The sliders for the gap and for the shock."""
+        return [i for i in ("x", "e") if i in self._numbers]
+
     def _draw_path(self) -> Graph:
         """Inflation year by year, and the gap in each year."""
         d = Drawing(self, plan=self._plan())
-        d.shift = [i for i in self.inputs if i in self.keywords]
+        d.shift = [i for i in self.inputs if i in self.keywords or i == "expected π"]
         d.time(["π"], self.years, label="Inflation, π (percent)")
         gaps = d.years(self.years, "x")
         d.data.append(
@@ -628,23 +689,29 @@ class Inflation(Model):
                 "hovertemplate": "year %{x}<br>gap: %{y:.3~g}<extra></extra>",
             }
         )
-        size = level(4, calc("size", d.now("x")))
-        d.layout["xaxis2"] = axis("Year", range=[-0.6, self.years + 0.6], anchor="y2")
+        size = level(4, calc("max", calc("size", gaps)))
+        d.layout["xaxis"] |= {"dtick": 2}
+        d.layout["xaxis2"] = axis("Year", range=[-0.6, self.years + 0.6], dtick=2, zeroline=False, anchor="y2")
         d.layout["yaxis2"] = axis(X, range=[calc("*", size, -1.1), calc("*", size, 1.1)], anchor="x2")
         d.two_panels()
         d.layout["margin"] = d.layout["margin"] | {"r": 24}
         d.layout["annotations"] = []
-        calm = calc("-", 0.0005, calc("+", calc("size", d.now("x")), calc("size", d.now("e"))))
+        calm = 0.0005
+        for i in self._shocks():
+            calm = calc("-", calm, calc("size", d.now(i)))
+        # a number for expected π is the same in every year, whatever happened last year
+        trust = words("People expect ", d.now("expected π"), " percent in every year, whatever happened last year.") if "expected π" in self._numbers else ""  # fmt: skip
         notes = [
-            {"moved": ["x", "years of x"], "text": total(d, gaps, self.years)},
-            {
-                "moved": ["v", "years of x"],
-                "text": if_positive(calm, "Without a shock e or a gap x, nothing changes.", ""),
-            },
-        ]
+            {"moved": [i for i in d.shift if i not in ("v", "past π", "expected π")], "text": total(d, gaps, self.years)},
+            {"moved": ["v", "years of x"], "text": if_positive(calm, "Without a shock e or a gap x, nothing changes.", "")},
+            {"moved": self._shocks(), "text": trust},
+        ]  # fmt: skip
         tell = [words("inflation ends at ", calc("last", d.years(self.years, "π")), " percent")]
-        still = "Fuel becomes expensive: move e to 2. Does inflation come back by itself? Then find an output gap x that brings it back."
-        story = d.story([], d.shift, still, notes, tell=tell)
+        still = "This year is busy: move x to 2. How high is inflation in year 1? And in year 5, long after the gap is closed?"  # fmt: skip
+        if trust:
+            still = words(trust, " Move x to 2. What is different now?")
+        first, still = self._told(d, still)
+        story = d.story([], d.shift, still, notes, first, tell=tell)
         return d.finish(
             words("Inflation in ", d.place(), ", year by year"),
             story,
@@ -653,10 +720,49 @@ class Inflation(Model):
             _plain_line(self, "π"),
         )
 
+    def _told(self, d: Drawing, still: object) -> tuple:
+        """Another form of the model can tell another story."""
+        return None, still
+
+
+class YearByYear(Inflation):
+    """The same island with a gap or a price shock of its own for each year: x1, x2, e1, and so on."""
+
+    keywords = (*(f"x{t}" for t in range(1, 9)), *(f"e{t}" for t in range(1, 9)), "v", "past π")
+    arguments = {"past π": "start"}
+    graphs = {i: Inflation.graphs[i] for i in ("path", "curve", "lines", "wave", "world")}
+
+    def _each(self, letter: str) -> list[str]:
+        return [i for i in self._numbers if re.fullmatch(rf"{letter}\d", i)]
+
+    def _shocks(self) -> list[str]:
+        return [*self._each("x"), *self._each("e")]
+
+    def _plan(self) -> dict:
+        return {i: {"letters": self._each(i), "rest": 0.0} for i in ("x", "e")}
+
+    def _number(self, letter: str, value: object) -> float:
+        if letter in ("x", "e") and value:
+            raise ValueError(f"This island has numbers of its own for each year, so write for example .change({letter}2=1).")  # fmt: skip
+        return Model._number(self, letter, value)
+
+    def solve(self):
+        """The numbers are different in each year, so they are a table by year."""
+        return self.simulate(years=len(self._shocks()) + 1)
+
+    def _told(self, d: Drawing, still: object) -> tuple:
+        n = max(len(self._each("x")), len(self._each("e")))
+        gone = calc("sum", calc("size", d.years(self.years, "x")))
+        first = words("Inflation goes from ", d.now("past π"), " to ", d.now("π", year=n), f" percent in {n} years.")
+        first = words(
+            first, if_positive(calc("-", gone, 0.0005), words(" ", total(d, d.years(self.years, "x"), self.years)), "")
+        )
+        return first, "Move the numbers of each year. Which other gaps bring inflation to the same place, and what do they cost?"  # fmt: skip
+
 
 def inflation(
-    x: float = 0,
-    e: float = 0,
+    x: float | list[float] = 0,
+    e: float | list[float] = 0,
     v: float = 0.5,
     start: float = 2,
     years: int = 1,
@@ -669,21 +775,43 @@ def inflation(
 
     pm.inflation(e=2).plot()                       a price shock in year 1
     pm.inflation(start=6, x=-2, years=4).plot()    four weak years bring inflation down
+    pm.inflation(start=6, x=[-2, -4, -2]).plot()   a gap of its own for each year
+    pm.inflation(x=-2).plot("lines")               the line of prices of each year
+    pm.inflation().plot("firms")                   two kinds of firms, and their average
+    pm.inflation(e=2).plot("trust")                people who remember, and people who trust the bank
+    pm.inflation().plot("busy")                    a busy year every year
+    pm.inflation(start=6).plot("rate")             the rate of a bank that brings inflation down
+    pm.inflation(start=6).plot("plans")            a fast plan, a slow plan, and a slump
+    pm.inflation(country="Peru").plot("wave")      inflation in a real country and in the middle of all
+    pm.inflation(country="Japan").plot("world")    the line of prices in the data
     pm.inflation(country="Egypt", other="Japan").plot()    what the same goods cost since 1999
 
-    x: the output gap, in percent
-    e: a shock to prices in year 1
+    x: the output gap, in percent, or a list with one gap for each year
+    e: a shock to prices in year 1, or a list with one shock for each year
     v: how strongly inflation answers to the gap
     start: inflation in year 0
     years: how many years the gap lasts
     country, other: real countries. You look for the steady inflation that brings the first price to the last one.
-    since: the first year of the graph with real countries, 1999 if you write none
+    since: the first year of the graph with real countries. If you write none, it is 1999, and 2015 for "wave".
     """
     if country is not None or other is not None or since is not None:
         if (x, e, v, start, years) != (0, 0, 0.5, 2, 1) or country is None:
             raise ValueError('Real countries come alone: pm.inflation(country="Egypt", other="Japan").')
         return real_basket(country, other, since)
-    return _calm(fast(Inflation, name, {"past π": start, "v": v, "x": 0, "years of x": years, "e": 0}), x=x, e=e)
+    lists = {i: list(n) for i, n in (("x", x), ("e", e)) if isinstance(n, (list, tuple))}
+    if not lists:
+        return _calm(fast(Inflation, name, {"past π": start, "v": v, "x": 0, "years of x": years, "e": 0}), x=x, e=e)
+    for i, n in lists.items():
+        if not 1 < len(n) <= 8:
+            raise ValueError(f"Write between two and eight numbers, one for each year, for example {i}=[2, 2].")
+    if "x" in lists and years != 1:
+        raise ValueError("The list has one gap for each year, so leave out years.")
+    if "x" not in lists and x:
+        lists["x"] = [x] * int(Inflation._number(_Plain, "years of x", years))
+    if "e" not in lists and e:
+        lists["e"] = [e]
+    each = {f"{i}{t}": n for i in lists for t, n in enumerate(lists[i], start=1)}
+    return fast(YearByYear, name, {"past π": start, "v": v, "x": 0, "e": 0, **each})
 
 
 class Shocks(Model):
@@ -827,8 +955,6 @@ class Shocks(Model):
 
     def _right(self, name: str, old: str, new: str) -> str:
         """The right side of an equation, with one letter as a free number."""
-        import re
-
         source = eq.text(next(x for x in self._lines if x.name == name).right)
         return re.sub(rf"(?<!past )(?<!\w){old}(?!\w)", new, source)
 

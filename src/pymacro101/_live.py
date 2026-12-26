@@ -255,7 +255,8 @@ class Scene:
         return [
             i
             for i in which
-            if (
+            if (i == "equation" or i in now)  # a student can leave out a line, and then its slider is not there
+            and (
                 self.before is not self.engine
                 if i == "equation"
                 else abs(now[i] - start[i]) > 1e-9 * max(1e-9, abs(start[i]))

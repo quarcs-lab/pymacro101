@@ -1056,7 +1056,7 @@ Fuel becomes expensive, and inflation jumps from 2 to 4 percent. In this model i
 
 **Your task:** bring inflation back to 2 percent with the output gap **x** and its **years**. Find two ways. The line under the title says how much output each way costs.""",
     ("python", "pm.inflation(e=2).plot()"),
-    """**What happened?** One very bad year and four slightly bad years cost the same: together, 4 percent of the output of one normal year.""",
+    """**What happened?** One very bad year and four slightly bad years cost the same: together, 4 percent of the output of one normal year. In the notebook [When prices speed up](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/when-prices-speed-up.ipynb), you find out why prices do not slow down by themselves, and how people who trust their bank change this.""",
     """## 10. A shock from start to end
 
 Now everything works together. Inflation rises by itself, the central bank answers, and output falls.
@@ -2278,6 +2278,314 @@ print(", ".join(lower))""",
 ]
 
 
+PRICES = [
+    f"""# When prices speed up
+
+{badge("when-prices-speed-up")}
+
+A hairdresser on Islandia changes the prices in the window once a year. In most years this takes one minute. But this summer a festival came to the island, every chair is taken, and customers wait outside. How much more should a haircut cost now? And what will all the shops of the island do next year, when the festival is gone?
+
+In this notebook you find out why prices rise faster in some years, why they do not slow down by themselves, and what it costs to slow them down.
+
+{HOW}""",
+    ("python", INSTALL),
+    AGAIN,
+    """## 1. One good year
+
+**Inflation**, written **π**, says how fast prices rise. On Islandia it is 2 percent in a calm year. The **output gap x** says how far output is above or below its usual level. In a year of a festival, x is 2.
+
+The festival lasts for one year only. After that, the gap is zero again.
+
+**Predict:** what is inflation in year 1? And in year 5, long after the festival? Write down two numbers.
+
+**Try this:** move **x** to 2.""",
+    ("python", "pm.inflation().plot()"),
+    """**What happened?** Inflation rises from 2 to 3 percent. Most people expect this. But it also stays at 3 percent, in year 2, in year 5, and in year 9. The festival is over, and its mark on prices is still there.
+
+**Try this:** move **x** to −2, a bad year for all shops. Does inflation come back this time?
+
+It does not. It falls to 1 percent, and it stays there too. The next sections explain why.""",
+    """## 2. What a hairdresser thinks
+
+A haircut costs 100 coins. For the new price, the hairdresser has two thoughts:
+
+1. **What do the others do?** Rent, soap, and wages will probably cost 2 percent more. So a price of 102 only keeps up with the others.
+2. **How full is my shop?** When customers wait outside, a little more is possible. When chairs are empty, a little less is wise.
+
+On this island, half of the firms think about both. These are the watchful firms. The other half have contracts, like a cook who feeds a school for a fixed price. Once a year they raise it by what everybody expects, and they do not look at the queue.
+
+**Predict:** in the year of the festival, a watchful firm adds 2 percent for the full shop. By how much do prices rise on average?
+
+**Try this:** each bar is as wide as its part of all firms. Move **x** to −2 and look at the watchful firms. Then move **v**, the part of the firms that are watchful.""",
+    ("python", 'pm.inflation().plot("firms")'),
+    """**What happened?** Watchful firms add 4 percent, the others add 2, and the average is 3. In a bad year the watchful firms add nothing at all, so the average is 1. No price falls, but fewer prices rise.
+
+So inflation has two parts, and you can write them as one line:
+
+> π = expected π + v × x
+
+The letter **v** is the strength of the second part. Here it is one half, because half of the firms are watchful.""",
+    """## 3. Why the festival never ends
+
+One number is still open. How do people know what inflation will be? They do not. The easiest guess is: the same as last year.
+
+> expected π = past π
+
+Let us call this **memory**. Economists speak of adaptive expectations.
+
+**Predict:** in year 2 the gap is zero. The hairdresser remembers that prices rose by 3 percent last year. What does a careful hairdresser write in the window now?""",
+    ("python", "pm.inflation(x=2).simulate(years=4).table()"),
+    """**What happened?** Look at year 2. The shop is no longer full, so nothing is added for the customers. But past inflation is 3, everybody expects 3 again, and everybody adds 3. Nobody wanted this. Each firm runs only because all the others run, and so prices keep running.""",
+    """## 4. Write the model yourself
+
+Three lines hold the whole story, and one more letter waits for Section 7: **e** is a shock to prices. If your keyboard has no π, write `pi`.""",
+    (
+        "python",
+        '''island = pm.learn.inflation("""
+    past π = 2                  # inflation one year ago
+    v = 1/2                     # part of the firms that are watchful
+    x = 0                       # output gap
+    e = 0                       # price shock
+    expected π = past π         # what people expect
+    π = expected π + v x + e    # inflation
+""", name="Islandia")
+
+island.check()''',
+    ),
+    """**Predict:** a festival with a gap of 2 comes to the island, and this time it stays for four years. Where is inflation at the end? Change the 3, and run the cell.""",
+    ("python", "island.predict(x=2, years=4, π=3)"),
+    """**What happened?** Each good year adds one point: 3, 4, 5, and 6 percent. And after the last festival, inflation stays at 6.""",
+    """## 5. A line that moves one year later
+
+Here is the same model as a line. For every gap, it shows how fast prices rise in that year. This year is a bad one, with a gap of −2.
+
+**Predict:** next year the gap is zero again. Does the island walk back along its line, to the point where it started?
+
+**Try this:** move the slider of the year from 1 to 2.""",
+    ("python", 'pm.inflation(x=-2).plot("lines")'),
+    """**What happened?** In year 1, the island walks down along its line. In year 2, the line itself moves down by one point, because people now expect 1 percent. So the island goes to the side, and not back.
+
+So a gap works twice. This year it moves the point, and next year it moves the line.
+
+This line is famous. In 1958, A. W. Phillips found something similar in old British data: when few people looked for work, wages rose faster. So other books call it the **Phillips curve**. In this library it is called the line of prices.
+
+**High is not the same as rising.** A gap of zero does not say that inflation is low. It says that inflation does not change. An island can have a gap of zero with 2 percent, with 7 percent, or with any other number.""",
+    """## 6. The offer of the mayor
+
+The mayor likes festivals. In a year with a gap of 2, unemployment is 4 percent, and in a calm year it is 5. Five percent is the natural rate of this island, the unemployment of a year without a gap. "One more job for every hundred people, and we pay only one point of inflation," the mayor says. "Let us have a festival every year!"
+
+**Predict:** what is inflation after ten years of festivals?""",
+    ("python", 'pm.inflation().plot("busy")'),
+    """**What happened?** It is 12 percent, and not 3. The price was one point in the first year. But people get used to it, and every year another point comes on top.
+
+Now look at the interest rate of the central bank. To keep the festival going, loans have to stay cheap. But people expect more inflation every year, so the bank has to raise its rate every year, only to stand still.
+
+**Try this:** put a tick at **forgets**. Now the bank leaves its rate at 3 percent. What happens to inflation?
+
+**Answer:** it is 3, 5, 9, and 17 percent. With a fixed rate and more expected inflation, loans become cheaper and cheaper, and the gap doubles every year.
+
+Around 1960, the offer of the mayor sounded good to many economists too. In the 1970s, several countries had high inflation and high unemployment at the same time. This bad pair got a name of its own, **stagflation**.""",
+    """## 7. Fuel becomes expensive
+
+Prices can also speed up when the shops are empty. The island buys its fuel abroad. One winter a pipe breaks there, and the costs of every firm rise by 2 percent. All firms pass this on, also those with contracts. This is a **price shock**, and it is the letter **e**.
+
+**Predict:** the pipe stays broken, but fuel does not become expensive a second time. So e is 2 in year 1, and then it is zero. What is inflation in year 1 and in year 5?""",
+    ("python", "fuel = island.change(e=2)\n\nfuel.plot()"),
+    """**What happened?** Inflation jumps to 4 percent, and with memory it stays there.
+
+**Your task:** you are the central bank. In the graph above, find the gap **x** that keeps inflation at 2 percent in the year of the shock.
+
+**Answer:** −4. The gap has to take away two points, and each point needs a gap of −2. Unemployment would rise from 5 to 7 percent.
+
+This is a hard choice. After a loss of confidence, a lower rate helps jobs and keeps prices calm at the same time. After a price shock, every step that helps prices hurts jobs, and the other way round.""",
+    """## 8. Memory or trust?
+
+There is another way to think about next year. Imagine that the central bank has a goal of 2 percent and has reached it for many years. Then people may say: "Fuel is expensive, but the bank will keep its word." They expect 2 percent, whatever happened last year. Let us call this **trust**. Economists speak of anchored expectations.
+
+**Predict:** the same shock hits two islands. On one of them people remember, and on the other one they trust. What is different in year 1? And in year 2?""",
+    ("python", 'pm.inflation(e=2).plot("trust")'),
+    """**What happened?** Year 1 is the same on both islands. Nobody can talk away expensive fuel. But in year 2, the island with trust is back at 2 percent, without any lost jobs.
+
+In your own model, trust is one other line. The next cell brings the festival to an island with trust.""",
+    ("python", 'island.change("expected π = 2", x=2).plot()'),
+    """**What happened?** Inflation goes up to 3 percent for one year, and then it is back.
+
+Real people probably do a little of both. You can write this down too: one half of the guess is the goal, and the other half is last year.
+
+**Predict:** fuel becomes expensive on this island in between. Does inflation stay at 4, does it fall to 2 at once, or does it do something else?""",
+    (
+        "python",
+        """half = island.change("expected π = 1/2 × 2 + 1/2 × past π")
+
+half.change(e=2).plot()""",
+    ),
+    """**What happened?** Each year, half of the shock is forgotten: 4, 3, 2.5, 2.25, and so on. So a little trust is already worth a lot.
+
+Would trust also make the mayor happy? For a few years, yes. With trust, every festival year costs only one point. But then inflation is 3 percent every year, the goal of 2 is never reached, and at some time people stop believing in it. Trust is not a gift. The bank has to earn it again and again.""",
+    """## 9. How high must the rate be?
+
+After two winters with expensive fuel, the island with memory has inflation of 6 percent. Now 2 percent is the aim again, one point each year. How high must its rate be?
+
+In a year without a gap, the real rate is 2 percent, and people expect 6. So a rate of 8 percent changes nothing.
+
+**Predict:** which rate brings inflation down by one point? And what happens to the rate in the years after that?""",
+    ("python", 'pm.inflation(start=6).plot("rate")'),
+    """**What happened?** The first rate is 9 percent. Then the bank can lower its rate, year after year: 8, 7, and 6. This looks as if it gives up. But look at the blue part. It has the same height in all four years, 3 percent, so the bank is just as strict as in the first year. Its rate only follows what people expect.
+
+You can also let the computer find the first rate. You write what you want, and you put a question mark for what you do not know.""",
+    (
+        "python",
+        '''first_year = pm.learn.model("""
+    expected π = 6          # what people expect
+    v = 1/2                 # part of the firms that are watchful
+    b = 2                   # how strongly spending answers to the real rate
+    r = 2                   # real rate of a calm year
+    R = i − expected π      # real rate
+    x = −b (R − r)          # output gap
+    π = expected π + v x    # inflation
+    π = 5                   # what the bank wants
+    i = ?                   # rate of the bank
+""", name="Islandia")
+
+first_year''',
+    ),
+    """With a pencil, it goes like this. Each point of lower inflation needs 1 / (b × v) more points of the rate:
+
+> i = r + past π + (fall of inflation) / (b × v)
+
+This is 2 + 6 + 1 = 9.""",
+    """## 10. Fast or slowly?
+
+Now count what the island pays. When output is 2 percent below its usual level for one year, the island loses 2 percent of the output of one year. Three plans are on the table:
+
+- **fast:** one year with a gap of −8
+- **slow:** four years with a gap of −2
+- **slump:** gaps of −2, −4, and −2
+
+**Predict:** which plan is the cheapest? In the right graph, each part of a bar is one year.""",
+    ("python", 'pm.inflation(start=6).plot("plans")'),
+    """**What happened?** They all cost 8 percent of the output of one year. In this model, the change of inflation is v times the gap, so the sum of the gaps decides, and not the speed:
+
+> lost output = (total fall of inflation) / v
+
+Each point of inflation costs 1 / v = 2 percent of the output of one year. This price is called the **sacrifice ratio**.
+
+**Try this:** move **v** up and down. Is it good or bad for the island when many firms are watchful?
+
+You can also make a plan of your own, with one gap for each year. This one begins gently:""",
+    ("python", "pm.inflation(start=6, x=[-1, -2, -3, -2]).plot()"),
+    """**Your decision:** the bill is the same, but life is not. In the fast plan, 9 of 100 people look for work in one terrible year. With the slow one, it is 6 of 100 for four years, and prices rise fast for longer. Which plan do you choose? Write down your reason, and then explain your plan to somebody who loses a job because of it.
+
+There is one more way. Imagine that the bank only announces its goal, and that everybody believes it on the same day.""",
+    ("python", 'pm.inflation(start=6).plot("trust")'),
+    """**What happened?** With trust, inflation is at 2 percent after one year, and no output is lost. Words are cheaper than jobs, if people believe them. But why should they? A bank that missed its goal for years has little trust left. Most real countries needed more than words.""",
+    """## 11. The wave of 2022
+
+Now real countries. After the pandemic, prices sped up almost everywhere. Put all countries in a row, from the lowest inflation to the highest one. The black line shows the one that stands in the middle. The gray area holds the middle half of all countries.
+
+**Predict:** the graph has 117 countries. How many of them had more inflation in 2022 than one year earlier?""",
+    ("python", 'pm.inflation(country="Chile").plot("wave")'),
+    """**What happened?** In 110 of 117. When almost all countries have the same problem in the same year, it makes little sense to blame a single central bank. Food, energy, and many goods became scarce in the whole world at once.
+
+**Try this:** move the year to 2024. The country in the middle is at 3.2 percent, after 7.8 in 2022. In Chile, inflation went from 11.6 to 4.3 percent.
+
+Does this look like memory? With memory alone and v = 1/2, a fall of about two points in one year needs a gap of −4. In 2023, the gap of the country in the middle was only about −0.8. So something else helped. Two parts of our model can do it:
+
+- **Trust:** people expected that inflation would come back.
+- **A shock below zero:** some food and energy became cheaper again. Then e is negative, and inflation falls even with memory.
+
+Slower prices are not lower prices. When inflation falls from 7.8 to 3.2 percent, things still become more expensive every year, only less quickly.
+
+It was not the same everywhere.""",
+    ("python", 'pm.inflation(country="Ghana", other="Egypt").plot("wave")'),
+    """**What happened?** Move the year to 2023: 38 percent in Ghana and 34 percent in Egypt. Memory only keeps inflation where it is, so new shocks must have come on top. The International Monetary Fund names them. In both countries, the currency lost value, so everything from abroad became more expensive. In Ghana, energy became expensive too, and the government paid a part of its bills with new money. For Egypt, the Fund also names the higher world prices of raw materials.""",
+    """## 12. Can you see the line in the data?
+
+In the model, one more point of the gap adds half a point to inflation. Is this true for a real country? Each point in the left graph is one year of Canada. In the right graph, each bar is one country with its best line.
+
+**Predict:** will the points lie close to the line of the model?
+
+**Try this:** move **rise** until the line runs through the middle of the points. Then find South Korea and Thailand in the list.""",
+    ("python", 'pm.inflation(country="Canada").plot("world")'),
+    """**What happened?** The best line of Canada rises by 0.27 for each point of the gap. In 33 of the 48 countries the line rises, as the model says. But the points are far from it, and the country in the middle has only 0.15.
+
+**Be careful:** this number is not the v of the model. Three things hide the link:
+
+- **Shocks:** a bad harvest makes food expensive in a good year and in a bad one.
+- **The central bank:** when it cools a good year in time, the inflation that it prevented is in no table.
+- **The gap:** nobody can measure it exactly.
+
+If v were really 0.15, each point of lower inflation would cost almost 7 percent of the output of one year. Studies of real cases find much less.""",
+    """## 13. Your own experiment
+
+1. Fuel becomes expensive for two years in a row, and the bank does nothing. Open `pm.inflation(e=[2, 2]).plot()`. Then find a list of gaps that brings inflation back to 2 percent.
+2. How much trust is enough? In Section 8, one half of the guess was the goal. Write a line with one tenth, and look at year 9.
+3. Choose a country with `pm.inflation().plot("wave", country="...")`. Write two sentences: did it have more or less inflation than the country in the middle, and what could be the reason?
+
+**Where to go next:** learn how the bank moves the gap in [Run the central bank](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/run-the-central-bank.ipynb), or watch a shock from start to end in [What happens if ...?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/move-an-economy.ipynb).""",
+    """## 14. Extra: a memory in plain Python
+
+You can skip this part. How does a computer remember last year? With one name that gets a new value in every round of a loop. The list `gaps` holds one gap for each year.""",
+    (
+        "python",
+        """v = 1/2
+gaps = [2, 0, 0, 0]
+past = 2
+path = {}
+
+for year in range(4):
+    inflation = past + v * gaps[year]
+    path[year + 1] = inflation
+    past = inflation
+
+pm.table(path, title="Inflation after one good year")""",
+    ),
+    """The last line of the loop, `past = inflation`, is the memory of the island. It carries the number of this year into the next one.
+
+**Predict:** what does the program find when you take this line away? Put a `#` at its start, and run the cell again. Then take the `#` away.""",
+    """**Answer:** the list becomes 3, 2, 2, 2. Without memory, `past` stays at 2 for ever. This is the island with trust. So the whole difference between the two islands is one line.
+
+A **function** makes the program useful for any plan. The next cell checks the slump and the gentle plan of Section 10, and it adds up what they cost.""",
+    (
+        "python",
+        """def end_and_cost(past, gaps, v=1/2):
+    lost = 0
+    for gap in gaps:
+        past = past + v * gap
+        lost = lost - gap
+    return past, lost
+
+for plan in ([-2, -4, -2], [-1, -2, -3, -2]):
+    end, lost = end_and_cost(6, plan)
+    print(plan, "inflation at the end:", end, " lost output:", lost)""",
+    ),
+    """**Your task:** write a plan of six years that ends at 2 percent. What does it cost?
+
+At last, real data. The question of Section 11 needs only a loop and an `if`. This time, all countries of the table count, also the very small ones.""",
+    (
+        "python",
+        """prices = pm.data("prices")
+before = prices[prices.year == 2021].set_index("country").inflation
+after = prices[prices.year == 2022].set_index("country").inflation
+faster = 0
+both = 0
+
+for country in before.index:
+    if country in after.index:
+        both = both + 1
+        if after[country] > before[country]:
+            faster = faster + 1
+
+print("Inflation was higher in", faster, "of", both, "countries.")""",
+    ),
+    """**What happened?** It is 167 of 180. With more countries, the answer is almost the same.
+
+**Your task:** change the two years to 2023 and 2024. In how many countries did inflation still rise?
+
+**Sources:** inflation comes from the World Development Indicators of the World Bank (CC BY 4.0). The output gaps are own calculations with the Penn World Table 11.0 (Feenstra, Inklaar, and Timmer 2015, CC BY 4.0). The line of prices goes back to A. W. Phillips, "The Relation Between Unemployment and the Rate of Change of Money Wage Rates in the United Kingdom, 1861–1957", *Economica*, 1958. For Ghana and Egypt, the source is the International Monetary Fund, Country Reports 23/168 and 24/098. The studies of real cases begin with L. Ball, "What Determines the Sacrifice Ratio?", in *Monetary Policy*, University of Chicago Press, 1994.""",
+]
+
+
 NOTEBOOKS = {
     "start-here": START,
     "count-an-economy": COUNT,
@@ -2289,6 +2597,7 @@ NOTEBOOKS = {
     "good-and-bad-years": YEARS,
     "interest-rates-and-spending": SPEND,
     "run-the-central-bank": BANK,
+    "when-prices-speed-up": PRICES,
     "move-an-economy": MOVE,
     "money-trade-and-the-world": WORLD,
     "models-and-real-countries": REAL,

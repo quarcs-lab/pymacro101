@@ -62,6 +62,10 @@ def all_graphs() -> dict:
         "several banks": pm.policy(i=[4, 3, 5, 9], inflation=[2, 2, 2, 7]),
         "real bank": pm.policy(country="Japan", other="Brazil"),
         "inflation": pm.inflation(start=6, x=-2, years=4),
+        "gaps of each year": pm.inflation(start=6, x=[-2, -4, -2], e=[1, 1]),
+        "trust": pm.learn.inflation(
+            "past π = 2, v = 1/2, x = 0, e = 0, expected π = 2 \n π = expected π + v x + e"
+        ).change(x=2),
         "shocks": pm.shocks(e=3),
         "demand shock": pm.shocks(a=2, years=4),
         "accounts": pm.accounts().change(I=90, imports=82),
@@ -125,6 +129,8 @@ def all_graphs() -> dict:
     graphs |= {"until 2007": pm.cycle(country="Spain", until=2007), "jobs": pm.cycle(country="Spain").plot("jobs")}
     graphs |= {"until later": pm.cycle(country="Spain").change(until=2007, bend=0)}
     graphs |= {"a town": pm.cycle(output=[100, 103, 107, 104, 105, 110, 114, 118, 113, 117], name="My town")}
+    graphs |= {"two waves": pm.inflation(country="Ghana", other="Egypt").plot("wave")}
+    graphs |= {"long wave": pm.inflation(country="Bolivia", since=1981).plot("wave")}
     graphs |= {"basket": pm.inflation(country="Egypt"), "two baskets": pm.inflation(country="France", other="Japan")}
     graphs = {name: g.plot() if hasattr(g, "graphs") else g for name, g in graphs.items()}
     return graphs

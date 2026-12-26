@@ -49,6 +49,7 @@ class World(Model):
         "trend": "compare output with its trend, and not with the year before",
         "effect": "how far unemployment moves when the gap moves by one point",
         "share": "what people buy, percent of GDP in every year",
+        "rise": "how strongly inflation answers to the gap",
     }
     switches = {"trend": ("the year before", "the trend")}
     limits = {"output growth": (-50, 1000, "It is a growth rate in percent a year, from −50 to 1,000.")}
@@ -58,6 +59,7 @@ class World(Model):
         "limit": (-10.0, 6.0),
         "share": (20.0, 100.0),
         "effect": (0.0, 1.2),
+        "rise": (-0.6, 1.0),
     }
 
 
@@ -1280,12 +1282,26 @@ class RealBasket(Model):
     meaning = {"inflation": "steady inflation, percent a year", "me": "the country"}
     limits = {"inflation": (-50, 100000, "It is the growth of prices in percent a year, from −50 on.")}
     reach = {"inflation": (0.0, 18.0)}  # in steps of 0.2
-    graphs = {"path": "_draw_path"}
+    graphs = {"path": "_draw_path", "wave": "_draw_wave", "world": "_draw_world"}
+    worlds = ()
     speak = "level"
     example = "inflation = 3"
     country = ""  # the name in the data, also after a change of the name
     other: str | None = None
     since = 1999
+    chosen: int | None = None  # the first year, when the student named one
+
+    def _draw_wave(self) -> Graph:
+        """Inflation of this country, year by year, beside the country in the middle."""
+        from pymacro101.models.realprices import inflation_wave
+
+        return inflation_wave(self.country, self.other, self.chosen)
+
+    def _draw_world(self) -> Graph:
+        """The line of prices of this country: the output gap and the change of inflation."""
+        from pymacro101.models.realprices import prices_line
+
+        return prices_line(self.country)
 
     def _prices(self) -> pd.DataFrame:
         """What goods for 100 coins of the first year cost later, for each country with a number for every year."""
@@ -1365,11 +1381,12 @@ class RealBasket(Model):
 
 
 def real_basket(country: str, other: str | None = None, since: int | None = None) -> RealBasket:
+    chosen = since
     since = 1999 if since is None else _first_year(since, 1980, LAST - 9)
     d = data("prices")
     codes = d.drop_duplicates("country")
     made = fast(RealBasket, country, {"inflation": 2, "me": 0}, [])
-    made.since = since
+    made.since, made.chosen = since, chosen
     names = list(made._prices().columns)
     found = [country_name(i, codes.country, codes.code, "prices") if i is not None else None for i in (country, other)]
     for i in found:

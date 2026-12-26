@@ -15,7 +15,7 @@ Every model comes in two forms that give the same numbers and the same graphs:
 - **Learn:** write the numbers and the equations in normal mathematics, and see each step.
 - **Simulate:** get the results in one line.
 
-Thirteen notebooks open in Google Colab, with nothing to install on your computer:
+Fourteen notebooks open in Google Colab, with nothing to install on your computer:
 
 - [Start here: four big questions](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/start-here.ipynb) The first lesson, for students who have never used Python: growth, bad years, prices, and trade.
 - [What does a whole country make?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/count-an-economy.ipynb) One lesson about GDP, prices, and a first model of your own, with data for 191 countries.
@@ -30,6 +30,7 @@ Thirteen notebooks open in Google Colab, with nothing to install on your compute
 - [Good years and bad years](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/good-and-bad-years.ipynb) One lesson about output, its trend, and jobs, with data for 127 countries.
 - [Interest rates and spending](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/interest-rates-and-spending.ipynb) One lesson about loans, the rounds of spending, and fear, with data for 80 countries.
 - [Run the central bank](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/run-the-central-bank.ipynb) One lesson about the rate that closes a gap, late help, and the limit at zero, with data for 39 central banks.
+- [When prices speed up](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/when-prices-speed-up.ipynb) One lesson about firms, memory, trust, and the cost of lower inflation, with the wave of 2022 in 117 countries.
 
 This is an early version, so names can still change.
 
@@ -44,7 +45,7 @@ This is an early version, so names can still change.
 - `pm.debt()`: public debt as a share of GDP
 - `pm.spending()`: the real interest rate and the output gap. `.plot("projects")` shows which plans are worth a loan, `.plot("parts")` who buys less, and `.plot("saving")` what saving leaves for new tools. `pm.spending(first=-1, share=0.5)` adds up the rounds of spending, and `pm.spending(country="Spain")` shows investment and consumption in a real country.
 - `pm.policy()`: the interest rate of the central bank meets the line of spending. The rate stops at zero, and `premium=2` adds the extra interest that worried banks ask. `.plot("strict")` splits a rate into the real rate and expected inflation, `.plot("parts")` shows who fills a gap, `.plot("late")` shows help that comes too late, and `.plot("room")` shows how much the bank can undo. `pm.policy(country="Brazil")` opens a real central bank.
-- `pm.inflation()`: inflation, the output gap, and price shocks. `pm.inflation(country="Egypt", other="Japan")` shows what the same goods cost in real countries since 1999.
+- `pm.inflation()`: inflation, the output gap, and price shocks. `.plot("lines")` shows how the line of prices moves one year later, `.plot("firms")` shows two kinds of firms, `.plot("trust")` compares people who remember with people who trust their bank, `.plot("busy")` shows a good year every year, and `.plot("rate")` and `.plot("plans")` show the way back to low inflation. `pm.inflation(country="Chile").plot("wave")` shows the wave of 2022. `pm.inflation(country="Egypt", other="Japan")` shows what the same goods cost in real countries since 1999.
 - `pm.shocks()`: demand and supply together, year by year, with **Play**
 - `pm.accounts()`: the parts of GDP. `.plot("counts")` is a small game about what belongs to GDP, and `.plot("prices")` separates more goods from higher prices.
 - `pm.money()`: the growth of money, output, and prices. `pm.money(country="Bolivia", other="Brazil")` shows real countries since 1980.
@@ -204,6 +205,8 @@ pm.loan().plot("world")  # do banks pay more where prices rise faster?
 pm.currency().plot("world", country="Mexico")  # does a currency lose value when prices rise?
 pm.trade().plot("world")  # who sells more than it buys?
 pm.policy().plot("world", country="Peru")  # which central banks lowered their rates in 2020?
+pm.inflation(country="Chile").plot("wave")  # the wave of 2022, in one country and in the middle of all
+pm.inflation(country="Canada").plot("world")  # does inflation rise in good years?
 pm.ideas().plot("world")  # did countries with more researchers grow faster?
 ```
 

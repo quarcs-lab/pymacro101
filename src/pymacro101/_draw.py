@@ -277,6 +277,10 @@ class Drawing:
             inside = eq.letters_in(x.left) | (eq.letters_in(x.right) if x.right is not None else set())
             for i in [x.name] if x.name and x.right is not None else inside:
                 by_name.setdefault(i, set()).update(inside)
+        for step in self.engine.steps:  # i = ? is found together with others, so it depends on all their numbers
+            for i in step.get("names", ()):
+                if by_name.get(i, set()) <= {i}:
+                    by_name.setdefault(i, set()).update(*(_letters(side) for pair in step["equal"] for side in pair))
         time = eq.moves(self.lines)
         while todo:
             i = todo.pop()
@@ -486,7 +490,7 @@ class Drawing:
         if flip:
             self.flip()
         # economists say curve, also for a straight one. In the own model of a student, the picture decides.
-        shape = "line" if self.model.keywords == () and self._straight(x, y) else "curve"
+        shape = "line" if self.model.keywords == () and self._straight(x, y) else self.model.shape
         about = [
             {
                 "moved": [x],

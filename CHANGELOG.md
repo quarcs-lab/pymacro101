@@ -1,5 +1,20 @@
 # Changes
 
+## 0.18.0
+
+- A new notebook, "When prices speed up", is a lesson about inflation. Students find out why one good year leaves a mark on prices, compare people who remember with people who trust their bank, bring inflation down in three ways, and look at the wave of 2022 in 117 countries.
+- `pm.inflation().plot("firms")` shows two kinds of firms and their average. `.plot("trust")` shows the same shock with memory and with trust, and `.plot("busy")` shows what a good year every year does to prices.
+- `pm.inflation(start=6).plot("rate")` splits the rate of a strict bank into the real rate and expected inflation, and `.plot("plans")` compares a fast plan, a slow plan, and a slump
+- `pm.inflation(x=-2).plot("lines")` shows the line of prices of each year: first the island moves along it, and one year later the whole line moves
+- `pm.inflation(start=6, x=[-2, -4, -2])` and `pm.inflation(e=[2, 2])` give each year its own number
+- `pm.inflation(country="Chile").plot("wave")` shows inflation in a real country beside the country in the middle, and `.plot("world")` compares the output gap with the change of inflation in 48 countries
+- **Changed:** the graph of `pm.inflation()` first asks about a busy year, and no longer about fuel. Its two parts have the same labels for the years.
+- **Changed:** `pm.inflation(x=-2).plot("curve")` speaks of a line, and no longer of a curve
+- In `pm.learn.inflation`, the line `years of x = 1` can stay away. Before, the graph stopped with an error after a change of x.
+- `.change("expected π = 2", x=2)` tells what x = 2 changes, also when the new line turns an equation into a number. The graph then says what people expect.
+- `.check()` accepts an equation with a letter of your own, such as expected π = past π, when it is right for all numbers
+- `i = ?` has a graph in your own model without any more words
+
 ## 0.17.1
 
 - The rates of real central banks load more safely. When the first server is busy, the library asks a second one, waits a few seconds, and tries again.

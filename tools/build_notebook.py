@@ -1041,7 +1041,7 @@ Firms need fewer people. In this graph the wage cannot go below 6.
 
 A higher real interest rate R makes loans expensive, so people spend less. The output gap x says how far output is above or below its normal level, in percent.
 
-**Try this:** move **R**, and then move the demand shock **a**. Which one moves the point along the curve, and which one moves the whole curve?""",
+**Try this:** move **R**, and then move the demand shock **a**. Which one moves the point along the curve, and which one moves the whole curve? The notebook [Interest rates and spending](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/interest-rates-and-spending.ipynb) shows who buys less, and why.""",
     ("python", "pm.spending().plot()"),
     """## 8. You are the central bank
 
@@ -1681,7 +1681,7 @@ A demand shock of **a** = −2 brings the same gap: people buy less for a reason
 2. An island has a trend that does not grow, `pm.cycle(g=0).plot()`. Can output rise in a bad year there? Why not?
 3. Choose a country that you know, and find its deepest bad year. Is it bad with every **bend**? Was unemployment high too? Write two sentences about how certain you are.
 
-**Where to go next:** move the real interest rate, the prices, and the shocks of a whole economy in [What happens if ...?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/move-an-economy.ipynb).""",
+**Where to go next:** follow the interest rate from the bank to the harbor in [Interest rates and spending](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/interest-rates-and-spending.ipynb), or move a whole economy in [What happens if ...?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/move-an-economy.ipynb).""",
     """## 11. Extra: make a trend in plain Python
 
 You can skip this part. A trend looks difficult, but the simplest one is only an average: for each year, take the three years before it, the year itself, and the three years after it. You need three ideas:
@@ -1734,6 +1734,256 @@ pm.table(
 ]
 
 
+SPEND = [
+    f"""# Interest rates and spending
+
+{badge("interest-rates-and-spending")}
+
+A bank makes its loans more expensive, and a fisher without any loan sells less fish. How does the news travel from the bank to the harbor? In this notebook you follow it, step by step. You choose projects, you count rounds of spending, and you find out what fear can do. At the end, you look for the same effects in real countries.
+
+{HOW}""",
+    ("python", INSTALL),
+    AGAIN,
+    """## 1. One point more
+
+This is the island of Islandia in a calm year. Everybody works at the usual speed, so the output gap **x** is zero. The real interest rate **R** is 2 percent. It is the price of a loan, counted in goods and not in money.
+
+Now the rate goes up by one point, from 2 to 3 percent.
+
+**Predict:** output falls. Is it by less than 1 percent, by 1 percent, or by more? Change the −1, and run the cell.""",
+    ("python", "pm.spending().predict(R=3, x=-1)"),
+    """**What happened?** Output ends 2 percent below its usual level. A small step of the bank takes twice as much from output. In Sections 2 to 4, you find out where the number 2 comes from.
+
+Here is the same change as a graph. The interest rate stands on the vertical axis, although it is the cause. Economists have drawn it this way for a long time.
+
+**Try this:** move **R** to 3, and then to 1. At which rate is output 4 percent higher than usual?""",
+    ("python", "pm.spending().plot()"),
+    """**Answer:** at a rate of 0. Each point below 2 percent brings two points of output, and each point above it takes two points away.""",
+    """## 2. Which projects stop?
+
+People on the island have many plans: a new boat, a better oven, a house. The graph puts 22 of these projects in a row. The height of a bar shows what the project brings each year, in percent of its cost. The black line shows what a loan costs.
+
+**Predict:** at 2 percent, 20 projects are worth their loan. How many are left at 3 percent? Think of the bars near the line.
+
+**Try this:** move **R** to 3. Then find the rate at which only 17 projects are left.""",
+    ("python", 'pm.spending().plot("projects")'),
+    """**What happened?** Only one project stops, the shed of the boatyard. It brings 2.5 percent, which is enough at a rate of 2 and too little at a rate of 3. The best projects do not care, because they bring much more than any loan costs here. At 5 percent, 17 projects are left.
+
+The boatyard does the same calculation if it has savings and needs no loan. With 3 percent from another person who borrows the savings, the shed is again the worse choice.
+
+Each project costs 1 percent of what the island can make. So the step from 2 to 3 takes 1 percent away. But output fell by 2. Who else buys less?""",
+    """## 3. Who buys less?
+
+In a calm year, families buy 60 percent of output, firms buy new tools for 20, the government buys 18, and other countries buy 2 more than they sell to us. Together this is 100.
+
+**Predict:** the rate goes up to 3 percent. Which of these four groups buys less in the end?
+
+**Try this:** move **R** to 3. Blue is the first change, and orange is what comes later.""",
+    ("python", 'pm.spending().plot("parts")'),
+    """**What happened?** Firms and families both buy 1 percent less. New tools fall from 20 to 19, and families fall from 60 to 59. Output falls by the sum, from 100 to 98.
+
+The families did not look at the interest rate at all. The carpenters did not get the order for the shed, so they earned less. A person who earns less buys less fish. This is why the fisher sells less, and the fisher has no loan. The money that one person spends is what another person earns.""",
+    """## 4. Round after round
+
+The story does not end with the fisher. The fisher earns less, and buys less from others. How far does this go?
+
+The model needs one more number for this. When people lose 1 unit of income in a bad year, they buy one half of a unit less. The other half comes out of their savings. This number is called **share**. It says how much of each change people hand on to others.
+
+The first round is −1, and the second one is −0.5.
+
+**Predict:** all the later rounds together have no end. So does output fall without an end too?
+
+**Try this:** read the dashed line. Then move **share** to 0.8. How low is the line now?""",
+    ("python", "pm.spending(first=-1, share=0.5).plot()"),
+    """**What happened?** The rounds get small so quickly that their sum stops at −2. After five rounds, −1.94 is already reached. With a share of 0.8, the rounds get small more slowly, and the sum is −5.
+
+The number that turns the first change into the last one is the **multiplier**. It is 2 for a share of one half, and 5 for a share of 0.8.
+
+**Your task:** find the share that gives a multiplier of 4. In which kind of country would you expect a large share: where most families have savings, or where most families have none?""",
+    """## 5. Write the rounds yourself
+
+You do not need a hundred rounds to find the end. One small equation does it. Write it in normal mathematics. The words after `#` are notes for people.""",
+    (
+        "python",
+        '''rounds = pm.learn.spending("""
+    first = −1                   # first change of spending
+    share = 1/2                  # part of a change in income that people pass on
+    multiplier = 1 / (1 − share)
+    x = multiplier × first       # output gap
+""", name="Islandia")
+
+rounds.steps()''',
+    ),
+    """Did you write the equations right? The library can test them, also with numbers that you did not choose.""",
+    ("python", "rounds.check()"),
+    """Tourists discover the island. Their hotels and meals are a first change of +1.5.
+
+**Predict:** how large is the output gap in the end?""",
+    ("python", "rounds.predict(first=1.5, x=1.5)"),
+    """**What happened?** The gap is 3, because the rounds work in both directions. A tourist pays the hotel, the hotel pays its cooks, and the cooks go to the market.""",
+    """## 6. One equation for both steps
+
+Now put the two steps together. One point of interest stops projects of 1 percent, and the multiplier makes 2 of it. This 2 is the letter **b**. It counts everything, with all rounds.
+
+The letter **a** counts everything too, but for changes that have nothing to do with the interest rate. In a calm year, it is zero. The small **r** is the normal real interest rate.""",
+    (
+        "python",
+        '''islandia = pm.learn.spending("""
+    a = 0              # demand shock
+    b = 2              # interest sensitivity
+    R = 2              # real interest rate
+    r = 2              # normal real interest rate
+    x = a − b (R − r)  # output gap
+""", name="Islandia")
+
+islandia.predict(R=5, x=-3)''',
+    ),
+    """**What happened?** The rate is 3 points above the normal one, and each point costs 2 percent. So output is 6 percent too low.
+
+On another island, families have large savings and pass on less. Then **b** is smaller.
+
+**Predict:** with **b** = 1, is the line steeper or flatter?""",
+    ("python", "islandia.change(b=1).plot()"),
+    """**What happened?** The line is steeper. Look from left to right: a large change of the interest rate now moves output only a little. The point does not move, because at the normal rate it does not matter how strongly people react.""",
+    """## 7. A bad year without the bank
+
+The interest rate is at 2 percent again. One morning, people in the harbor say that hard times are coming. Nobody knows where the story began. Families want to be careful, and at first they buy 1 percent less.
+
+**Predict:** the first change is −1, and the multiplier is 2. Which number do we write for **a**? Change the −1 in the cell until the gap is −2.""",
+    ("python", "islandia.predict(a=-1, x=-2)"),
+    """**Answer:** **a** = −2, because the letter counts all rounds. The bank did nothing, and the year is as bad as before. The people feared a bad year, and their fear made one.
+
+**Try this:** move **a** to −2. What happens to the line? Then move only **R**, and find the interest rate that brings output back.""",
+    ("python", "islandia.plot()"),
+    """**What happened?** Now the whole line moves to the left. This is the most useful difference in this notebook: after a new interest rate, the point walks **along** the line. After everything else, **the line** itself moves.
+
+A rate of 1 percent brings output back. The normal rate is not low enough when people are afraid.""",
+    """You see an island with a gap of −2. Nobody tells you whether it was the bank or the fear. Can you find out?
+
+**Try this:** move **R** to 3, and write down what families and firms buy. Press **Back to the start**, and move **families** to −1.""",
+    ("python", 'pm.spending().plot("parts")'),
+    """**What happened?** Output is 98 both times, but the parts are different. After the bank, families buy 59 and firms 19. After the fear, families buy 58 and firms still 20. So look at what people buy, and not only at the total.""",
+    """## 8. Who should get the money?
+
+The government wants to help after the rumor. It gives 1 percent of output to one group of families. Some families would spend all of it, some would spend half, and some would save all of it.
+
+The gift adds to the first change. After the rumor, this was −1. If the families spend half of the gift, it becomes −0.5.
+
+**Predict:** how large is the gap after a gift to this second group? Then try the other two groups, with `first=0` and `first=-1`.""",
+    ("python", "rounds.predict(first=-0.5, x=-1.5)"),
+    """**What happened?** The gap is −1, so the gift adds 1 percent to output. Families that spend all of it add 2, and families that save all of it add nothing. The gift is the same each time.
+
+Saving is not bad. It gives a country more tools in the long run. But in a bad year, firms do not want more tools only because people save more. The next graph shows this.""",
+    """## 9. What saving leaves for new tools
+
+The blue line shows how much firms want to spend on new tools. The other line shows what is left for new tools when families, the government, and other countries have bought their part. When output is higher, people earn more and save more, so this line rises.
+
+**Predict:** at a rate of 3 percent, firms want less. Which number changes until both lines meet again?
+
+**Try this:** move **R** to 3.""",
+    ("python", 'pm.spending().plot("saving")'),
+    """**What happened?** Output changes. At a gap of zero, saving would leave 20 percent for new tools, and firms want only 19. The rest stays in the store, so firms make less. People earn less and save less, until both are 19. This happens at a gap of −2, the number that you know.
+
+This gives the line of Section 1 its name in other books. They call it the **IS curve**, because investment and saving are equal at each of its points.
+
+**Your task:** go back to the start, and move **families** to −1. The families want to save more. Do they save more in the end?""",
+    """**Answer:** no. New tools stay at 20, and what saving leaves for them is 20 as well. The families tried to save more, output fell, and nothing was left of the plan.""",
+    """## 10. Real countries: what falls first?
+
+On the island, a bad year takes 1 of 20 from new tools and 1 of 60 from families. In percent, new tools fall three times as much.
+
+**Predict:** in 2009, after a crisis of the banks, output fell in many countries. Which part fell more in most of them, consumption or investment?
+
+**Try this:** read the picture of 2009, and point at a few countries. Then move the year to 2020.""",
+    ("python", 'pm.spending().plot("world", country="Spain")'),
+    """**What happened?** In 2009, output fell in 37 of these 80 countries, and investment did worse than consumption in 35 of them. In 2020, it was 38 of 64. In a pandemic, families stay at home and shops are closed, so consumption fell as well.
+
+Since 1981, output fell 480 times in these countries. Investment did worse than consumption in 366 of these cases, about three of four.
+
+Now look at one country over the years.
+
+**Try this:** find a country that you know. How often is the blue line far away from the other one?""",
+    ("python", 'pm.spending(country="Mexico").plot()'),
+    """**What happened?** In all 80 countries, investment moves more from year to year than consumption. Families eat every day, but a new factory can wait for a better year.""",
+    """## 11. Can we see what interest rates do?
+
+The model says that a high rate stops projects. Then years with high real rates should be years with little investment. The library has data for 11 countries.
+
+**Predict:** in how many of the 11 countries is investment lower in the half of the years with high rates?
+
+**Try this:** begin with Chile. Then look at Türkiye, Kenya, and Japan.""",
+    ("python", 'pm.spending().plot("rates", country="Chile")'),
+    """**What happened?** It is lower in 7 countries and higher in 4, and most of the differences are small. This is not much help for the model. Is the model wrong?
+
+Not so fast. Umbrellas and rain come on the same days, but umbrellas do not make rain. A central bank also acts for a reason. It often lowers its rate because it already sees a bad year. The next graph shows what this does to the data.""",
+    """## 12. Three years that hide the truth
+
+Here are three years of Islandia. Year 1 is calm. In year 2, the bank raises the rate to 3 percent. In year 3, people are afraid, and the bank helps with a rate of 1 percent.
+
+We made these years with our own equation, so we know the truth: each point of interest takes 1 percent away from new tools.
+
+**Predict:** a visitor sees only three points, the rates and the new tools. What will the visitor say about interest rates?
+
+**Try this:** read the orange line. Then move **a3** to 0, so that nobody is afraid in year 3.""",
+    ("python", "pm.spending(R=[2, 3, 1], a=[0, 0, -4]).plot()"),
+    """**What happened?** In years 2 and 3, firms spend the same 19 percent, once at a high rate and once at a low one. The visitor says that interest rates do nothing. This is wrong, because fear and the help of the bank came in the same year, and one hides the other. Without the fear, the orange line shows the truth.
+
+So economists do not compare all years. They look for changes of the interest rate that have another reason than the health of the country. For example, a country with a fixed currency often has to follow the rate of another country, even when this does not fit its own situation.
+
+**Your task:** build three years in which the visitor finds an effect of the wrong sign. Investment should look higher when rates are high.""",
+    """## 13. Your own experiment
+
+1. The rate goes up to 3 percent, and the government wants a gap of zero. How large must the first change of its spending be? Move **R** and **firms** in `pm.spending().plot("parts")`, and use **firms** for the orders of the government.
+2. On an island where nobody has savings, **share** is 0.9. Start with `pm.spending(first=-1, share=0.9).plot()`. How many of the ten rounds do you need to reach half of the way?
+3. Choose a country that you know, and find its worst year with `pm.spending(country="...").plot()`. Which part fell more? Write two sentences about what families and firms may have thought in that year.
+
+**Where to go next:** see how a bad year looks in output and jobs in [Good years and bad years](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/good-and-bad-years.ipynb), or give the interest rate to a central bank in [What happens if ...?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/move-an-economy.ipynb).""",
+    """## 14. Extra: count the rounds in plain Python
+
+You can skip this part. A computer is good at doing the same small step many times. You need two ideas:
+
+- A **loop** repeats some lines: `for number in range(1, 6):` counts from 1 to 5.
+- A name can get a new value from its old one: `total = total + change`.""",
+    (
+        "python",
+        """share = 0.5
+change = -1
+total = 0
+reached = {}
+
+for number in range(1, 6):
+    total = total + change
+    reached[f"after round {number}"] = total
+    change = change * share
+
+pm.table(reached, title="Spending, round after round", decimals=3)""",
+    ),
+    """The sum gets closer and closer to −2, as in Section 4.
+
+**Predict:** how many rounds does it take to reach 99 percent of the end? And with a share of 0.9?
+
+A `while` loop goes on as long as something is true. Here it goes on while less than 99 percent is reached.""",
+    (
+        "python",
+        """def rounds_until_99(share):
+    end = -1 / (1 - share)
+    change, total, number = -1, 0, 0
+    while total / end < 0.99:
+        total = total + change
+        change = change * share
+        number = number + 1
+    return number
+
+pm.table({f"share {s}": rounds_until_99(s) for s in (0.2, 0.5, 0.8, 0.9)}, title="Rounds until 99 percent")""",
+    ),
+    """**What happened?** With a share of one half, 7 rounds are enough. With 0.9, it takes 44. A larger share makes the fall deeper, and it also makes it longer. The model puts all rounds into one year, and in a real country they need more time.
+
+**Your task:** let people pass on 0.8 in the first two rounds and only 0.4 after that, because they have learned to be careful with their savings. Where does the sum end?
+
+**Sources:** output comes from the Penn World Table 11.0 (Feenstra, Inklaar, and Timmer 2015, CC BY 4.0). The shares of consumption and investment, the interest on savings, and inflation come from the World Development Indicators of the World Bank (CC BY 4.0).""",
+]
+
+
 NOTEBOOKS = {
     "start-here": START,
     "count-an-economy": COUNT,
@@ -1743,6 +1993,7 @@ NOTEBOOKS = {
     "try-the-model-of-jobs": JOBS,
     "try-the-model-of-money": MONEY,
     "good-and-bad-years": YEARS,
+    "interest-rates-and-spending": SPEND,
     "move-an-economy": MOVE,
     "money-trade-and-the-world": WORLD,
     "models-and-real-countries": REAL,

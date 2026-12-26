@@ -15,7 +15,7 @@ Every model comes in two forms that give the same numbers and the same graphs:
 - **Learn:** write the numbers and the equations in normal mathematics, and see each step.
 - **Simulate:** get the results in one line.
 
-Eleven notebooks open in Google Colab, with nothing to install on your computer:
+Twelve notebooks open in Google Colab, with nothing to install on your computer:
 
 - [Start here: four big questions](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/start-here.ipynb) The first lesson, for students who have never used Python: growth, bad years, prices, and trade.
 - [What does a whole country make?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/count-an-economy.ipynb) One lesson about GDP, prices, and a first model of your own, with data for 191 countries.
@@ -28,6 +28,7 @@ Eleven notebooks open in Google Colab, with nothing to install on your computer:
 - [Why is somebody always looking for a job?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-model-of-jobs.ipynb) One lesson about wages and unemployment, with data for 144 countries.
 - [Who makes prices rise?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-model-of-money.ipynb) One lesson about money, prices, loans, and very high inflation, with data for 91 countries.
 - [Good years and bad years](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/good-and-bad-years.ipynb) One lesson about output, its trend, and jobs, with data for 127 countries.
+- [Interest rates and spending](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/interest-rates-and-spending.ipynb) One lesson about loans, the rounds of spending, and fear, with data for 80 countries.
 
 This is an early version, so names can still change.
 
@@ -40,7 +41,7 @@ This is an early version, so names can still change.
 - `pm.jobs()`: the unemployment rate, month by month. `pm.jobs().plot("diagram")` shows why it stops above zero, and `pm.jobs(country="Spain", other="Japan")` shows real countries.
 - `pm.labor()`: demand and supply for labor, with a wage that moves or a lowest wage
 - `pm.debt()`: public debt as a share of GDP
-- `pm.spending()`: the real interest rate and the output gap, with a multiplier if you want one
+- `pm.spending()`: the real interest rate and the output gap. `.plot("projects")` shows which plans are worth a loan, `.plot("parts")` who buys less, and `.plot("saving")` what saving leaves for new tools. `pm.spending(first=-1, share=0.5)` adds up the rounds of spending, and `pm.spending(country="Spain")` shows investment and consumption in a real country.
 - `pm.policy()`: the interest rate of the central bank meets the curve of spending. The rate stops at zero, and `premium=2` adds the extra interest that worried banks ask.
 - `pm.inflation()`: inflation, the output gap, and price shocks. `pm.inflation(country="Egypt", other="Japan")` shows what the same goods cost in real countries since 1999.
 - `pm.shocks()`: demand and supply together, year by year, with **Play**

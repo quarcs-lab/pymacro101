@@ -183,7 +183,15 @@ def spending(text: str, name: str = "Islandia") -> Model:
         a = 0, b = 2, R = 2, r = 2
         x = a - b (R - r)
     ''').plot()
+
+    The rounds behind it have two numbers of their own:
+
+        first = -1, share = 1/2
+        multiplier = 1 / (1 - share)
+        x = multiplier × first
     """
+    if re.search(r"(^|[\n,;])\s*first\s*=", text):
+        return _typed(_short.Rounds, text, name, _short.spending)
     return _typed(_short.Spending, text, name, _short.spending)
 
 

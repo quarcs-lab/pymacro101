@@ -338,6 +338,8 @@ class Drawing:
                 values = [float(v) for v in range(math.ceil(values[0]), math.floor(values[-1]) + 1)]
             if i in self.model.parts:
                 values = [v for v in values if abs(v) < 1]
+            if limit := self.model.share_limit(i):
+                values = [v for v in positions(now, start, (0.0, limit)) if 0 <= v <= limit]
             if i in self.model.limits:
                 low, high = self.model.limits[i][:2]
                 values = [v for v in values if (low is None or v >= low) and (high is None or v <= high)]
@@ -356,6 +358,8 @@ class Drawing:
     def _ends_of(self, i: str) -> dict:
         """What a student can type beside a slider, and the shock that the slider waits for."""
         low, high = (-0.999, 0.999) if i in self.model.parts else (None, None)
+        if limit := self.model.share_limit(i):
+            low, high = 0, limit
         if i in self.model.limits:
             low, high = self.model.limits[i][:2]
         ends = {
@@ -402,6 +406,8 @@ class Drawing:
             high = level(1.06 * max(values), calc("*", self.now(x), 1.06))
         if x0 <= 0:
             low = calc("*", high, -1)
+        if limit := self.model.share_limit(x):  # a part of a whole, from nobody to everybody
+            low, high = 0, 1 if limit == 1 else calc("most", 0.9, self.now(x))
         old, new = self.sweep(x, low, high, y, start=True), self.sweep(x, low, high, y)
         hover = f"{x} = %{{x:.3~g}}<br>{y} = %{{y:.3~g}}"
         self.line(

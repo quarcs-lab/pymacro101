@@ -21,7 +21,7 @@ from pymacro101._data import (
 )
 from pymacro101._draw import Drawing
 from pymacro101._live import CLOCK, NAME, THE_NAME, Graph, calc, if_positive, level, pick, words
-from pymacro101._look import ALONG, BLUE, GAP, GRAY, GUESS, INK, SHIFT, axis
+from pymacro101._look import ALONG, BLUE, GAP, GRAY, GUESS, INK, QUIET, SHIFT, axis
 from pymacro101._model import Model, Result
 from pymacro101._say import goes, minus, tenth
 from pymacro101._words import capital, clean, show, the
@@ -1423,6 +1423,203 @@ def real_cycle(
         made._number("until", numbers["until"])
     made.series, made.label, made.source, made.country = series, label, source, found if country is not None else ""
     return made
+
+
+# Investment and consumption, and what interest rates do to them ------------------------------------------
+
+FELL = 1981  # the first year with changes of both
+
+
+@lru_cache
+def _buying() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """The yearly growth of output, consumption, and investment. A part is its share times real output."""
+    (output,) = full_years("output", ("output",), 1970, LAST)
+    people = data("penn")
+    people = people[(people.year == LAST) & (people.pop_millions >= 1)].country
+    bank = data("world bank")
+    parts = [bank.pivot(index="year", columns="country", values=i).loc[FELL - 1 : LAST] for i in ("consumption", "investment")]  # fmt: skip
+    full = [c for c in output if c in set(people) and all(c in p and p[c].notna().all() for p in parts)]
+    output = output.loc[FELL - 1 :, full]
+    return tuple((100 * t.pct_change(fill_method=None)).iloc[1:] for t in (output, *(output * p[full] for p in parts)))
+
+
+WITHOUT_YEARS = ", or it has less than one million people"
+BUYING = f"Each part is its share of GDP times real output. {SAMPLE} from {FELL - 1} to {LAST} and at least one million people. Data: {PENN}; {BANK}"  # fmt: skip
+
+
+class RealSpending(Model):
+    """How fast investment and consumption of a real country grow in each year."""
+
+    speak = "level"
+    meaning = {"me": "the country"}
+    graphs = {"path": "_draw_path", "rates": "_draw_rates"}
+    country = ""
+
+    @property
+    def data(self) -> pd.DataFrame:
+        """Growth of output, consumption, and investment, in percent."""
+        made = pd.DataFrame({i: t[self.country] for i, t in zip(("output", "consumption", "investment"), _buying(), strict=True)})  # fmt: skip
+        made.index = pd.Index([str(i) for i in made.index], name="year")
+        return made.round(1)
+
+    def solve(self) -> Result:
+        return Result(f"{self.name}: growth from the year before, in percent", self.data, self.plot)
+
+    def _nothing(self, *_args, **_values):
+        raise ValueError("These are real numbers of the past, so nothing can change here. Choose another country in the list of .plot().")  # fmt: skip
+
+    change = predict = simulate = check = compare = equations = steps = python = _nothing
+
+    def _draw_rates(self) -> Graph:
+        return rates_countries(self.country)
+
+    def _draw_path(self) -> Graph:
+        """Two lines, and gray years in which output fell."""
+        names = list(_buying()[0].columns)
+        _, d, places = _cloud(self.country, names, {}, 0)
+        me = d.now("me")
+        years = [int(t) for t in _buying()[0].index]
+        output, eaten, built = (pick(me, d.table(i, _lists([t[c] for c in names]))) for i, t in zip(("Y", "C", "I"), _buying(), strict=True))  # fmt: skip
+        size = level(20, calc("*", calc("max", calc("size", built)), 1.08))
+        fell = calc("above", 0, output)
+        d.data.append({"type": "bar", "x": years, "base": minus(size), "y": calc("*", fell, calc("*", size, 2)), "width": 1, "marker": {"color": "#e4e4e4"}, "hoverinfo": "skip"})  # fmt: skip
+        d.line(years, built, BLUE, "%{x}<br>investment: %{y:.1f} percent")
+        d.line(years, eaten, GAP, "%{x}<br>consumption: %{y:.1f} percent")
+        d.layout["xaxis"] = axis("Year", range=[years[0] - 0.7, years[-1] + 0.7])
+        d.layout["yaxis"] = axis("Growth from the year before (percent)", range=[minus(size), size], zerolinewidth=1.6)
+        d.layout["margin"] |= {"r": 20}
+        at = {"xref": "paper", "xanchor": "left", "yanchor": "top"}
+        for place, what, color in (
+            (0.01, "investment", BLUE),
+            (0.26, "consumption", GAP),
+            (0.58, "gray: output fell", QUIET),
+        ):
+            d.note(place, size, what, color, **at, yshift=-4)
+        count = calc("sum", fell)
+        worst = calc("where", minus(output), list(range(len(years))))
+        low = calc("min", output)
+        more = calc("sum", calc("*", fell, calc("above", eaten, built)))
+        when_ = pick(worst, [str(t) for t in years])
+        bad = words("The worst year for output in ", THE_NAME, " was ", when_, ": output fell by ", tenth(minus(low)), " percent, consumption ", _changed(pick(worst, eaten)), ", and investment ", _changed(pick(worst, built)), ". Output fell in ", count, if_positive(calc("-", count, 1), " years", " year"), ", and investment did worse than consumption in ", more, " of them.")  # fmt: skip
+        first = if_positive(count, bad, words("In ", THE_NAME, f", output did not fall in any year since {FELL}."))
+        still = "Which of the two lines is calm, and which one is restless? Then find a country that you know."
+        d.source = BUYING
+        return d.finish(
+            words("Investment and consumption in ", THE_NAME),
+            d.story([], [], still, [], first),
+            [],
+            [],
+            "both are without the effect of prices",
+            places=places,
+        )
+
+
+def real_spending(country: str, name: str | None = None) -> RealSpending:
+    names = list(_buying()[0].columns)
+    found = _find(country, names, "spending", WITHOUT_YEARS)
+    made = fast(RealSpending, name or found, {"me": float(names.index(found))}, [])
+    made.country = found
+    if found not in set(_savings().country):
+        made.graphs = {"path": "_draw_path"}
+    return made
+
+
+@lru_cache
+def _savings() -> pd.DataFrame:
+    """The interest on savings, inflation, and investment, for countries with at least 20 years."""
+    bank = data("world bank")
+    rates = data("interest").merge(bank[["country", "year", "investment"]].dropna(), on=["country", "year"])
+    return rates[rates.groupby("country").year.transform("size") >= 20]
+
+
+def spending_world(country: str) -> Graph:
+    """The change of consumption and of investment in one year, for many countries. Play goes from year to year."""
+    output, eaten, built = _buying()
+    names, years = list(output.columns), [int(t) for t in output.index]
+    me = _find(country, names, "spending", WITHOUT_YEARS)
+    _, d, places = _cloud(me, names, {}, years.index(2009))
+    ys, xs, up = (pick(CLOCK, d.table(i, _lists([t.loc[y] for y in t.index]))) for i, t in (("I", built), ("C", eaten), ("Y", output)))  # fmt: skip
+    (left, right), (low, high) = (-15, 15), (-40, 40)
+    d.line([0, 0], [low, high], INK, width=1)
+    d.line([left, right], [0, 0], INK, width=1)
+    d.line([left, right], [left, right], QUIET, width=1.6, dash="dash")
+    d.note(right, right, "both change by<br>the same percent", QUIET, xanchor="right", yanchor="bottom", xshift=-4, yshift=8, align="right")  # fmt: skip
+    x, y = _points(d, xs, ys, names, "consumption", "investment")
+    d.data[-2]["marker"] |= {"color": pick(CLOCK, d.table("color", [[ALONG if v < 0 else GRAY for v in output.loc[t]] for t in output.index]))}  # fmt: skip
+    d.note(left, high, "orange: output fell", ALONG, xanchor="left", yanchor="top", xshift=6, yshift=-4)
+    d.layout["xaxis"] = axis("Change of consumption (percent)", range=[left, right])
+    d.layout["yaxis"] = axis("Change of investment (percent)", range=[low, high])
+    d.layout["margin"] |= {"r": 24}
+    fell = calc("above", 0, up)
+    count, worse = calc("sum", fell), calc("sum", calc("*", fell, calc("above", xs, ys)))
+    outside = calc("sum", calc("most", calc("above", calc("size", xs), right), calc("above", calc("size", ys), high)))
+    away = if_positive(outside, words(" ", outside, if_positive(calc("-", outside, 1), " countries are", " country is"), " outside the picture."), "")  # fmt: skip
+    many = words("Output fell in ", count, f" of {len(names)} countries. In ", worse, " of them, investment did worse than consumption.")  # fmt: skip
+    first = words("In ", pick(CLOCK, [str(t) for t in years]), ", consumption in ", THE_NAME, " ", _changed(x), ", and investment ", _changed(y), ". ", if_positive(count, many, f"Output did not fall in any of the {len(names)} countries."), away)  # fmt: skip
+    still = "Look at the orange points: are they above or below the broken line? Then press Play."
+    d.source = BUYING
+    return d.finish(
+        f"One year in {len(names)} countries: consumption and investment",
+        d.story([], [], still, [], first),
+        [],
+        [],
+        "below the broken line, investment did worse than consumption",
+        places=places,
+        clock={"last": len(years) - 1, "zero": years[0], "unit": "", "pace": 700},
+        height=470,
+    )
+
+
+def rates_countries(country: str) -> Graph:
+    """Does investment fall when real interest rates are high? One point for each year of a country."""
+    rates = _savings()
+    names = sorted(set(rates.country))
+    try:
+        me = country_name(country, pd.Series(names), rates.drop_duplicates("country").set_index("country").code[names].reset_index(drop=True), "interest")  # fmt: skip
+    except ValueError:
+        raise ValueError(f"The library has the interest on savings of many years for {len(names)} countries: {', '.join(names)}.") from None  # fmt: skip
+    _, d, places = _cloud(me, names, {}, 0)
+    turn, rows = d.now("me"), []
+    for c in names:
+        one = rates[rates.country == c]
+        one = one.assign(real=one.deposit_rate - one.inflation)
+        high = one.real > one.real.median()
+        pad = 0.06 * (one.real.max() - one.real.min())
+        rows.append(
+            {"years": [str(t) for t in one.year], "x": one.real.round(2).tolist(), "y": one.investment.round(2).tolist()}
+            | {"color": [ALONG if i else BLUE for i in high], "middle": round(float(one.real.median()), 2)}
+            | {"up": round(float(one.investment[high].mean()), 2), "down": round(float(one.investment[~high].mean()), 2)}
+            | {"low": round(float(one.real.min() - pad), 1), "top": round(float(one.real.max() + pad), 1)}
+            | {"span": f"{one.year.min()} to {one.year.max()}", "gap": float(one.investment[high].mean() - one.investment[~high].mean())}
+        )  # fmt: skip
+    get = lambda i: pick(turn, [r[i] for r in rows])  # noqa: E731
+    middle, up, down = get("middle"), get("up"), get("down")
+    d.data.append(
+        {"type": "scatter", "mode": "markers", "x": get("x"), "y": get("y"), "text": get("years")}
+        | {"marker": {"color": get("color"), "size": 9, "opacity": 0.8, "line": {"color": "white", "width": 1}}}
+        | {"hovertemplate": "<b>%{text}</b><br>real interest rate: %{x:.1f} percent<br>investment: %{y:.1f} percent of GDP<extra></extra>"}
+    )  # fmt: skip
+    d.line([get("low"), middle], [down, down], BLUE, words("the average of the years with low rates: ", tenth(down)), width=2.6)  # fmt: skip
+    d.line([middle, get("top")], [up, up], ALONG, words("the average of the years with high rates: ", tenth(up)), width=2.6)  # fmt: skip
+    d.note(get("low"), 45, "low real rates", BLUE, xanchor="left", yanchor="top", yshift=-4, xshift=4)
+    d.note(get("top"), 45, "high real rates", ALONG, xanchor="right", yanchor="top", yshift=-4, xshift=-4)
+    d.layout["xaxis"] = axis("Real interest on savings (percent)", range=[get("low"), get("top")])
+    d.layout["yaxis"] = axis("Investment (percent of GDP)", range=[0, 45])
+    d.layout["margin"] |= {"r": 24}
+    lower = sum(r["gap"] < 0 for r in rows)
+    change = get("gap")
+    first = words("In ", THE_NAME, ", investment was ", tenth(calc("size", change)), if_positive(calc("size", calc("-", tenth(calc("size", change)), 1)), " points", " point"), if_positive(change, " higher", " lower"), " in the years with high real interest rates, ", get("span"), f". This difference is below zero in {lower} of {len(names)} countries, and above zero in {len(names) - lower}.")  # fmt: skip
+    still = "Do high interest rates stop projects in these data? Look at three more countries before you answer."
+    d.source = f"The real rate is the interest on savings in a bank minus the inflation of the same year. A loan costs more. Data: {BANK}"  # fmt: skip
+    return d.finish(
+        words("Interest rates and investment in ", THE_NAME),
+        d.story([], [], still, [], first),
+        [],
+        [],
+        "orange: the half of the years with the higher real interest rates",
+        places=places,
+        height=430,
+    )
 
 
 # Any table of real data -------------------------------------------------------------------------------------------

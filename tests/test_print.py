@@ -528,6 +528,19 @@ def test_a_country_with_an_older_year_says_why():
 
 
 PRINTED = {
+    "interest-rates-and-spending": [
+        "pm.spending().predict(R=3",
+        "pm.spending().plot()",
+        'pm.spending().plot("projects")',
+        'pm.spending().plot("parts")',
+        "pm.spending(first=-1, share=0.5).plot()",
+        "pm.learn.spending(",
+        'pm.spending().plot("saving")',
+        'pm.spending().plot("world", country="Spain")',
+        'pm.spending(country="Mexico").plot()',
+        'pm.spending().plot("rates", country="Chile")',
+        "pm.spending(R=[2, 3, 1], a=[0, 0, -4]).plot()",
+    ],
     "good-and-bad-years": [
         "pm.cycle().plot()",
         "pm.learn.model(",
@@ -640,6 +653,21 @@ def test_the_numbers_of_the_first_lesson():
     assert ((times > 4).sum(), (times < 1).sum(), len(times)) == (76, 8, 142)
     trade = pm.data("spending").query("year == 2023").set_index("country").exports
     assert [round(trade[c]) for c in ("Viet Nam", "United States")] == [87, 11] and trade["Singapore"] > 100
+
+
+def test_the_numbers_of_interest_rates_and_spending():
+    """The notebook "Interest rates and spending" names these results."""
+    from pymacro101.models.countries import _buying
+
+    output, eaten, built = _buying()
+    fell, worse = output < 0, built < eaten
+    assert output.shape[1] == 80 and (built.std() > eaten.std()).all()
+    assert [(int(fell.loc[y].sum()), int((fell & worse).loc[y].sum())) for y in (2009, 2020)] == [(37, 35), (64, 38)]
+    assert (int(fell.sum().sum()), int((fell & worse).sum().sum())) == (480, 366)
+    assert pm.spending(R=0)["x"] == 4 and pm.spending(first=-1, share=0.75)["multiplier"] == 4
+    assert pm.spending(first=1.5, share=0.5)["x"] == 3 and pm.spending(first=-0.5, share=0.5)["x"] == -1
+    rounds = {share: next(n for n in range(99) if 1 - share**n >= 0.99) for share in (0.5, 0.9)}
+    assert rounds == {0.5: 7, 0.9: 44}
 
 
 def test_the_numbers_of_good_and_bad_years():

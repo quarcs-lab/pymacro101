@@ -10,7 +10,25 @@ from pymacro101._look import ALONG, BLUE, GAP, GRAY, INK, QUIET, SHIFT, axis
 from pymacro101._model import Model
 from pymacro101._say import output, total
 from pymacro101.models._make import fast
-from pymacro101.models.countries import RealBasket, real_basket
+from pymacro101.models.buyers import (
+    HALF,
+    Buyers,
+    Rounds,
+    Years,
+    buyers,
+    parts_graph,
+    projects_graph,
+    saving_graph,
+    years_of,
+)
+from pymacro101.models.countries import (
+    RealBasket,
+    RealSpending,
+    rates_countries,
+    real_basket,
+    real_spending,
+    spending_world,
+)
 
 X = "Output gap, x (percent)"
 STAR = "#0f8a6d"
@@ -18,13 +36,9 @@ TURNS = "The curve turns: with a large b, people answer more to the interest rat
 
 
 class Spending(Model):
-    """How the real interest rate moves spending."""
+    """How the real interest rate moves spending. Both a and b already hold all rounds of spending."""
 
-    parts = ("share",)
-    limits = {
-        "share": (0, 0.95, "It is the part of the extra income that people spend again, so it stays between 0 and 1.")
-    }
-    keywords = ("a", "b", "R", "r", "share")
+    keywords = ("a", "b", "R", "r")
     example = "x = a − b (R − r)"
     positive = ()
     meaning = {
@@ -32,15 +46,22 @@ class Spending(Model):
         "b": "interest sensitivity",
         "R": "real interest rate",
         "r": "normal real interest rate",
-        "share": "share of extra income that is spent again",
-        "multiplier": "multiplier",
         "x": "output gap",
     }
     rows = ["x = a − b (R − r)"]
-    more_rows = ["multiplier = 1 / (1 − share)", "x = multiplier × (a − b (R − r))"]
     axes = (("R", "x"),)
-    reach = {"a": (-6.0, 6.0), "b": (0.0, 5.0), "R": (-2.0, 8.0), "r": (0.0, 5.0), "share": (0.0, 0.8)}
-    graphs = {"curve": "_draw_curve", "rounds": "_draw_rounds"}
+    reach = {"a": (-6.0, 6.0), "b": (0.0, 5.0), "R": (-2.0, 8.0), "r": (0.0, 5.0)}
+    graphs = {
+        "curve": "_draw_curve",
+        "projects": "_draw_projects",
+        "rounds": "_draw_rounds",
+        "parts": "_draw_parts",
+        "saving": "_draw_saving",
+        "years": "_draw_years",
+        "world": "_draw_world",
+        "rates": "_draw_rates",
+    }
+    worlds = ("world", "rates")
     speak = "level"
 
     def _draw_curve(self) -> Graph:
@@ -58,61 +79,48 @@ class Spending(Model):
     def _predicted(self, y, guess, first):
         return _own_graph(self, self._draw_curve(), y, guess, first)
 
+    def _buyers(self) -> Buyers:
+        """The same year, divided into the people who decide. The shock comes from families."""
+
+        def numbers(m: Model) -> dict[str, float]:
+            if not {"a", "b", "R", "r"} <= set(m._numbers) or "share" in m._numbers:
+                raise ValueError("This graph needs the numbers a, b, R, and r, as in  x = a − b (R − r).")
+            half = {"families": m["a"] * (1 - HALF), "firms": 0.0, "share": HALF, "each": m["b"] * (1 - HALF)}
+            return {"R": m["R"], "r": m["r"]} | half
+
+        now = numbers(self)
+        calm = now | {"R": now["r"], "families": 0.0}  # the change is always the distance from a calm year
+        return buyers(self.place, now, numbers(self._before) if self._before is not None else calm)
+
+    def _draw_projects(self) -> Graph:
+        """The projects of firms in a row, and the price of a loan."""
+        return projects_graph(self._buyers())
+
     def _draw_rounds(self) -> Graph:
         """The first change of spending, and the smaller rounds after it."""
-        if "share" not in self._numbers:
-            raise ValueError(
-                "The rounds of spending need the share that people spend again, for example pm.spending(a=1, share=0.5)."
-            )
-        if self["a"] == 0 and (self._before or self)["a"] == 0:
-            return self.change(a=1)._draw_rounds()  # without a first round there is nothing to see
-        d = Drawing(self)
-        d.shift = ["a", "share"]
-        rounds = list(range(1, 11))
-        first = d.now("a − b (R − r)")
-        power = {
-            "$": "sweep",
-            "x": "round",
-            "in": [float(n) for n in rounds],
-            "of": d.tree("(a − b (R − r)) × share^(round − 1)", ("round",)),
-        }
-        total = calc("walk", power)
-        d.data.append(
-            {
-                "type": "bar",
-                "x": rounds,
-                "y": power,
-                "marker": {"color": BLUE},
-                "width": 0.7,
-                "hovertemplate": "round %{x} adds %{y:.3~f}<extra></extra>",
-            }
-        )
-        d.line(rounds, total, ALONG, "all rounds until %{x}: %{y:.3~f}", mode="lines+markers", marker={"size": 7})
-        d.note(10, calc("last", total), "total", ALONG, xanchor="left", xshift=8)
-        d.layout["xaxis"] = axis("Round of spending", range=[0.4, 10.6], tickvals=rounds, showgrid=False)
-        most = calc("size", calc("last", total))
-        size = level(max(1.5, 1.5 * abs(d.number("x"))), calc("*", most, 1.1))
-        d.layout["yaxis"] = axis(
-            "Output gap, x (percent)", range=[if_positive(first, 0, calc("*", size, -1)), if_positive(first, size, 0)]
-        )
-        told = words(
-            "The first round is ",
-            first,
-            " percent of normal output. All rounds together are ",
-            d.now("x"),
-            " percent, so ",
-            output(d, d.now("x")),
-            ".",
-        )
-        still = words(told, " Move share: what happens when people spend more of their extra income?")
-        story = d.story([], ["a", "share"], still, [{"moved": d.shift, "text": told}])
-        return d.finish(
-            words("Rounds of spending in ", d.place()),
-            story,
-            d.sliders(["a", "share"]),
-            [*d.equation("multiplier"), *d.equation("x")],
-            "each round is the round before it × share",
-        )
+        m = self._buyers()
+        first = m["I"] - 20 + m["families"]
+        return rounds_of(self.place, first or -1, HALF).plot()  # without a first change there is nothing to see
+
+    def _draw_parts(self) -> Graph:
+        """Families, firms, the government, and other countries: who changes what they buy?"""
+        return parts_graph(self._buyers())
+
+    def _draw_saving(self) -> Graph:
+        """New tools that firms want, and what saving leaves for them."""
+        return saving_graph(self._buyers())
+
+    def _draw_years(self) -> Graph:
+        """Three years in which the interest rate works and the data hide it."""
+        return years_of(self.place, [2, 3, 1], [0, 0, -4], 2, 2).plot()
+
+    def _draw_world(self, country: str = "Spain") -> Graph:
+        """The change of consumption and of investment in many countries, year by year."""
+        return spending_world(country)
+
+    def _draw_rates(self, country: str = "Kenya") -> Graph:
+        """Real interest rates and investment in real countries."""
+        return rates_countries(country)
 
 
 class spending_curve:
@@ -164,8 +172,8 @@ class spending_curve:
             when(d.shift, "now", "spending"),
             BLUE,
             xanchor="right",
-            yanchor="bottom",
-            xshift=-14,
+            yanchor="middle",
+            xshift=-44,
         )
         d.note(
             self.gap(self.high, start=True),
@@ -247,24 +255,68 @@ def _own_graph(m: Model, graph: Graph, y: str, guess: float | None, first: objec
     return graph
 
 
+def rounds_of(name: str, first: float, share: float) -> Rounds:
+    return fast(Rounds, name, {"first": first, "share": share})
+
+
 def spending(
-    R: float = 2, a: float = 0, b: float = 2, r: float = 2, share: float | None = None, name: str = "Islandia"
-) -> Spending:
+    R: float | list[float] = 2,
+    a: float | list[float] = 0,
+    b: float = 2,
+    r: float = 2,
+    share: float | None = None,
+    name: str | None = None,
+    first: float | None = None,
+    country: str | None = None,
+) -> Spending | Rounds | Years | RealSpending:
     """The curve of spending: a higher real interest rate means less spending.
 
     pm.spending().plot()
-    pm.spending(share=0.5, a=-1).plot("rounds")
+    pm.spending().plot("projects")                 which projects are worth a loan?
+    pm.spending(first=-1, share=0.5).plot()        a first change of spending, and the rounds after it
+    pm.spending(R=3).plot("parts")                 who buys less: families or firms?
+    pm.spending().plot("saving")                   saving and new tools
+    pm.spending(R=[2, 3, 1], a=[0, 0, -4]).plot()  several years, and what their data hide
+    pm.spending(country="Spain").plot()            investment and consumption in a real country
+    pm.spending().plot("world", country="Spain")   the same in 80 countries
+    pm.spending().plot("rates", country="Kenya")   interest rates and investment in 11 countries
 
     R: the real interest rate, in percent
-    a: a shock to demand, in percent of potential output
-    b: how strongly spending answers to the interest rate
+    a: a shock to demand, in percent of potential output, with all rounds of spending
+    b: how strongly spending answers to the interest rate, with all rounds of spending
     r: the normal real interest rate
-    share: the share of extra income that people spend again. It adds the multiplier 1 / (1 − share).
+    first: a first change of spending, before the rounds
+    share: the part of a change in income that people pass on. The multiplier is 1 / (1 − share).
+    country: a real country
     """
-    numbers = {"a": 0, "b": b, "R": R, "r": r}
-    if share is None:
-        return _calm(fast(Spending, name, numbers), a=a)
-    return _calm(fast(Spending, name, numbers | {"share": share}, Spending.more_rows), a=a)
+    calm = (R, a, b, r) == (2, 0, 2, 2)
+    if country is not None:
+        if not calm or share is not None or first is not None:
+            raise ValueError('A real country has its own numbers, so write only pm.spending(country="Spain").')
+        return real_spending(country, name)
+    name = name or "Islandia"
+    if share is not None or first is not None:
+        if not calm:
+            raise ValueError(
+                "The numbers a and b already count all rounds of spending. "
+                "With share, write the first change alone, for example pm.spending(first=-1, share=0.5)."
+            )
+        return rounds_of(name, -1 if first is None else first, HALF if share is None else share)
+    if isinstance(R, (list, tuple)) or isinstance(a, (list, tuple)):
+        n = max(len(i) for i in (R, a) if isinstance(i, (list, tuple)))
+        rates, shocks = (list(i) if isinstance(i, (list, tuple)) else [i] * n for i in (R, a))
+        if len(rates) != len(shocks) or not 2 <= n <= 6:
+            raise ValueError("Write one R and one a for each year, for 2 to 6 years: R=[2, 3, 1], a=[0, 0, -4].")
+        rates, shocks = ([Model._number(_Plain, i, v) for v in k] for i, k in (("R", rates), ("a", shocks)))
+        return years_of(name, rates, shocks, Model._number(_Plain, "b", b), Model._number(_Plain, "r", r))
+    return _calm(fast(Spending, name, {"a": 0, "b": b, "R": R, "r": r}), a=a)
+
+
+class _Plain:
+    """The words for a wrong number in a list."""
+
+    meaning = Spending.meaning
+    parts, limits, switches, only_positive = (), {}, {}, False
 
 
 class Policy(Model):

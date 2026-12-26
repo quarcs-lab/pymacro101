@@ -61,7 +61,7 @@ def test_labor():
 
 
 def test_spending_and_policy():
-    assert pm.spending(R=3)["x"] == near(-2) and pm.spending(a=-1, share=0.5)["x"] == near(-2)
+    assert pm.spending(R=3)["x"] == near(-2) and pm.spending(first=-1, share=0.5)["x"] == near(-2)
     assert pm.policy(a=-2)["x"] == near(-2)
     graph = pm.policy(a=-2, i=3).plot()
     assert "You closed the gap." in pm.policy().change(a=-2, i=3).plot().text and graph
@@ -241,8 +241,7 @@ def test_every_opening_asks_a_question():
     for name in MODELS:
         model = getattr(pm, name)()
         for graph in model.graphs:
-            if (name, graph) != ("spending", "rounds"):
-                assert "?" in model.plot(graph).text or "find" in model.plot(graph).text, (name, graph)
+            assert "?" in model.plot(graph).text or "find" in model.plot(graph).text, (name, graph)
     four = pm.production(A=2, k=8).simulate(k=[1, 8, 27, 64]).plot()
     assert four.text == "k = 1, 8, 27, and 64 give y = 2, 4, 6, and 8. What do you notice?"
     assert ["2", "4", "6", "8"] in [list(t.text) for t in four.figure.data if t.text is not None]

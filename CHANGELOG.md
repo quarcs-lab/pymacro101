@@ -1,5 +1,19 @@
 # Changes
 
+## 0.16.0
+
+- A new notebook, "Interest rates and spending", is a lesson about loans, the rounds of spending, and fear. Students choose projects, find out who buys less, and learn why three points can fool a visitor.
+- **Changed:** the letters a and b of `pm.spending` count the whole effect, with all rounds, as in every other model. The first change of spending has its own name, so write `pm.spending(first=-1, share=0.5)` and not `pm.spending(a=-1, share=0.5)`. The old line stops with a sentence that says so.
+- The graph of the rounds of spending shows each round on top of the rounds before it, and a dashed line for all of them together. `pm.learn.spending` reads the same model as equations.
+- `pm.spending().plot("projects")` puts 22 projects in a row, with the price of a loan
+- `pm.spending().plot("parts")` shows how much families, firms, the government, and other countries buy, and which part of the change comes first
+- `pm.spending().plot("saving")` shows what firms want and what saving leaves for new tools
+- `pm.spending(R=[2, 3, 1], a=[0, 0, -4])` gives each year its own interest rate and shock, and shows what a person sees who has only the data
+- `pm.spending(country="Spain")` shows investment and consumption since 1981, `.plot("world")` shows both in 80 countries, and `.plot("rates")` compares investment in years with low and high real interest rates in 11 countries
+- In your own model, the slider of a letter such as `share` stays between 0 and 1. When the model has no answer at 1, it stops at 0.95.
+- **Changed:** `pm.cycle` calls u* the "natural rate of unemployment". Before, it was the "unemployment rate at rest".
+- In the graph of `pm.spending()`, the name "spending" stands beside its line, and no longer on it
+
 ## 0.15.0
 
 - A new notebook, "Good years and bad years", is a lesson about output, its trend, and jobs. Students see bad years in which output grows, build a slump, and test how certain a trend is.

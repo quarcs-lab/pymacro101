@@ -52,7 +52,11 @@ def all_graphs() -> dict:
         "debt": pm.debt().change(i=0.06),
         "jobs": pm.jobs(),
         "labor": pm.labor(floor=6).change(demand=170),
-        "spending": pm.spending(a=-1, share=0.5),
+        "spending": pm.spending(),
+        "spending of a bad year": pm.spending(a=-2, R=1),
+        "rounds": pm.spending(first=-1, share=0.5),
+        "many years": pm.spending(R=[2, 3, 1], a=[0, 0, -4]),
+        "real spending": pm.spending(country="Spain"),
         "policy": pm.policy(a=-2),
         "inflation": pm.inflation(start=6, x=-2, years=4),
         "shocks": pm.shocks(e=3),
@@ -72,6 +76,8 @@ def all_graphs() -> dict:
         "two real countries": pm.growth(country="South Korea", other="Ghana").change(growth=3),
         "currency": pm.currency().change(foreign=5),
     }
+    rounds = pm.learn.model("share = 1/2 \n first = -1 \n multiplier = 1/(1 - share) \n x = multiplier first")
+    graphs |= {"typed rounds": rounds.plot(), "other share": rounds.change(share=0.8).plot()}
     graphs |= {f"{name} {g}": m.plot(g) for name, m in hits.items() if name != "typed" for g in m.graphs}
     graphs |= {"typed": hits["typed"].plot(), "more money": pm.money().change(M=200).plot()}
     ideas = pm.learn.ideas(

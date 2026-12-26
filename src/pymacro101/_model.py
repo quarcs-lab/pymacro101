@@ -236,6 +236,20 @@ class Model:
             rows.append(row + (f"   # {meaning}" if meaning else ""))
         return "\n".join(rows)
 
+    def share_limit(self, letter: str) -> float | None:
+        """A typed letter such as `share` is a part of a whole, so it stays between 0 and 1. When the model has no
+        answer at 1, as in 1 / (1 - share), it stops a little earlier."""
+        if type(self) is not Model or letter.split(" ")[0] != "share":
+            return None
+        start = (self._before or self)._numbers.get(letter)
+        if start is None or not 0 <= start < 1:  # 60 is a share in percent
+            return None
+        try:
+            found = eq.solve(self._lines, self._numbers | {letter: 1.0})[0]
+        except (ValueError, ZeroDivisionError):
+            return 0.95
+        return 1.0 if all(abs(v) < 1e9 for v in found.values()) else 0.95
+
     def _number(self, letter: str, value: object) -> float:
         """Accept only a number, and explain the problem in plain words."""
         what = f"{letter} ({self.meaning[letter]})" if self.meaning.get(letter) else letter
@@ -253,6 +267,10 @@ class Model:
             raise ValueError(
                 f"{what} is a part of a whole. For {show(number)} percent, write {letter}={show(number / 100)}."
             )
+        limit = getattr(self, "share_limit", lambda _: None)(letter) if getattr(self, "_lines", None) else None
+        if limit and not 0 <= number <= limit:
+            why = "" if limit == 1 else " Close to 1, this model has no answer any more."
+            raise ValueError(f"{what} is a part of a whole, so it goes from 0 to {show(limit)}.{why}")
         if letter in self.switches and number not in (0, 1):
             raise ValueError(f"{what} is a switch, so it is True or False.")
         if letter in self.limits:

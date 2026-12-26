@@ -461,7 +461,7 @@ class Cycle(Model):
         "x": "output gap from year 1",
         "years of x": "years that the gap lasts",
         **{f"x{t}": f"output gap in year {t}" for t in range(1, 9)},
-        "u*": "unemployment rate at rest",
+        "u*": "natural rate of unemployment",
         "Δpotential Y": "growth of the trend in one year",
         "Y": "output",
         "u": "unemployment rate",
@@ -550,6 +550,9 @@ class Cycle(Model):
             text = words("output ", number) if source == "Y" else if_positive(calc("size", gap), number, "")
             d.note(1, d.now(source, year=1), text, color, xanchor="center", yanchor=if_positive(up, "bottom", "top"), yshift=calc("*", up, 8))  # fmt: skip
         d.time(["u"], n, panel="2", rest=d.now("u*") if "u*" in self._numbers else None)
+        for note in d.layout["annotations"]:
+            if note["text"] == "rest":
+                note["text"] = "natural rate"
         if "u*" in self._numbers:  # the name stands on the side without the path
             d.layout["annotations"][-1]["yanchor"] = if_positive(gap, "bottom", "top")
         d.layout["yaxis2"]["title"]["text"] = "Unemployment rate, u (percent)"

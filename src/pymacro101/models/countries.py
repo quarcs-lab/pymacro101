@@ -36,9 +36,13 @@ class World(Model):
 
     speak = "level"
     founders = False  # True shows the founders of the OECD in their own color
-    meaning = {"me": "the country with a name", "output growth": "growth of output, percent a year"}
+    meaning = {
+        "me": "the country with a name",
+        "output growth": "growth of output, percent a year",
+        "R": "real interest rate, percent a year",
+    }
     limits = {"output growth": (-50, 1000, "It is a growth rate in percent a year.")}
-    reach = {"output growth": (-2.0, 10.0)}
+    reach = {"output growth": (-2.0, 10.0), "R": (-6.0, 8.0)}
 
 
 def _cloud(me: str, countries: list[str], numbers: dict[str, float], year: int) -> tuple[World, Drawing, dict]:

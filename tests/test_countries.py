@@ -97,7 +97,7 @@ def test_the_dollar_follows_the_difference_of_inflation():
 
 
 def test_a_change_without_a_slider_also_gets_its_finding():
-    text = pm.money().change(M=200).plot().text
+    text = pm.money().change(M=684).plot().text
     assert "the price level today rises from 2 to 4" in text
     assert "?" not in text
     assert "4 more apples" in pm.trade().change(n=1).plot().text

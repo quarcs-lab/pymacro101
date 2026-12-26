@@ -11,6 +11,7 @@ from pymacro101._model import Model, Result
 from pymacro101._say import compared, goes, minus, output, tenth, total
 from pymacro101.models._make import fast
 from pymacro101.models.countries import RealCycle, money_world, real_cycle, spending_of, spending_places
+from pymacro101.models.promises import RealPrices, real_prices
 from pymacro101.models.together import TURNS, draw_game, game, play, shock_plan
 
 CLEAR = "rgba(0,0,0,0)"
@@ -216,7 +217,7 @@ class Money(Model):
         "π = 100 × (1 + money growth / 100) / (1 + output growth / 100) − 100",
     ]
     axes = (("money growth", "π"), ("M", "P"))
-    reach = {"money growth": (-5.0, 25.0), "output growth": (-5.0, 10.0), "V": (1.0, 8.0)}
+    reach = {"money growth": (-10.0, 80.0), "output growth": (-5.0, 10.0), "V": (1.0, 8.0)}
     limits = dict.fromkeys(("money growth", "output growth"), (-50, 1000, "It is a growth rate in percent a year."))
     graphs = {"path": "_draw_path", "world": "_draw_world"}
     speak = "level"
@@ -261,7 +262,7 @@ class Money(Model):
         ]
         today = goes(d, "the price level today", d.now("P"), d.start("P"))
         tell = [when(["M", "Y", "V"], words(today, ", and after that ", tell[0]), tell[0])]
-        first = when("any", "", words("Money grows by ", d.now("money growth"), " percent a year, and output by ", d.now("output growth"), " percent. So prices rise by ", tenth(rate), " percent a year."))  # fmt: skip
+        first = when("any", "", words("Money grows by ", d.now("money growth"), " percent a year, and output by ", d.now("output growth"), " percent. So prices ", if_positive(rate, "rise", "fall"), " by ", tenth(calc("size", rate)), " percent a year."))  # fmt: skip
         notes = [
             {
                 "moved": ["money growth", "output growth"],
@@ -292,17 +293,31 @@ class Money(Model):
 
 
 def money(
-    money: float = 10, output: float = 3, V: float = 4, M: float = 100, Y: float = 200, name: str = "Islandia"
-) -> Money:
+    money: float = 5,
+    output: float = 3,
+    V: float = 4,
+    M: float = 342,
+    Y: float = 684,
+    name: str = "Islandia",
+    country: str | None = None,
+    other: str | None = None,
+) -> Money | RealPrices:
     """Money, output, and prices: pm.money().plot()
 
     pm.money(money=10, output=3).predict(π=7)    what do prices do?
+    pm.money(country="Bolivia").plot()           real money and real prices, year by year since 1980
+    pm.money().plot("world")                     money and prices in many countries
 
     money: growth of the amount of money, in percent a year
     output: growth of output, in percent a year
     V: how often a coin changes hands in a year
     M, Y: the amount of money and output in year 0
+    country, other: two real countries, for example Bolivia and Brazil. They come without the other numbers.
     """
+    if country is not None or other is not None:
+        if (money, output, V, M, Y) != (5, 3, 4, 342, 684) or country is None:
+            raise ValueError('Real countries come alone: pm.money(country="Bolivia", other="Brazil").')
+        return real_prices(country, other)
     return fast(Money, name, {"money growth": money, "output growth": output, "V": V, "M": M, "Y": Y})
 
 

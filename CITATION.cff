@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use pymacro101, please cite it as below."
 title: "pymacro101: macroeconomic models for a first course"
 type: software
-version: 0.10.1
+version: 0.11.0
 date-released: 2026-12-25
 license: MIT
 repository-code: "https://github.com/quarcs-lab/pymacro101"

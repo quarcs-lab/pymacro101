@@ -24,12 +24,14 @@ from pymacro101.models.island import accounts, cycle, economy, money
 from pymacro101.models.jobs import jobs, labor
 from pymacro101.models.longrun import debt, growth, ideas, saving
 from pymacro101.models.production import production
+from pymacro101.models.promises import budget, loan
 from pymacro101.models.shortrun import inflation, policy, shocks, spending
 from pymacro101.models.world import currency, trade
 
-__version__ = "0.10.1"
+__version__ = "0.11.0"
 __all__ = [
     "accounts",
+    "budget",
     "currency",
     "cycle",
     "data",
@@ -41,6 +43,7 @@ __all__ = [
     "jobs",
     "labor",
     "learn",
+    "loan",
     "money",
     "policy",
     "production",

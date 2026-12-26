@@ -1,6 +1,6 @@
 # Data
 
-The first three files were made with `tools/build_data.py` from the public data files of https://github.com/quarcs-lab/macro102-site, which come from the three databases below. The last three files come from the World Bank. The MIT license of pymacro101 covers the code. The data keep their own licenses.
+The first three files were made with `tools/build_data.py` from the public data files of https://github.com/quarcs-lab/macro102-site, which come from the three databases below. The last five files come from the World Bank. The MIT license of pymacro101 covers the code. The data keep their own licenses.
 
 ## penn_110.csv
 
@@ -58,6 +58,17 @@ The first three files were made with `tools/build_data.py` from the public data 
 - **Changes:** these files round the numbers to three decimals and use short names for some countries.
 
 `pm.data("jobs")` joins the first file with `pm.data("production")`. It keeps the 144 countries with at least one million people and complete data, and it gives income per person as a share of the United States.
+
+## deposit_rates.csv and money_bolivia.csv
+
+- **Source:** World Bank, World Development Indicators, series FR.INR.DPST, "Deposit interest rate (%)", https://data.worldbank.org/indicator/FR.INR.DPST, and FM.LBL.BMNY.CN, "Broad money (current LCU)", https://data.worldbank.org/indicator/FM.LBL.BMNY.CN. The World Bank takes them from the International Financial Statistics of the International Monetary Fund. Update of December 16, 2026, read on December 26, 2026.
+- **License:** Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/. The page of each series says so.
+- **What they hold:** `deposit_rates.csv` has twelve countries from 1995 to 2024. Japan ends in 2017, South Africa begins in 2001, and South Korea in 1996. `money_bolivia.csv` has Bolivia from 1977 to 1995.
+- `deposit_rate`: what banks usually pay on deposits, in percent a year. Other interest rates of the same country can be very different.
+- `broad_money`: cash and most deposits in banks at the end of the year, in bolivianos of today
+- **Changes:** these files use short names for some countries.
+
+`pm.data("interest")` joins the first file with inflation. `pm.data("money")` uses the second one for the growth of money in Bolivia from 1980 to 1989, because the series of growth rates begins in 1990.
 
 ## Notes
 

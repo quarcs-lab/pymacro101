@@ -59,9 +59,24 @@ def _spending() -> pd.DataFrame:
     return _by_country(d.rename(columns=parts)[["country", "iso3", "year", *parts.values(), "exports", "imports"]])
 
 
+def _bolivia() -> pd.DataFrame:
+    """The growth of money in Bolivia before 1990, from the amount of money at the end of each year."""
+    d = _file("money_bolivia.csv").sort_values("year")
+    return d.assign(older=(100 * d.broad_money.pct_change()).round(2))[["iso3", "year", "older"]]
+
+
+@lru_cache
+def _interest() -> pd.DataFrame:
+    """What banks pay on savings, beside inflation."""
+    d = _file("deposit_rates.csv").merge(_bank()[["iso3", "year", "inflation"]].dropna(), on=["iso3", "year"])
+    return _by_country(d)
+
+
 @lru_cache
 def _money() -> pd.DataFrame:
-    d = _bank().dropna(subset=["money_growth", "inflation"])
+    d = _bank().merge(_bolivia(), on=["iso3", "year"], how="left")
+    d["money_growth"] = d.money_growth.fillna(d.older)
+    d = d.dropna(subset=["money_growth", "inflation"])
     return _by_country(d[["country", "iso3", "year", "money_growth", "inflation"]])
 
 
@@ -122,6 +137,11 @@ TABLES: dict[str, tuple[str, str, Callable[[], pd.DataFrame]]] = {
     ),
     "spending": ("the parts of GDP in percent: C, I, G, exports, and imports, by country and year", BANK, _spending),
     "money": ("growth of money and inflation in percent, by country and year", BANK, _money),
+    "interest": (
+        "interest on savings in a bank and inflation in percent, in twelve countries, by year since 1995",
+        BANK,
+        _interest,
+    ),
     "output": ("output in billions of dollars of 2021, by country and year", PENN, _output),
     "currency": (
         "price of one US dollar and inflation in percent, by country and year",
@@ -182,6 +202,7 @@ def country_name(name: str, names: pd.Series, codes: pd.Series, table: str) -> s
     word = str(name).strip()
     lower = names.str.lower()
     short = {"usa": "united states", "us": "united states", "uk": "united kingdom", "korea": "south korea"}
+    short |= {"türkiye": "turkey", "turkiye": "turkey"}
     found = names[(lower == short.get(word.lower(), word.lower())) | (codes == word.upper())]
     if len(found) == 0:
         raise ValueError(

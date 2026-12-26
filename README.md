@@ -15,7 +15,7 @@ Every model comes in two forms that give the same numbers and the same graphs:
 - **Learn:** write the numbers and the equations in normal mathematics, and see each step.
 - **Simulate:** get the results in one line.
 
-Six notebooks open in Google Colab, with nothing to install on your computer:
+Eight notebooks open in Google Colab, with nothing to install on your computer:
 
 - [What happens if ...?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/move-an-economy.ipynb) Ten economies that you can move, from growth to public debt.
 - [Money, trade, and the whole economy](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/money-trade-and-the-world.ipynb) Six more economies: GDP, money, good and bad years, trade, the currency, and all together.
@@ -24,6 +24,7 @@ Six notebooks open in Google Colab, with nothing to install on your computer:
 - [Can a poor island catch up?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-model-of-saving.ipynb) One lesson about the model of saving, with data for 142 countries.
 - [Can growth go on forever?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-model-of-ideas.ipynb) One lesson about the model of ideas, with data for 79 countries.
 - [Why is somebody always looking for a job?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-model-of-jobs.ipynb) One lesson about wages and unemployment, with data for 144 countries.
+- [Who makes prices rise?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-model-of-money.ipynb) One lesson about money, prices, loans, and very high inflation, with data for 91 countries.
 
 This is an early version, so names can still change.
 
@@ -41,7 +42,9 @@ This is an early version, so names can still change.
 - `pm.inflation()`: inflation, the output gap, and price shocks
 - `pm.shocks()`: demand and supply together, year by year, with **Play**
 - `pm.accounts()`: the parts of GDP, and real or nominal GDP
-- `pm.money()`: the growth of money, output, and prices
+- `pm.money()`: the growth of money, output, and prices. `pm.money(country="Bolivia", other="Brazil")` shows real countries since 1980.
+- `pm.loan()`: what a loan pays in coins and in goods, and who wins when prices rise by surprise. `pm.loan(country="Turkey")` shows savings in a real bank.
+- `pm.budget()`: a government that pays with new coins, and the inflation that follows
 - `pm.cycle()`: output around its trend, and the unemployment rate
 - `pm.trade()`: two countries, two goods, and why both can win
 - `pm.currency()`: the currency, the border, and the interest rate abroad. Two boxes to tick show what a country can choose.
@@ -88,7 +91,7 @@ islandia.change("y = A k^(1/2)").check()  # compare your own equation with the l
 islandia.python()  # the same calculation in Python
 ```
 
-The same works for `pm.learn.saving`, `ideas`, `jobs`, `labor`, `debt`, `spending`, `policy`, `inflation`, `shocks`, `accounts`, `money`, `cycle`, `trade`, `currency`, and `economy`. `help(pm.learn.shocks)` shows the equations to type.
+The same works for `pm.learn.saving`, `ideas`, `jobs`, `labor`, `debt`, `spending`, `policy`, `inflation`, `shocks`, `accounts`, `money`, `loan`, `budget`, `cycle`, `trade`, `currency`, and `economy`. `help(pm.learn.shocks)` shows the equations to type.
 
 `pm.learn.model` does the same for a model of your own, with any letters. It gets its sliders from the numbers that you type:
 
@@ -158,6 +161,7 @@ A graph of the world puts a model beside many countries. **Play** lets the avera
 
 ```python
 pm.money().plot("world")  # do prices follow money?
+pm.loan().plot("world")  # do banks pay more where prices rise faster?
 pm.currency().plot("world", country="Mexico")  # does a currency lose value when prices rise?
 pm.trade().plot("world")  # who sells more than it buys?
 pm.ideas().plot("world")  # did countries with more researchers grow faster?
@@ -204,7 +208,7 @@ These commands draw model graphs of the book [Data Science and Macroeconomic Mod
 
 - [Penn World Table 11.0](https://doi.org/10.34894/FABVLR) (Feenstra, Inklaar and Timmer 2015): output, capital, population, and exchange rates
 - [Maddison Project Database 2023](https://doi.org/10.34894/INZBF2) (Bolt and van Zanden 2025): income per person since 1870. When you show it in a graph, its authors ask you to cite the original papers for each country too. Its source sheet lists them.
-- [World Development Indicators](https://databank.worldbank.org/source/world-development-indicators) of the World Bank: the parts of GDP, trade, money, inflation, researchers, and jobs
+- [World Development Indicators](https://databank.worldbank.org/source/world-development-indicators) of the World Bank: the parts of GDP, trade, money, inflation, interest, researchers, and jobs
 
 The [notes on the data](src/pymacro101/datasets/README.md) say what each number measures and list the changes.
 

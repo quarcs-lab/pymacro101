@@ -81,6 +81,17 @@ def all_graphs() -> dict:
     graphs |= {"typed floor": pm.learn.labor("w = 6 \n L = 170 - 20 w \n without a job = 20 + 10 w - L").plot()}
     graphs |= {"real jobs": pm.jobs(country="Spain"), "world of jobs": pm.jobs().plot("world", country="Niger")}
     graphs |= {"two real rates": pm.jobs(country="Brazil", other="Japan").change(level=9)}
+    graphs |= {
+        "real money": pm.money(country="Bolivia", other="Brazil"),
+        "gaps in the data": pm.money(country="Ukraine"),
+    }
+    graphs |= {"real savings": pm.loan(country="Turkey"), "world of savings": pm.loan().plot("world", country="Egypt")}
+    loans = pm.loan(), pm.loan().change(inflation=7), pm.loan(expected=20, inflation=30)
+    budgets = pm.budget(), pm.budget(loans=5).change(loans=0), pm.budget(V=2, T=0)
+    graphs |= {f"loan {k}": m for k, m in enumerate(loans)} | {f"budget {k}": m for k, m in enumerate(budgets)}
+    graphs |= {"typed loan": pm.learn.loan("i = 4 \n π = 2 \n R = ? \n i = R + π").change(i=9)}
+    hole = "G = 20, T = 15, ΔB = 0, V = 4, output growth = 3 \n ΔM = ? \n G = T + ΔB + ΔM"
+    graphs |= {"typed budget": pm.learn.budget(hole)}
     graphs = {name: g.plot() if hasattr(g, "graphs") else g for name, g in graphs.items()}
     return graphs
 

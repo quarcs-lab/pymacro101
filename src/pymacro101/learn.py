@@ -23,11 +23,13 @@ from pymacro101.models import island as _island
 from pymacro101.models import jobs as _jobs
 from pymacro101.models import longrun as _long
 from pymacro101.models import production as _production
+from pymacro101.models import promises as _promises
 from pymacro101.models import shortrun as _short
 from pymacro101.models import world as _world
 
 __all__ = [
     "accounts",
+    "budget",
     "currency",
     "cycle",
     "debt",
@@ -36,6 +38,7 @@ __all__ = [
     "inflation",
     "jobs",
     "labor",
+    "loan",
     "model",
     "money",
     "policy",
@@ -239,6 +242,41 @@ def money(text: str, name: str = "Islandia") -> Model:
     ''').plot()
     """
     return _typed(_island.Money, text, name, _island.money)
+
+
+def loan(text: str, name: str = "Islandia") -> Model:
+    """A loan and its real interest rate, written by you. R = ? asks for what the lender really gains.
+
+    pm.learn.loan('''
+        i = 4          # nominal rate, agreed at the start
+        π = 2          # inflation during the year
+        R = ?          # real rate of the lender
+        i = R + π
+    ''').plot()
+
+    With two more lines, the graph also shows what both sides expected:
+
+        expected R = 2
+        expected π = 2
+        i = expected R + expected π
+    """
+    return _typed(_promises.Loan, text, name, _promises.loan)
+
+
+def budget(text: str, name: str = "Islandia") -> Model:
+    """A government that pays with new coins, written by you.
+
+    pm.learn.budget('''
+        G = 20                  # spending, percent of output
+        T = 15                  # taxes
+        ΔB = 0                  # new loans
+        ΔM = ?                  # paid with new coins
+        G = T + ΔB + ΔM
+        V = 4                   # how often a coin is spent in a year
+        output growth = 3
+    ''').plot()
+    """
+    return _typed(_promises.Budget, text, name, _promises.budget)
 
 
 def cycle(text: str, name: str = "Islandia") -> Model:

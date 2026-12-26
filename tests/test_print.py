@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 import pymacro101 as pm
+from pymacro101._data import average_growth, full_years
 
 ISLANDIA = """
     A = 2              # productivity
@@ -342,7 +343,135 @@ def test_jobs_in_real_countries():
         pm.jobs(country="Peru")
 
 
+MONEY = """
+    M = 342        # coins
+    V = 4          # how often a coin is spent in a year
+    Y = 684        # units of output
+    P = ?          # price of one unit
+    M V = P Y
+"""
+LOAN = """
+    i = 4          # nominal rate, agreed at the start
+    π = 2          # inflation during the year
+    R = ?          # real rate of the lender
+    i = R + π
+"""
+HOLE = "G = 20, T = 15, ΔB = 0, V = 4, output growth = 3 \n ΔM = ? \n G = T + ΔB + ΔM"
+
+
+def test_money_and_prices():
+    start = pm.money(money=5).plot()
+    assert (
+        "Money grows by 5 percent a year, and output by 3 percent. So prices rise by 1.9 percent a year" in start.text
+    )
+    assert "prices rise by 6.8 percent a year" in pm.money(money=5).change(money=10).plot().text
+    assert "prices fall by 2.9 percent a year" in pm.money(money=0).plot().text
+    assert pm.money()._numbers == pm.money(money=5, output=3, V=4, M=342, Y=684)._numbers and pm.money().P == 2
+    sliders = {s["letter"]: s["values"] for s in start._picture.sliders}
+    assert list(sliders) == ["money growth", "output growth", "V"]
+    assert {3, 5, 10, 25, 67} <= set(sliders["money growth"]) and 0 in sliders["output growth"]
+    assert round(pm.money(money=25)["π"], 1) == 21.4
+    typed = pm.learn.money(MONEY)
+    lines = ["Islandia, M = 684", "                               meaning start  now"]
+    lines += ["M                                coins   342  684", "V  how often a coin is spent in a year     4    4"]
+    lines += ["Y                      units of output   684  684", "P                    price of one unit     2    4"]
+    lines += ["With M = 684 instead of 342, the price of one unit rises from 2 to 4."]
+    said = " ".join(repr(typed.change(M=684)).split())
+    assert said == " ".join(" ".join([*lines, "The point moves along the curve."]).split())
+    assert typed.change(Y=1368).P == 1
+
+
+def test_a_loan_in_coins_and_in_goods():
+    lines = ["My model, π = 7", "meaning start now", "i nominal rate, agreed at the start 4 4"]
+    lines += ["π inflation during the year 2 7", "R real rate of the lender 2 -3"]
+    lines += ["With π = 7 instead of 2, the real rate of the lender falls from 2 to −3."]
+    assert " ".join(repr(pm.learn.model(LOAN).change(π=7)).split()) == " ".join(lines)
+    assert "R real rate of the lender 2 -3" in " ".join(repr(pm.learn.loan(LOAN).change(π=7)).split())
+    loan = pm.loan()
+    bad, known = loan.change(inflation=7), pm.loan(expected=7, inflation=7)
+    assert (loan.i, loan.R, bad.R, known.i, known.R, loan.change(inflation=1).R) == (4, 2, -3, 9, 2, 3)
+    assert [round(m["units back"], 1) for m in (loan, bad, known)] == [51, 48.6, 50.9]
+    assert "the lender loses and the borrower wins" in bad.plot().text
+    assert "the lender wins and the borrower loses" in loan.change(inflation=1).plot().text
+    assert "nobody loses" in known.plot().text and "nobody loses" in loan.plot().text
+    rows = "expected R = 2 \n expected π = 2 \n π = 7 \n i = expected R + expected π \n R = i - π"
+    typed = pm.learn.loan(rows)
+    assert typed.check().good and pm.learn.loan(LOAN).check().good
+    assert typed.plot().figure.to_json() == pm.loan(inflation=7).plot().figure.to_json()
+
+
+def test_a_government_that_pays_with_new_coins():
+    budget = pm.budget()
+    ten, fifteen, twenty = (budget.change(T=t) for t in (10, 5, 0))
+    assert [round(m["π"]) for m in (budget, ten, fifteen, twenty)] == [21, 62, 143, 385]
+    assert (budget["new coins"], budget["money growth"], ten["new coins"], round(ten["money growth"])) == (
+        20,
+        25,
+        40,
+        67,
+    )
+    assert "a year later it can buy 41.2" in budget.plot().text
+    assert "inflation rises from 21.4 to 61.8 percent" in ten.plot().text
+    assert "It needs no new coins" in pm.budget(loans=5).plot().text
+    with pytest.raises(ValueError, match="less than 25 percent of output"):
+        pm.budget(G=30, T=5)
+    with pytest.raises(ValueError, match="less than 12.5 percent"):
+        budget.change(T=0, V=8)
+    typed = pm.learn.budget(HOLE)
+    assert typed.check().good and typed.plot().text == budget.plot().text
+    assert typed.change("T = 10").plot().figure.to_json() == ten.plot().figure.to_json()
+
+
+def test_money_and_interest_in_real_countries():
+    bolivia = pm.money(country="Bolivia", other="Brazil")
+    table = bolivia.table.round()
+    assert table.loc["1985"].tolist() == [6988, 11750, 226]
+    assert (table.inflation["1986"], *table.loc["1987"].tolist()[:2]) == (276, 95, 15)
+    text = bolivia.plot().text
+    assert "In 1985, money grew by 6,988 percent, and prices rose by 11,750 percent" in text and "V went up" in text
+    peaks = {"Ukraine": 4735, "Democratic Republic of the Congo": 23773, "Israel": 373}
+    assert {c: round(pm.money(country=c).table.inflation.max()) for c in peaks} == peaks
+    money, prices = full_years("money", ("money_growth", "inflation"), 1994, 2023)
+    long = [average_growth(t, 30).rank() for t in (money, prices)]
+    assert (len(long[0]), round(long[0].corr(long[1]), 2)) == (91, 0.88)
+    assert round(money.loc[2023].rank().corr(prices.loc[2023].rank()), 2) == 0.46
+    turkey = pm.loan(country="Türkiye").table
+    assert turkey.loc["2022"].round().tolist() == [27, 72, -26] and (turkey["savings can buy"] < 0).sum() == 6
+    d = pm.data("interest")
+    mean = d[d.year >= 2002].groupby("country")[["deposit_rate", "inflation"]].mean()
+    assert (len(mean), (mean.inflation > mean.deposit_rate).sum()) == (12, 5)
+    assert mean.loc["Turkey"].round().tolist() == [25, 19]
+    assert "5 of 12 countries are below the line" in pm.loan(real=0).plot("world").text
+    for wrong, say in (
+        (lambda: pm.loan(country="Peru"), "12 countries: Bolivia"),
+        (lambda: pm.money(country="Bolivia", money=3), "come alone"),
+        (lambda: pm.money(country="Bolivia").change(money=3), "nothing can change here"),
+        (lambda: pm.money(country="Argentina"), "fewer than 25 years"),
+    ):
+        with pytest.raises(ValueError, match=say):
+            wrong()
+
+
+def test_new_money_and_jobs():
+    """Prices rise by 20 percent, and a contract of 12 coins buys 5 units and not 6."""
+    bad = pm.labor(floor=6, demand=170)
+    assert (bad.L, bad.change(floor=5).L) == (50, 70)
+
+
 PRINTED = {
+    "try-the-model-of-money": [
+        "pm.money(money=5).plot()",
+        "pm.learn.money(",
+        "islandia.change(M=684)",
+        "i = R + π",
+        "loan.change(π=7)",
+        "pm.loan().plot()",
+        "pm.budget().plot()",
+        'pm.money(country="Bolivia", other="Brazil").plot()',
+        'pm.money().plot("world", country="Bolivia")',
+        'pm.loan(country="Turkey").plot()',
+        'pm.loan().plot("world", country="Turkey")',
+    ],
     "try-the-production-model": [
         'pm.production(A=2, K=8, L=8).plot("output")',
         "pm.production(A=2, k=8).plot()",

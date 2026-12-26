@@ -1,5 +1,17 @@
 # Changes
 
+## 0.11.0
+
+- `pm.loan()` shows a loan in coins and in goods, and the real interest rate for every inflation. The sliders are what both sides want, what they expect, and what comes. `pm.learn.loan` reads `i = R + π` and draws the same graph.
+- `pm.budget()` shows a government that pays with new coins: `G = T + ΔB + ΔM`. Inflation rises faster and faster until a limit. `pm.learn.budget` reads the equation.
+- `pm.money(country="Bolivia", other="Brazil").plot()`: money and prices in real countries since 1980. The sentence compares each year with the model and says when V changed.
+- `pm.loan(country="Turkey").plot()`, `pm.loan().plot("world")`, and `pm.data("interest")`: interest on savings and inflation in twelve countries
+- `pm.data("money")` has the growth of money in Bolivia since 1980
+- `pm.money()` begins with a calm year: money grows by 5 percent, there are 342 coins and 684 units of output, and one unit costs 2 coins. Before, it began with 10 percent, 100 coins, and 200 units. A command that names its numbers gives the same results as before.
+- The slider for the growth of money goes from -10 to 80 percent. Before, it stopped at 25.
+- When prices fall, the sentence of `pm.money()` now says so in words
+- A new notebook, "Who makes prices rise?", is a lesson about these models
+
 ## 0.10.1
 
 - In the graph of `pm.labor()`, the label of the wage stands between the two lines. Before, it touched the line of demand.

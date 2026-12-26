@@ -8,7 +8,7 @@ import pymacro101 as pm
 from pymacro101._live import Graph
 
 MODELS = ("growth", "saving", "ideas", "jobs", "labor", "debt", "spending", "policy", "inflation", "shocks")
-MODELS += ("accounts", "money", "cycle", "economy", "trade", "currency")
+MODELS += ("accounts", "money", "loan", "budget", "cycle", "economy", "trade", "currency")
 
 
 def end(model, letter, years, plan=None):

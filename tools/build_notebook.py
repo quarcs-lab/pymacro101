@@ -569,6 +569,191 @@ You can skip this part. It shows that the library hides nothing. For the market,
 ]
 
 
+MONEY = [
+    f"""# Who makes prices rise?
+
+{badge("try-the-model-of-money")}
+
+Your grandparents paid less for bread than you do. Did somebody decide this? In this notebook you move the money of a small island and watch its prices. Then you find out who wins and who loses when prices rise, and why a government sometimes makes far too much money. At the end you meet real countries.
+
+You need no Python for this. Press the ▶ button at the left of each gray cell, from top to bottom. Read the question first, say your answer aloud, and then move a slider. A wrong prediction is useful, because it shows you where the model surprises you.""",
+    ("python", INSTALL),
+    AGAIN,
+    """## 1. Twice as much new money, twice as much inflation?
+
+The central bank of Islandia makes all the coins of the island. In a normal year it makes 5 percent more coins, and the island makes 3 percent more goods. **Inflation** is the growth of prices, in percent a year.
+
+**Predict:** the bank now makes 10 percent more coins every year. Is inflation twice as high? And does the island make more goods?
+
+**Try this:** move **money growth** from 5 to 10. The dashed lines show the start.""",
+    ("python", "pm.money(money=5).plot()"),
+    """**What happened?** Inflation goes from 1.9 to 6.8 percent, so it is more than three times as high. The blue line does not move: more coins do not make more goods.
+
+New coins have two jobs. Some of them pay for the new goods, and here this takes 3 percent. All the others only push prices up. With 5 percent, about 2 are left over. With 10 percent, about 7 are left over.
+
+**Your task:** press **Back to the start**, and find the money growth that keeps prices still.""",
+    """## 2. Write the rule yourself
+
+How much do people pay in a year? With M coins that are used V times each, they pay M × V. With Y units of goods at a price of P, they pay P × Y. This is the same money, seen from two sides, so M × V = P × Y.
+
+`P = ?` asks the computer to find the price. Write the rule in normal mathematics.
+
+**Predict:** use your head or a piece of paper. What does one unit of goods cost?""",
+    (
+        "python",
+        'islandia = pm.learn.money("""\n    M = 342        # coins\n    V = 4          # how often a coin is spent in a year\n    Y = 684        # goods that the island makes\n    P = ?          # price of one unit\n    M V = P Y\n""")\n\nislandia.steps()',
+    ),
+    """One unit costs 2 coins.
+
+One night, somebody puts a second coin next to every coin on the island.
+
+**Predict:** are the people richer in the morning?""",
+    ("python", "islandia.change(M=684)"),
+    """**What happened?** The price is now 4 coins. The island has the same boats and the same workers, so it has the same goods. If pay doubles too, a worker who got 12 coins now gets 24, and both buy 6 units.
+
+This is why economists use two words. The **nominal** pay is the number of coins. The **real** pay is what the coins buy.
+
+**Try this:** move **Y** in the next graph to 1,368. What happens to the price when the island makes twice as many goods?""",
+    ("python", "islandia.plot()"),
+    """**What happened?** The price falls to 1. More goods alone make things cheaper. So when prices rise for many years, money has to grow faster than goods.
+
+Be careful with one step. The rule M V = P Y is always true, but the model also says that V stays the same. You will see a country where it did not.""",
+    """## 3. What does a loan really pay?
+
+Somebody lends 100 coins for one year. Both sides expect prices to rise by 2 percent, and they agree on an interest rate of 4 percent. The first 2 points only make up for the higher prices. The other 2 points are the real gain.
+
+**Predict:** prices rise by 7 percent, and nobody expected this. The lender still gets back 104 coins. Who is happy, the lender or the borrower?
+
+**Try this:** move **π** from 2 to 7. The letter π stands for inflation.""",
+    ("python", "pm.loan().plot()"),
+    """**What happened?** The 104 coins buy only 48.6 units, and the lender gave away 50. The real rate is −3 percent. The borrower wins what the lender loses.
+
+**Your task:** now move **expected π** to 7 too. Both sides know that prices will rise. Which interest rate do they agree on? Does the lender still lose?
+
+The rate is now 9 percent, and the lender gets what both sides wanted. So the surprise makes winners and losers. Inflation that everybody expects does much less harm.""",
+    """**Write it yourself:** the letter i is the rate that the bank announces, and R is the real rate. You can also type `pi` for π.
+
+**Predict:** what is R when prices rise by 7 percent?""",
+    (
+        "python",
+        'loan = pm.learn.loan("""\n    i = 4          # nominal rate, agreed at the start\n    π = 2          # inflation during the year\n    R = ?          # real rate of the lender\n    i = R + π\n""")\n\nloan.change(π=7)',
+    ),
+    """The graph of your equation has the same line as before:""",
+    ("python", "loan.plot()"),
+    """**Your task:** a loan is one promise in coins, and there are many others. Think of a pension, a rent, and a box of coins under the bed. Who loses in each case when prices rise by surprise?""",
+    """## 4. Why would anybody make too much money?
+
+The government of Islandia spends 20 percent of everything that the island makes. Taxes bring in 15 percent, and another country lends the other 5.
+
+**Predict:** the other country stops lending, and the government pays with new coins. This is only 5 percent of output. How high is inflation?
+
+**Try this:** move **ΔB**, the new loans, from 5 to 0.""",
+    ("python", "pm.budget(loans=5).plot()"),
+    """**What happened?** Inflation jumps to 21 percent. The government uses its new coins once, and every other coin is used four times a year. So the government needs many of them: 20 of every 100 coins are new.
+
+Nobody got a tax bill. But read the sentence about the box with 100 coins. It could buy 50 units, and now it can buy 41. The people with coins have paid. Economists call this the **inflation tax**.
+
+Next year, taxes bring in only 10 percent. New coins have to pay for twice as much.
+
+**Predict:** is inflation twice as high as 21 percent, less than twice, or more? Change the 43, and run the cell.""",
+    ("python", "pm.budget().predict(T=10, π=43)"),
+    """**What happened?** Inflation is 62 percent, almost three times as high. The new coins push prices up, so the government needs even more coins for the same goods, and these push prices up again.
+
+**Try this:** move **T** down to 0, step by step. Then go back to the start, and move **V** up. People who fear inflation spend their coins faster. What does this do to the dotted line, the limit?""",
+    ("python", "pm.budget().plot()"),
+    """**What happened?** The curve becomes steeper and steeper. At the limit, all coins of the island would have to be new. When people spend faster, the limit moves to the left, so new coins can pay for less.
+
+**Write it yourself:** a budget has only three ways to pay.""",
+    (
+        "python",
+        'budget = pm.learn.budget("""\n    G = 20                 # spending, in percent of output\n    T = 15                 # taxes\n    ΔB = 0                 # new loans\n    ΔM = ?                 # paid with new coins\n    G = T + ΔB + ΔM\n    V = 4                  # how often a coin is spent in a year\n    output growth = 3      # the island makes 3 percent more goods\n""")\n\nbudget.plot()',
+    ),
+    """**A question without a right answer:** the government can also spend less, or raise taxes. Which way would you choose, and who would pay then?""",
+    """## 5. Did this ever happen?
+
+In the early 1980s, Bolivia could not get new loans, and its taxes brought in very little. The government paid with new money.
+
+**Predict:** in the worst year, by how many percent did prices rise: 100, 1,000, or 10,000?
+
+On this scale, equal steps up are equal *percentages*, because the years are so different. The green line is money, and the black line is prices. The gray line shows the prices of Brazil.
+
+**Try this:** press **Play**, or move the year.""",
+    ("python", 'pm.money(country="Bolivia", other="Brazil").plot()'),
+    """**What happened?** In 1985, prices rose by 11,750 percent, so they became 118 times as high. Prices followed money, but look at the sentence for 1985: prices rose even more than money. People spent their money on the day they got it, because it was worth less on the next day. So V went up, and here the simple model is wrong.
+
+Now look at 1987. The amount of money almost doubled, and inflation was only 15 percent. Nobody was in a hurry to spend any more, so V went down.
+
+**Your task:** find Israel, Peru, or Ukraine in the list. Did very high inflation end there too?""",
+    """## 6. Do prices follow money in normal countries?
+
+You see 91 countries, and each one is a point. The black line is the model: inflation is the growth of money minus the growth of output.
+
+**Predict:** in which data is the link closer, in one year or in the average of 30 years?
+
+**Try this:** press **Play**. The average covers more and more years.""",
+    ("python", 'pm.money().plot("world", country="Bolivia")'),
+    """**What happened?** In one year, the points are a wide cloud. In the average of 30 years, they come together: countries with more new money have more inflation. So the model is a guide for many years, and not for next year.
+
+Two warnings:
+
+- Most points are below the line. In many countries people keep more money in the bank as they get richer, so V falls slowly.
+- The graph shows a link and not a cause. When prices rise, people also ask for larger loans, and the loans of banks are new money too.
+
+**Your task:** move **output growth**. Which number brings the line into the middle of the points?""",
+    """## 7. Do real banks pay enough?
+
+Section 3 said that the interest rate should be higher where prices rise faster. Here are twelve countries, with averages of many years.
+
+**Try this:** move **R** to 0. On this line, savings keep their value and gain nothing.""",
+    ("python", 'pm.loan().plot("world", country="Turkey")'),
+    """**What happened?** Banks pay more where prices rise faster, as the model says. But in five of the twelve countries they paid less than inflation. Savers there lost a little every year.
+
+And a surprise? Here is Turkey, year by year.
+
+**Predict:** in how many of these 30 years did savings in a bank lose value? Press **Play** and count.""",
+    ("python", 'pm.loan(country="Turkey").plot()'),
+    """**What happened?** Savers lost in 6 of the 30 years. By far the worst one was 2022: prices rose by 72 percent, and banks paid 27. After one year, the savings could buy about a quarter less. This is the lender of Section 3 in real life.""",
+    """## 8. Can new money also bring jobs?
+
+So far, money changed only prices. Over many years, this is a good first answer. But some prices and wages stay the same for a while, because people have a contract.
+
+Firms on this island need fewer people than before. A contract says that each worker gets 12 coins, and this buys 6 units. So the wage cannot fall, and 30 people find no job.
+
+Now new coins push all prices up by 20 percent. The same 12 coins buy only 5 units.
+
+**Predict:** what happens to the number of jobs?
+
+**Try this:** move **floor**, the lowest wage in goods, from 6 to 5.""",
+    ("python", "pm.labor(floor=6, demand=170).plot()"),
+    """**What happened?** 20 more people have a job, although nobody changed a contract. The price of this: the 50 people who already had a job can buy less.
+
+It works only until the next contract. Then workers ask for more coins, because everything costs more. In the long run, only the higher prices are left.""",
+    """## 9. Your own experiment
+
+1. The central bank stops and makes no new coins at all. The island still makes more goods each year. What do prices do? Use `pm.money(money=0).plot()`.
+2. The bank makes *fewer* coins than people expected, so inflation is lower than both sides of a loan thought. Who wins now? Use `pm.loan(expected=5, inflation=1).plot()`.
+3. Write one question of your own that a slider can answer. Predict, move, and explain the result in two sentences.""",
+    """## 10. Extra: the same results in plain Python
+
+You can skip this part. It shows that the library hides nothing. One loop follows money, goods, and prices for ten years:""",
+    (
+        "python",
+        'import plotly.graph_objects as go\n\nM, V, Y = 342, 4, 684\nyears, prices = [], []\n\nfor year in range(11):\n    years.append(year)\n    prices.append(M * V / Y)\n    M = M * 1.05  # 5 percent more coins\n    Y = Y * 1.03  # 3 percent more goods\n\nfig = go.Figure()\nfig.add_scatter(x=years, y=prices, mode="lines+markers")\nfig.update_layout(\n    title="Prices in Islandia",\n    xaxis_title="Year",\n    yaxis_title="Price of one unit, P (coins)",\n    template="plotly_white",\n)\nfig',
+    ),
+    """The budget needs a function. It turns the hole in the budget into inflation, in three small steps:""",
+    (
+        "python",
+        'def inflation(hole, V=4, growth=3):\n    new = V * hole  # new ones among every 100 coins\n    money = 100 / (100 - new)  # how many times as much money as before\n    return 100 * money / (1 + growth / 100) - 100\n\n\nfor hole in [5, 10, 15, 20]:\n    print(f"{hole} percent of output: inflation of {inflation(hole):.0f} percent")',
+    ),
+    """The library gives the same numbers:""",
+    (
+        "python",
+        'print("price after ten years, one line:    ", round(pm.money(money=5).simulate(years=10).table["P"].iloc[-1], 6))\nprint("price after ten years, plain Python:", round(prices[-1], 6))\nprint("inflation with a hole of 10, one line:    ", round(pm.budget(T=10)["π"], 6))\nprint("inflation with a hole of 10, plain Python:", round(inflation(10), 6))',
+    ),
+    "The numbers on money, prices, and interest come from the World Development Indicators of the World Bank (series FM.LBL.BMNY.ZG, FM.LBL.BMNY.CN, FP.CPI.TOTL.ZG, and FR.INR.DPST, CC BY 4.0), which takes them from the International Monetary Fund. Money means cash and most deposits in banks. It is counted at the end of a year, and prices are averages of a year, so the two do not fit exactly when prices change fast. The growth of output comes from the Penn World Table 11.0 (Feenstra, Inklaar and Timmer 2015, CC BY 4.0).",
+]
+
+
 MOVE = [
     f"""# What happens if ...?
 
@@ -950,6 +1135,7 @@ NOTEBOOKS = {
     "try-the-model-of-saving": SAVING,
     "try-the-model-of-ideas": IDEAS,
     "try-the-model-of-jobs": JOBS,
+    "try-the-model-of-money": MONEY,
     "move-an-economy": MOVE,
     "money-trade-and-the-world": WORLD,
     "models-and-real-countries": REAL,

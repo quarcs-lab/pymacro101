@@ -173,9 +173,22 @@ def test_the_rates_are_not_in_the_library(monkeypatch):
     assert not [n for n in names if "rate" in n and n != "deposit_rates.csv"]
     assert "own terms" in pm.data("central banks").attrs["source"]
 
-    def broken(*_args, **_more):
-        raise urllib.error.URLError("no internet")
+    asked, waits = [], []
 
-    monkeypatch.setattr(pd, "read_csv", broken)
-    with pytest.raises(ConnectionError, match="Check your connection"):
+    def busy(address):
+        asked.append(address)
+        if len(asked) < 4:
+            raise urllib.error.URLError("busy")
+        return pd.DataFrame({"a": [1]})
+
+    monkeypatch.setattr(_data, "_download", busy)
+    monkeypatch.setattr(_data.time, "sleep", waits.append)
+    assert len(_data._from_the_internet(_data.RATES_AT)) == 1 and waits == [0, 1]
+    assert asked == [*_data.RATES_AT] * 2 and all("54d0999" in a for a in asked)
+
+    def broken(_address):
+        raise urllib.error.HTTPError("", 503, "too many people", {}, None)
+
+    monkeypatch.setattr(_data, "_download", broken)
+    with pytest.raises(ConnectionError, match="run this cell again"):
         _data._monthly_rates.__wrapped__()

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from functools import lru_cache
 from importlib.resources import files
+from urllib.request import urlopen
 
 import numpy as np
 import pandas as pd
@@ -23,10 +25,11 @@ RATES = (
     "Board of Governors of the Federal Reserve System, effective federal funds rate"
 )
 READ = "The rates come from the public files of the book Macro 102. They are not a part of this library, and the BIS has its own terms of use"
-RATES_AT = (
-    "https://raw.githubusercontent.com/quarcs-lab/macro102-site/54d0999aa0e8e5dae9bc2c8fa568dcefc96e19a4"
-    "/data/ch12/policy_rates_monthly.csv"
+RATES_AT = (  # the same file at two places, because one of them can be busy when a whole class opens it
+    "https://raw.githubusercontent.com/quarcs-lab/macro102-site/54d0999aa0e8e5dae9bc2c8fa568dcefc96e19a4/data/ch12/policy_rates_monthly.csv",
+    "https://cdn.jsdelivr.net/gh/quarcs-lab/macro102-site@54d0999aa0e8e5dae9bc2c8fa568dcefc96e19a4/data/ch12/policy_rates_monthly.csv",
 )
+WAITS = (0, 1, 3, 6)  # seconds before each round
 PAPERS = "The original papers for each country are in the source sheet of the database: doi.org/10.34894/INZBF2"
 
 
@@ -154,16 +157,30 @@ def _unemployment() -> pd.DataFrame:
     return _by_country(_file("unemployment.csv"))
 
 
+def _download(address: str) -> pd.DataFrame:
+    with urlopen(address, timeout=20) as page:
+        return pd.read_csv(page)
+
+
+def _from_the_internet(addresses: tuple[str, ...]) -> pd.DataFrame:
+    """A table from the first address that answers. A busy server often answers a few seconds later."""
+    for wait in WAITS:
+        time.sleep(wait)
+        for address in addresses:
+            try:
+                return _download(address)
+            except OSError as error:
+                last = error
+    raise ConnectionError(
+        "The rates of real central banks come from the internet, and the library could not read them now. "
+        "Wait a minute, and run this cell again. All other tables work without the internet."
+    ) from last
+
+
 @lru_cache
 def _monthly_rates() -> pd.DataFrame:
     """The rates of central banks, month by month. The BIS has its own terms, so the library reads them from the internet."""
-    try:
-        d = pd.read_csv(RATES_AT, usecols=["iso3", "country", "date", "policy_rate"])
-    except OSError as error:
-        raise ConnectionError(
-            "The rates of real central banks come from the internet, and the library could not read them. "
-            "Check your connection and try again. All other tables work without the internet."
-        ) from error
+    d = _from_the_internet(RATES_AT)[["iso3", "country", "date", "policy_rate"]]
     return d.assign(month=d.date.str[:7], country=d.country.replace({"Turkey": "Türkiye", "Korea": "South Korea"}))
 
 

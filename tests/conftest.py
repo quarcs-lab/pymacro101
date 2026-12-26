@@ -25,11 +25,4 @@ def invented() -> pd.DataFrame:
 
 
 # test_live.py draws its graphs while pytest collects the tests, so this happens here and not in a fixture
-read_csv = _data.pd.read_csv
-
-
-def instead(source, *args, **more):
-    return invented() if source == _data.RATES_AT else read_csv(source, *args, **more)
-
-
-_data.pd.read_csv = instead
+_data._download = lambda address: invented()

@@ -1,5 +1,9 @@
 # Changes
 
+## 0.17.1
+
+- The rates of real central banks load more safely. When the first server is busy, the library asks a second one, waits a few seconds, and tries again.
+
 ## 0.17.0
 
 - A new notebook, "Run the central bank", is a lesson about the rate that closes a gap, expected inflation, late help, and the limit at zero. Students play the central bank, let the computer find their rate, and look at 39 real central banks.

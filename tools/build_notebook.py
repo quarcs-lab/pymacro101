@@ -2181,7 +2181,7 @@ The graph does not show what each idea costs. Somebody has to pay for the work l
 **Your decision:** choose one of the three ideas. Write one sentence for it, and one sentence against it.""",
     """## 11. Four real central banks
 
-Enough of islands. The next cell loads the interest rates of real central banks from the internet. Each number is the rate in December.
+Enough of islands. The next cell loads the interest rates of real central banks from the internet. Each number is the rate in December. If the server is busy, wait a minute and run the cell again.
 
 **Predict:** 2008, 2009, and 2020 were bad years in most of the world. What should the lines do in these years?""",
     (

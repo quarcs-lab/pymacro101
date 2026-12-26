@@ -15,37 +15,60 @@ import pandas as pd
 
 from pymacro101 import _equations as eq
 from pymacro101._draw import Drawing, diamond
-from pymacro101._live import Engine, Graph, calc, if_positive, said, words
-from pymacro101._look import GUESS
+from pymacro101._live import Engine, Graph, calc, if_positive, labels, said, when, words
+from pymacro101._look import BLUE, GUESS, INK, axis
+from pymacro101._table import Table
 from pymacro101._words import capital, clean, show, suggest, typed
 
 
 class Result:
-    """What a command gives back: it shows itself as a table, and `.plot()` draws it.
+    """What a command gives back. A notebook shows it as a table.
 
-    `.table` is the same table for pandas, with all decimals.
+    result.table()      the table, and .table("y", every=10) shows only some columns and rows
+    result.plot()       the graph
+    result.data         the numbers for pandas, with all decimals: result.data["y"]
     """
 
-    def __init__(self, title: str, table: pd.DataFrame, draw: Callable | None = None, text: str = ""):
-        self.title, self.table, self.text, self._draw = title, table, text, draw
+    def __init__(
+        self,
+        title: str,
+        data: pd.DataFrame,
+        draw: Callable | None = None,
+        text: str = "",
+        meaning: dict[str, str] | None = None,
+        main: str | None = None,
+        note: str = "",
+    ):
+        self.title, self.data, self.text, self._draw = title, data, text, draw
+        self._more = {"meaning": meaning, "main": main, "note": note}
 
     def plot(self, *args, **options) -> Graph:
         """Draw the result as an interactive graph."""
         if self._draw is None:
-            raise ValueError("This result has no graph. Use .table to see its numbers.")
+            raise ValueError("This result has no graph. Use .table() to see its numbers.")
         return self._draw(*args, **options)
 
-    def _words(self) -> pd.DataFrame:
-        table = self.table.map(show)
-        table.index = [show(i) for i in table.index]
-        return table
+    def table(self, *columns: str, every: int | None = None) -> Table:
+        """The numbers as a table. A long table shows only some of its years.
+
+        columns: only some of the letters, for example .table("k", "y")
+        every: .table(every=10) shows every tenth year, and .table(every=1) shows all of them
+        """
+        data = self.data
+        if columns:
+            wanted = [eq.GREEK.get(i, i) for i in columns]
+            here = list(data.index) if "meaning" in data else list(data.columns)
+            for i in wanted:
+                if i not in here:
+                    raise ValueError(f"The table has no {i!r}.{suggest(i, here)} It has: {', '.join(here)}.")
+            data = data.loc[wanted] if "meaning" in data else data[wanted]
+        return Table(self.title, data, self.text, every=every, **self._more)
 
     def __repr__(self) -> str:
-        return "\n".join(x for x in (self.title, self._words().to_string(), self.text) if x)
+        return repr(self.table())
 
     def _repr_html_(self) -> str:
-        below = f"<p>{html.escape(self.text)}</p>" if self.text else ""
-        return f"<p><b>{html.escape(self.title)}</b></p>{self._words().to_html()}{below}"
+        return self.table()._repr_html_()
 
 
 class Maths:
@@ -120,9 +143,11 @@ class Model:
     waits: dict[str, str] = {}  # a slider that does nothing while another letter is zero
     keywords: tuple[str, ...] = ()  # the numbers that the short form also has
     arguments: dict[str, str] = {}  # their names in the short form, when they differ
+    also: dict[str, str] = {}  # other names that the short form accepts
     example = ""
     hidden: tuple[str, ...] = ()
     columns: tuple[str, ...] = ()  # results that a table over the years always shows, also when they stand still
+    main = ""  # the result that a table over the years marks, and that its graph draws
     unit = ""  # stands after the name of an axis
     time = "year"
     years = 50  # how far a graph over time goes
@@ -239,6 +264,17 @@ class Model:
             return ""
         return Graph(d.engine, None, d.state, _only_story(d.story([d.outcome(main)], list(self._numbers), "", []))).text
 
+    def table(self, *letters: str, years: int | None = None, every: int | None = None, **values) -> Table:
+        """The numbers of the model as a table. The graph is `.plot()`.
+
+        islandia.table()                    every number, with its letter and its meaning
+        islandia.table(k=[1, 8, 27])        three experiments, one in each row
+        islandia.table(years=50)            fifty years, for a model with time
+        islandia.table("y", years=50, every=10)     only income, and only every tenth year
+        """
+        result = self.solve() if years is None and not values else self.simulate(years, **values)
+        return result.table(*letters, every=every)
+
     def equations(self) -> Maths:
         """The equations of the model, as in a book."""
         return Maths(
@@ -263,6 +299,8 @@ class Model:
                     if x.name
                     else f"{eq.write(x.left, style, said_as)} = {eq.write(x.right, style, said_as)}"
                 )
+                if style == "text":
+                    middle, answer = middle.replace("-", "−"), answer.replace("-", "−")
                 both.append(
                     f"{eq.write(x, style)} = {middle} = {answer}" if x.name else f"{eq.write(x, style)}:  {middle}"
                 )
@@ -321,6 +359,7 @@ class Model:
     def _own_names(self, numbers: dict[str, object]) -> dict[str, object]:
         """The short form writes inflation and years, and the model writes π and years of a."""
         short = {word: letter for letter, word in self.arguments.items() if letter in self._numbers}
+        short |= {word: letter for word, letter in self.also.items() if letter in self._numbers}
         short |= {letter.replace(" ", "_"): letter for letter in (*self._values, *self._numbers) if " " in letter}
         return {short.get(i, eq.GREEK.get(i, i)): v for i, v in numbers.items()}
 
@@ -572,6 +611,10 @@ class Model:
         years = self._how_long(years, values)
         values = self._own_names(values)
         if years is not None:
+            if int(years) != years or not 1 <= years <= 2000:
+                raise ValueError(
+                    f"{self.time}s= needs a whole number from 1 to 2,000, such as {self.time}s=10, not {years!r}."
+                )
             return self._simulate_years(int(years), values)
         if len(values) != 1:
             raise ValueError(
@@ -592,7 +635,9 @@ class Model:
             before._before = None
             return before._drawing(letter, y).curve(letter, y, values=chosen)
 
-        return Result(f"{self.place}, with several values of {letter}", table, draw)
+        return Result(
+            f"{self.place}, with several values of {letter}", table, draw, "", self.meaning, self._usual(table)
+        )
 
     def _how_long(self, years: int | None, more: dict) -> int | None:
         """The number of years, or of months in a model that counts months. The word years works in every model."""
@@ -605,9 +650,14 @@ class Model:
                 years = more.pop(unit)
         return years
 
+    def _usual(self, table: pd.DataFrame) -> str | None:
+        """The most important column of a table."""
+        if self.main in table:
+            return self.main
+        return next((b for _, b in self.axes if b in table), table.columns[-1] if len(table.columns) else None)
+
     def _column(self, table: pd.DataFrame, y: str | None) -> str:
-        usual = next((b for _, b in self.axes if b in table), table.columns[-1])
-        y = eq.GREEK.get(y, y) if y else usual
+        y = eq.GREEK.get(y, y) if y else self._usual(table)
         if y not in table:
             raise ValueError(f"The table has no {y!r}. You can draw: {', '.join(table.columns)}.")
         return y
@@ -644,17 +694,30 @@ class Model:
             """Draw one letter of the table."""
             return Drawing(self, plan=plan).path(self._column(table, y), years, self.time)
 
-        return Result(f"{self.place}, {years} {self.time}s", table, draw)
+        return Result(f"{self.place}, {years} {self.time}s", table, draw, "", self.meaning, self._usual(table))
 
     def compare(self, *others) -> Result:
         """The numbers of several economies, side by side."""
+        if not others:
+            raise ValueError("Compare with at least one other economy, for example mainland.compare(islandia).")
+        for o in others:
+            if (
+                not isinstance(o, Model)
+                or not set(o._letters()) & set(self._letters())
+                or type(o).graphs != type(self).graphs
+            ):
+                raise ValueError(
+                    f"{o.name if isinstance(o, Model) else repr(o)} is a different kind of model, so there is nothing to compare."
+                )
         models = [self, *others]
         letters = [i for i in self._letters() if all(i in m._letters() for m in models)]
         table = pd.DataFrame({m.name: [m[i] for i in letters] for m in models}, index=pd.Index(letters))
         table.insert(0, "meaning", [self.meaning.get(i, "") for i in letters])
-        draw = None
-        if len(others) == 1 and "path" in self.graphs and type(others[0]) is type(self) and eq.moves(self._lines):
+        time = "path" in self.graphs and bool(eq.moves(self._lines))
+        if len(others) == 1 and time and type(others[0]) is type(self):
             draw = lambda: self._draw_beside(others[0])  # noqa: E731
+        else:
+            draw = lambda y=None: self._draw_bars(models, y)  # noqa: E731
         return Result(" and ".join(m.name for m in models), table, draw)
 
     def _draw_beside(self, other) -> Graph:
@@ -668,6 +731,55 @@ class Model:
             story["late"] = f" after {self.years} {self.time}s"
             story["outcomes"] = [o | {"words": o["words"].replace(story["late"], "")} for o in story["outcomes"]]
         return graph
+
+    def _draw_bars(self, models: list[Model], y: str | None = None) -> Graph:
+        """One result of several economies, as bars. A slider moves all of them in the same way."""
+        same = [[eq.text(x) for x in m._lines if not x.is_number] for m in models]
+        if any(rows != same[0] or m.inputs != self.inputs for rows, m in zip(same, models, strict=True)):
+            raise ValueError("These economies have different equations, so no graph shows all of them. Use .table() to see their numbers.")  # fmt: skip
+        me = copy.copy(self)
+        me._before = None
+        d = Drawing(me)
+        results = [i for i in self._letters() if i not in self._numbers]
+        y = self._column(pd.DataFrame(columns=results), y)
+        own = [i for i in self.inputs if len({m[i] for m in models}) > 1]
+        late = {"year": self.years} if eq.moves(self._lines) and not y.endswith("*") else {}
+        now, start = ([d.now(y, at={i: m[i] for i in own}, **late, **more) for m in models] for more in ({}, {"start": True}))  # fmt: skip
+        letters = [i for i in d.needs(y) if i not in own]
+        d.shift = letters
+        names = [m.name for m in models]
+        d.data += [
+            {
+                "type": "bar",
+                "x": names,
+                "y": now,
+                "width": 0.55,
+                "marker": {"color": BLUE},
+                "text": labels(now),
+                "textposition": "outside",
+                "cliponaxis": False,
+                "hovertemplate": f"%{{x}}<br>{y} = %{{y:.3~g}}<extra></extra>",
+            },
+            {
+                "type": "scatter",
+                "mode": "markers",
+                "x": names,
+                "y": start,
+                "marker": {"symbol": "line-ew", "size": 40, "line": {"color": INK, "width": 2.4}},
+                "hovertemplate": "<b>start</b><br>%{y:.3~g}<extra></extra>",
+                "visible": when(letters, True, False),
+            },
+        ]
+        d.layout["xaxis"] = axis("", showgrid=False)
+        d.layout["yaxis"] = axis(d.axis(y), range=d.range(start, now, 1.3))
+        d.layout["margin"] |= {"r": 24}
+        what = self.meaning.get(y) or y
+        when_ = f" after {self.years} {self.time}s" if late else ""
+        still = "Move a slider. Which of them changes most?" if letters else "Which one is higher, and why?"
+        note = {"moved": letters, "text": "The black marks show the start."}
+        return d.finish(
+            f"{capital(what)}{when_}, side by side", d.story([], letters, still, [note]), d.sliders(letters)
+        )
 
     def check(self) -> Check:
         """Compare your equations with the model of the library, line by line and with many numbers."""

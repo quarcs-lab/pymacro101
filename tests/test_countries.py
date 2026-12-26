@@ -68,11 +68,11 @@ def test_the_trend_bends_more_and_more():
 
 def test_the_cycle_of_a_country_and_of_a_student():
     japan = pm.cycle(country="Japan")
-    assert japan.table.gap.idxmin() == "2009"
+    assert japan.data.gap.idxmin() == "2009"
     assert "The worst year is 2009" in japan.plot().text
     assert "falls" in japan.change(bend=5).plot().text
     own = pd.Series([10, 11, 12, 11, 13, 14], index=range(2001, 2007))
-    assert list(pm.cycle(output=own, name="My town").table.index) == [str(y) for y in range(2001, 2007)]
+    assert list(pm.cycle(output=own, name="My town").data.index) == [str(y) for y in range(2001, 2007)]
 
 
 def test_an_average_is_a_steady_rate():
@@ -98,16 +98,16 @@ def test_the_dollar_follows_the_difference_of_inflation():
 
 def test_a_change_without_a_slider_also_gets_its_finding():
     text = pm.money().change(M=684).plot().text
-    assert "the price level today rises from 2 to 4" in text
+    assert "the price of one unit today rises from 2 to 4" in text
     assert "?" not in text
     assert "4 more apples" in pm.trade().change(n=1).plot().text
     assert "nominal GDP rises from 100 to 200" in pm.accounts().change(P=2).plot().text
 
 
 def test_a_table_over_the_years_keeps_the_main_results():
-    table = pm.economy().simulate(years=3).table
+    table = pm.economy().simulate(years=3).data
     assert {"k", "y", "potential y", "x", "π"} <= set(table.columns)
-    assert {"x", "π"} <= set(pm.shocks().simulate(years=3).table.columns)
+    assert {"x", "π"} <= set(pm.shocks().simulate(years=3).data.columns)
 
 
 def test_a_message_names_what_a_student_can_type():
@@ -140,21 +140,24 @@ def test_steady_growth_finds_the_average_of_a_country():
     assert "You found it" in korea.change(growth=2.6).plot().text
     assert "too little" in korea.change(growth=1.5).plot().text
     assert "too much" in korea.change(growth=5).plot().text
-    assert korea.table.loc["1955", "income"] < korea.table.loc["1955", "Ghana"]
-    assert korea.table.loc["2022", "income"] > 9 * korea.table.loc["2022", "Ghana"]
-    assert korea.change(growth=2.6).table["steady growth"].iloc[-1] == pytest.approx(1058 * 1.026**152)
+    assert korea.data.loc["1955", "income"] < korea.data.loc["1955", "Ghana"]
+    assert korea.data.loc["2022", "income"] > 9 * korea.data.loc["2022", "Ghana"]
+    assert korea.change(growth=2.6).data["steady growth"].iloc[-1] == pytest.approx(1058 * 1.026**152)
 
 
 def test_only_similar_countries_catch_up():
     """The notebook says so, and this is the evidence for every first year of the graph."""
     from pymacro101.models.countries import FOUNDERS
 
-    (income,) = full_years("income", ("income",), 1950, 2022)
-    assert income.shape == (73, 142)
+    every = pm.data("income").pivot(index="year", columns="country", values="income")
+    income = every.loc[1960:, every.loc[[1960, 2022]].notna().all()]
+    assert income.shape == (63, 149)
+    assert full_years("income", ("income",), 1960, 2022)[0].shape == (63, 148)  # one country misses two years
     assert set(FOUNDERS) <= set(income.columns)
-    for year in range(1950, 2003):
+    for year in range(1960, 2003):
         growth = 100 * ((income.loc[2022] / income.loc[year]) ** (1 / (2022 - year)) - 1)
         first = np.log2(income.loc[year])
+        growth, first = growth.dropna(), first.dropna()
         assert growth.between(-6, 9).all()  # every country stays in the picture
         assert np.polyfit(first[FOUNDERS], growth[FOUNDERS], 1)[0] < -0.4
         assert abs(np.polyfit(first, growth, 1)[0]) < 0.15

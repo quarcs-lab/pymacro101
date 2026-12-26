@@ -21,7 +21,7 @@ ISLANDIA = """
 def test_the_typed_model():
     islandia = pm.learn.production(ISLANDIA)
     assert repr(islandia.steps()) == "y = A k^(1/3) = 2 × 8^(1/3) = 4   # income per person"
-    assert repr(islandia.change("A = 6").steps()) == "y = A k^(1/3) = 6 × 8^(1/3) = 12   # income per person"
+    assert repr(islandia.change(A=6).steps()) == "y = A k^(1/3) = 6 × 8^(1/3) = 12   # income per person"
     assert islandia.plot().title == "Income per person in Islandia"
 
 
@@ -40,10 +40,10 @@ def test_the_two_graphs():
 def test_the_comparison_of_countries():
     usa = pm.production(country="United States")
     assert repr(usa.compare("Poland", "Brazil", "India")).splitlines() == [
-        "United States compared with",
+        "How many times as high is income in the United States?",
         "       income gap from productivity from tools",
-        "Poland       1.86               1.4       1.33",
-        "Brazil        3.9              2.74       1.43",
+        "Poland       1.86              1.40       1.33",
+        "Brazil       3.90              2.74       1.43",
         "India        8.15              4.36       1.87",
         "In each row, the income gap is the part from productivity times the part from tools.",
     ]
@@ -74,11 +74,11 @@ def test_the_typed_model_of_saving():
     assert repr(island.simulate(years=5)).splitlines() == [
         "Islandia, 5 years",
         "      k     y     Δk",
-        "0     1     2    0.3",
-        "1   1.3  2.18  0.307",
+        "0  1.00  2.00  0.300",
+        "1  1.30  2.18  0.307",
         "2  1.61  2.34  0.308",
         "3  1.91  2.48  0.305",
-        "4  2.22  2.61    0.3",
+        "4  2.22  2.61  0.300",
         "5  2.52  2.72  0.292",
     ]
 
@@ -97,15 +97,15 @@ def test_the_graphs_of_saving():
     assert pm.saving().plot("rest").title == "Saving and income at rest in Islandia"
     assert [s["letter"] for s in pm.saving().plot("rest")._picture.sliders] == ["A", "s", "d"]
     world = pm.saving().plot("world")
-    assert world.title == "Do poor countries catch up? 142 countries"
-    assert "From 1950 to 2022, Japan grew by 3.6 percent a year" in world.text
+    assert world.title == "Do poor countries catch up? 149 countries"
+    assert "From 1960 to 2022, Japan grew by 2.9 percent a year" in world.text
 
 
 def test_the_numbers_of_saving():
     """The numbers that a notebook or a printed page says about these graphs."""
 
     def path(**numbers):
-        return pm.saving(**numbers).simulate(years=60).table["y"]
+        return pm.saving(**numbers).simulate(years=60).data["y"]
 
     storm, more = path(k=1), path(k=8, s=0.3)
     assert [round(storm[t], 1) for t in (0, 20, 60)] == [2, 3.6, 4]
@@ -126,7 +126,7 @@ def test_the_program_of_saving():
     names: dict = {}
     exec(str(code), names)  # the program that a student copies
     assert "for year in range(50):" in str(code)
-    assert names["k"] == pytest.approx(pm.saving(k=1).simulate(years=50).table["k"].iloc[-1])
+    assert names["k"] == pytest.approx(pm.saving(k=1).simulate(years=50).data["k"].iloc[-1])
 
 
 IDEAS = """
@@ -146,11 +146,11 @@ def test_the_typed_model_of_ideas():
     assert repr(island.simulate(years=5)).splitlines() == [
         "Islandia, 5 years",
         "        L       A    ΔA    ΔL     y",
-        "0     100     125   2.5     2  4.75",
-        "1     102   127.5  2.55  2.04  4.78",
-        "2  104.04  130.05   2.6  2.08  4.81",
+        "0  100.00  125.00  2.50  2.00  4.75",
+        "1  102.00  127.50  2.55  2.04  4.78",
+        "2  104.04  130.05  2.60  2.08  4.81",
         "3  106.12  132.65  2.65  2.12  4.84",
-        "4  108.24   135.3  2.71  2.16  4.88",
+        "4  108.24  135.30  2.71  2.16  4.88",
         "5  110.41  138.01  2.76  2.21  4.91",
     ]
     assert island.check().good
@@ -170,7 +170,7 @@ def test_the_graphs_of_ideas():
     assert "16.5 percent higher" in more and "lower for 10 years, and then it is higher" in more
     assert "23 percent higher" in now.change(z=1).plot().text
     assert "17.1 percent lower" in now.change(z=0.25).plot().text
-    assert pm.ideas(z=0.5, n=0.01, L=100, A=125).simulate(years=100).table["y"][100] == pytest.approx(7.79, abs=0.005)
+    assert pm.ideas(z=0.5, n=0.01, L=100, A=125).simulate(years=100).data["y"][100] == pytest.approx(7.79, abs=0.005)
 
 
 def test_the_start_numbers_of_ideas():
@@ -179,7 +179,7 @@ def test_the_start_numbers_of_ideas():
 
 
 def test_growth_from_saving_and_from_ideas():
-    table = pm.ideas(**ISLAND).compare(pm.saving(k=1)).table
+    table = pm.ideas(**ISLAND).compare(pm.saving(k=1)).data
     first, last = table.loc[1], table.loc[60]
     assert [round(first[f"growth, {i}"], 2) for i in ("saving", "ideas")] == [9.14, 0.66]
     assert [round(last[f"growth, {i}"], 2) for i in ("saving", "ideas")] == [0.04, 0.66]
@@ -209,13 +209,13 @@ def test_the_numbers_of_ideas():
     """The numbers that a notebook or a printed page says about these graphs."""
 
     def path(**numbers):
-        return pm.ideas(**numbers).simulate(years=120).table["y"]
+        return pm.ideas(**numbers).simulate(years=120).data["y"]
 
     now, alone, more = path(), path(n=0), path(share=0.25)
     assert [round(100 * (alone[t + 1] / alone[t] - 1), 2) for t in (50, 100)] == [0.33, 0.22]
     assert (round(now[100], 2), now[105] / now[0] < 2 < now[106] / now[0]) == (9.19, True)
     assert more[15] < now[15] and more[16] > now[16]
-    both = pm.ideas().compare(pm.saving(k=1)).table
+    both = pm.ideas().compare(pm.saving(k=1)).data
     assert [bool(both["income, ideas"][t] > both["income, saving"][t]) for t in (103, 106)] == [False, True]
     assert [round(pm.saving(A=a)["y*"], 2) for a in (2, 3, 4)] == [4, 7.35, 11.31]
 
@@ -293,14 +293,14 @@ def test_the_graph_of_the_market_keeps_its_scale():
 
 def test_the_months_of_unemployment():
     typed, short = pm.learn.jobs(JOBS), pm.jobs(s=0.01, f=0.19, u=10)
-    lines = ["Islandia, 6 months", "      u      Δu", "0    10      -1", "1     9    -0.8", "2   8.2   -0.64"]
-    lines += ["3  7.56  -0.512", "4  7.05   -0.41", "5  6.64  -0.328", "6  6.31  -0.262"]
+    lines = ["Islandia, 6 months", "       u     Δu", "0  10.00  −1.00", "1   9.00  −0.80", "2   8.20  −0.64"]
+    lines += ["3   7.56  −0.51", "4   7.05  −0.41", "5   6.64  −0.33", "6   6.31  −0.26"]
     assert repr(typed.simulate(years=6)).splitlines() == repr(typed.simulate(months=6)).splitlines() == lines
-    table = short.simulate(months=12).table
+    table = short.simulate(months=12).data
     assert round(table["u"][12], 1) == 5.3
     law = short.change(s=0.005, f=0.095)
     assert (law["u*"], round(law.search, 1), round(short.search, 1)) == (5, 10.5, 5.3)
-    assert round(law.simulate(months=12).table["u"][12], 1) == 6.4
+    assert round(law.simulate(months=12).data["u"][12], 1) == 6.4
     assert "for month in range(9)" in repr(short.python(months=9)) and "for month in range(50)" in repr(short.python())
     for wrong in (lambda: pm.saving().simulate(months=3), lambda: short.simulate(years=3, months=3)):
         with pytest.raises(ValueError, match="years"):
@@ -383,10 +383,10 @@ def test_money_and_prices():
 
 def test_a_loan_in_coins_and_in_goods():
     lines = ["My model, π = 7", "meaning start now", "i nominal rate, agreed at the start 4 4"]
-    lines += ["π inflation during the year 2 7", "R real rate of the lender 2 -3"]
+    lines += ["π inflation during the year 2 7", "R real rate of the lender 2 −3"]
     lines += ["With π = 7 instead of 2, the real rate of the lender falls from 2 to −3."]
     assert " ".join(repr(pm.learn.model(LOAN).change(π=7)).split()) == " ".join(lines)
-    assert "R real rate of the lender 2 -3" in " ".join(repr(pm.learn.loan(LOAN).change(π=7)).split())
+    assert "R real rate of the lender 2 −3" in " ".join(repr(pm.learn.loan(LOAN).change(π=7)).split())
     loan = pm.loan()
     bad, known = loan.change(inflation=7), pm.loan(expected=7, inflation=7)
     assert (loan.i, loan.R, bad.R, known.i, known.R, loan.change(inflation=1).R) == (4, 2, -3, 9, 2, 3)
@@ -424,23 +424,23 @@ def test_a_government_that_pays_with_new_coins():
 
 def test_money_and_interest_in_real_countries():
     bolivia = pm.money(country="Bolivia", other="Brazil")
-    table = bolivia.table.round()
+    table = bolivia.data.round()
     assert table.loc["1985"].tolist() == [6988, 11750, 226]
     assert (table.inflation["1986"], *table.loc["1987"].tolist()[:2]) == (276, 95, 15)
     text = bolivia.plot().text
     assert "In 1985, money grew by 6,988 percent, and prices rose by 11,750 percent" in text and "V went up" in text
     peaks = {"Ukraine": 4735, "Democratic Republic of the Congo": 23773, "Israel": 373}
-    assert {c: round(pm.money(country=c).table.inflation.max()) for c in peaks} == peaks
+    assert {c: round(pm.money(country=c).data.inflation.max()) for c in peaks} == peaks
     money, prices = full_years("money", ("money_growth", "inflation"), 1994, 2023)
     long = [average_growth(t, 30).rank() for t in (money, prices)]
     assert (len(long[0]), round(long[0].corr(long[1]), 2)) == (91, 0.88)
     assert round(money.loc[2023].rank().corr(prices.loc[2023].rank()), 2) == 0.46
-    turkey = pm.loan(country="Türkiye").table
+    turkey = pm.loan(country="Türkiye").data
     assert turkey.loc["2022"].round().tolist() == [27, 72, -26] and (turkey["savings can buy"] < 0).sum() == 6
     d = pm.data("interest")
     mean = d[d.year >= 2002].groupby("country")[["deposit_rate", "inflation"]].mean()
     assert (len(mean), (mean.inflation > mean.deposit_rate).sum()) == (12, 5)
-    assert mean.loc["Turkey"].round().tolist() == [25, 19]
+    assert mean.loc["Türkiye"].round().tolist() == [25, 19]
     assert "5 of 12 countries are below the line" in pm.loan(real=0).plot("world").text
     for wrong, say in (
         (lambda: pm.loan(country="Peru"), "12 countries: Bolivia"),
@@ -452,6 +452,14 @@ def test_money_and_interest_in_real_countries():
             wrong()
 
 
+def test_the_ten_countries_with_the_lowest_unemployment():
+    """The notebook about jobs says so."""
+    d = pm.data("jobs").sort_values("unemployment").head(10).set_index("country")
+    rich = {"Qatar", "Bahrain"}
+    assert d.income[list(rich)].min() > 0.7 and d.income.drop(list(rich)).max() < 0.4
+    assert d.self_employed.drop(list(rich)).min() > 50
+
+
 def test_new_money_and_jobs():
     """Prices rise by 20 percent, and a contract of 12 coins buys 5 units and not 6."""
     bad = pm.labor(floor=6, demand=170)
@@ -460,7 +468,7 @@ def test_new_money_and_jobs():
 
 PRINTED = {
     "try-the-model-of-money": [
-        "pm.money(money=5).plot()",
+        "pm.money().plot()",
         "pm.learn.money(",
         "islandia.change(M=684)",
         "i = R + π",
@@ -469,14 +477,14 @@ PRINTED = {
         "pm.budget().plot()",
         'pm.money(country="Bolivia", other="Brazil").plot()',
         'pm.money().plot("world", country="Bolivia")',
-        'pm.loan(country="Turkey").plot()',
-        'pm.loan().plot("world", country="Turkey")',
+        'pm.loan(country="Türkiye").plot()',
+        'pm.loan().plot("world", country="Türkiye")',
     ],
     "try-the-production-model": [
         'pm.production(A=2, K=8, L=8).plot("output")',
         "pm.production(A=2, k=8).plot()",
         "islandia.steps()",
-        'islandia.change("A = 6").steps()',
+        "islandia.change(A=6).steps()",
         'usa.compare("Poland", "Brazil", "India"',
     ],
     "try-the-model-of-saving": [

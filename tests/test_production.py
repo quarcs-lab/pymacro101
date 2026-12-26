@@ -82,12 +82,12 @@ def test_change_leaves_the_first_economy_alone(islandia):
 
 
 def test_compare_two_economies(islandia, mainland):
-    row = mainland.compare(islandia).table.loc["Islandia"]
+    row = mainland.compare(islandia).data.loc["Islandia"]
     assert row.tolist() == [6, 3, 2]
 
 
 def test_simulate_many_values():
-    table = pm.production(A=2, k=8).simulate(k=[1, 8, 27]).table
+    table = pm.production(A=2, k=8).simulate(k=[1, 8, 27]).data
     assert table.y.tolist() == [2, 4, 6]
     assert table.index.name == "k"
 
@@ -97,7 +97,7 @@ def test_real_countries():
     assert len(d) == 148
     assert (np.cbrt(d.k) > d.y * (1 + 1e-9)).sum() == 142
     usa = pm.production(country="United States")
-    gaps = usa.compare("Poland", "Brazil", "India").table
+    gaps = usa.compare("Poland", "Brazil", "India").data
     assert gaps["income gap"].round(1).tolist() == [1.9, 3.9, 8.1]
     assert gaps["from productivity"].round(1).tolist() == [1.4, 2.7, 4.4]
     product = gaps["from productivity"] * gaps["from tools"]
@@ -120,13 +120,13 @@ def test_the_library_says_what_it_filled_in():
 
 
 def test_a_change_shows_the_start_and_says_what_it_means(islandia):
-    table = islandia.change(k=64).solve().table
+    table = islandia.change(k=64).solve().data
     assert table.loc["y"].tolist() == ["income per person", 4, 8]
     assert "With 8 times the number of tools, Islandia has twice the income per person." in repr(islandia.change(k=64))
 
 
 def test_a_country_has_no_rent_and_no_wage():
-    assert pm.production(country="Bolivia").solve().table.index.tolist() == ["A", "k", "y"]
+    assert pm.production(country="Bolivia").solve().data.index.tolist() == ["A", "k", "y"]
 
 
 @pytest.mark.parametrize(
@@ -142,7 +142,8 @@ def test_a_country_has_no_rent_and_no_wage():
         (lambda: pm.production(A=2, k=8).change(B=3), "You can change"),
         (lambda: pm.production(A=2, k=8).change(L=3), "describes one person"),
         (lambda: pm.production(A=2, k=8).plot("incme"), "Did you mean 'income'"),
-        (lambda: pm.production(A=2, k=8).plot("world"), "real country"),
+        (lambda: pm.production(country="Japan", other="Japan"), "Both countries are Japan"),
+        (lambda: pm.production(other="Japan"), "come together"),
         (lambda: pm.production(country="Brasil"), "Did you mean 'Brazil'"),
         (lambda: pm.production(country="Venezuela"), "left out"),
         (lambda: pm.production(A=2, k=8).simulate(years=10), "no time"),

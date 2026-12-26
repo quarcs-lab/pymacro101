@@ -9,7 +9,7 @@ import pymacro101 as pm
 
 
 def path(model, letter, years):
-    return model.simulate(years=years).table[letter].tolist()
+    return model.simulate(years=years).data[letter].tolist()
 
 
 def near(value, tol):
@@ -119,7 +119,7 @@ def test_13_9_a_price_shock(v, π1, x1, total):
 @pytest.mark.parametrize(("m", "π1", "x1"), [(0.5, 3, -1), (2, 2.4, -1.6)])
 def test_13_11_a_lower_target(m, π1, x1):
     model = pm.shocks(v=1, m=m, target=4, start=4).change(target=2)
-    table = model.simulate(years=20).table
+    table = model.simulate(years=20).data
     assert table["x"].sum() == near(-2, 0.01) and table["π"].iloc[-1] == near(2, 0.001)
     assert (model["π"], model["x"]) == (near(π1, 0.001), near(x1, 0.001))
 

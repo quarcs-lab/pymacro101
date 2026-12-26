@@ -361,7 +361,7 @@ class Reader:
                 return f"No line says what {word} is. Did you mean {other}? Capital and small letters are different."
         if word == "past" and len(words) > 1:
             return f"No line says what past {words[1]} is. Add the number of last year, such as past {words[1]} = 2."
-        return f"No line says what {word} is. Add a line such as {word} = 2."
+        return f"No line says what {word} is. Add a line such as {word} = 2, or {word} = ? to let the computer find it."
 
 
 def split_into(word: str, names: set[str]) -> list[str]:
@@ -514,7 +514,7 @@ def _side(line: Line, tree: object, values: dict[str, float]) -> float:
 def solve(lines: list[Line], numbers: dict[str, float]) -> tuple[dict[str, float], list[list[Line]]]:
     """All values, and the equations in the order in which they were used.
 
-    The order of the lines does not matter. Equations that need each other, such as demand and supply, stand in
+    The order of the lines does not matter. When several lines are ready, the first one comes first. Equations that need each other, such as demand and supply, stand in
     one group, because they are solved together.
     """
     values, order = dict(numbers), []
@@ -522,7 +522,7 @@ def solve(lines: list[Line], numbers: dict[str, float]) -> tuple[dict[str, float
     while todo:
         ready = [
             x for x in todo if letters_in(x.right) <= values.keys() and (x.name or letters_in(x.left) <= values.keys())
-        ]
+        ][:1]
         for x in ready:
             if x.name:
                 values[x.name] = _side(x, x.right, values)
@@ -583,7 +583,7 @@ def _smallest_group(todo: list[Line], values: dict[str, float]) -> list[Line]:
     if not best:
         unknown = sorted(set().union(*(_needs(x, values) for x in todo)) - values.keys())
         raise EquationError(
-            f"The model has {len(unknown)} unknown letters ({', '.join(unknown)}) but only {len(todo)} equations for them."
+            f"The model has {len(unknown)} unknown letters ({', '.join(unknown)}) but only {len(todo)} {'equation' if len(todo) == 1 else 'equations'} for them."
         )
     return best
 

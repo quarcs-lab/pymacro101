@@ -1,5 +1,36 @@
 # Changes
 
+## 0.12.0
+
+**Tables**
+
+- Every model and every result has `.table()` beside `.plot()`. The tables have a new look, drawn by the package Great Tables: the meaning stands below each letter, numbers below each other have the same decimals, and rows that changed are blue.
+- `islandia.table(years=5)` and `islandia.table(k=[1, 8, 27])` are short forms of `simulate`. `.table("y", every=10)` shows only some letters and years.
+- A long table shows about ten of its years and says so. `every=1` shows all of them.
+- `pm.save(result, "table.tex")` writes a table for a printed book
+- `pm.table({"Japan": 2.6, "Niger": 0.4})` makes a table of your own numbers
+- **Changed:** the numbers for pandas are now in `.data`. Before, they were in `.table`, so write `.data["y"]` in the place of `.table["y"]`.
+
+**Graphs**
+
+- `.compare()` has a graph for every model. Two markets for labor stand beside each other, and one slider moves both.
+- `pm.data("jobs").head(10).plot("unemployment", "self_employed")` draws any table of real data, as bars or as lines over the years
+- `pm.production(country="United States", other="India").plot()` compares two countries, as the other models already do
+- `pm.saving().plot("world")` begins in 1960 and has 149 countries. Before, it began in 1950 and had 142.
+- `pm.jobs().simulate(months=6).plot()` draws the unemployment rate. Before, it drew its change.
+
+**Words and messages**
+
+- One description for each letter in all models, notebooks, and tables: depreciation rate, change in tools, share of researchers, consumption at rest
+- In `pm.ideas()`, the power of ideas is the letter γ, and `gamma=0.5` sets it. The name `power` still works.
+- `.steps()` keeps the order of your lines, and it writes negative numbers with a real minus sign
+- Türkiye has the name that the country uses. `"Turkey"` still finds it.
+- Clearer messages for a wrong number of years, for a comparison of two different models, and for a letter without a line
+
+**Notebooks**
+
+- The five lessons about growth, jobs, and money have the same instructions, the same last parts, and the same words as each other. Graphs come first, and tables follow when the numbers matter.
+
 ## 0.11.0
 
 - `pm.loan()` shows a loan in coins and in goods, and the real interest rate for every inflation. The sliders are what both sides want, what they expect, and what comes. `pm.learn.loan` reads `i = R + π` and draws the same graph.

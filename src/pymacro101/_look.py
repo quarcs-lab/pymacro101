@@ -44,12 +44,19 @@ def look(**more) -> dict:
 
 def save(graph, file: str | Path, height: float = 3.6) -> Path:
     """Save a graph as a web page (.html), or as a picture for print (.pdf, .svg, or .png).
+    Save a table as LaTeX for a printed book (.tex), or as a web page (.html).
 
     A web page keeps the sliders. A picture shows the graph as it is when you save it. It is 6.3 inches wide and
     `height` inches high, and it has no title, because the caption of a printed figure holds it.
     Pictures need extra parts: pip install "pymacro101[print]", and Google Chrome.
     """
     file = Path(file)
+    if not hasattr(graph, "page") and hasattr(graph, "table"):
+        graph = graph.table()  # a result, or a model
+    if hasattr(graph, "latex"):
+        from pymacro101._table import write
+
+        return write(graph, file)
     if file.suffix == ".html":
         if not hasattr(graph, "page"):
             raise ValueError("A web page needs a graph of this library, such as islandia.plot().")

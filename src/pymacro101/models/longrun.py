@@ -35,6 +35,7 @@ class Growth(Model):
     reach = {"first": (-1.0, 8.0), "second": (-1.0, 8.0), "y2": (20.0, 200.0)}
     graphs = {"path": "_draw_path", "world": "_draw_world"}
     speak = "level"
+    main = "gap"
     years = 60
 
     @property
@@ -99,7 +100,7 @@ def growth(
         if (first, second, start, years) != (1, 3, 100, 60) or country is None:
             raise ValueError('Real countries come alone: pm.growth(country="South Korea", other="Ghana").')
         return real_growth(country, other)
-    made = fast(Growth, "The two islands", {"first": first, "second": second, "y2": start})
+    made = fast(Growth, "two islands", {"first": first, "second": second, "y2": start})
     made.years = int(years)
     return made
 
@@ -114,13 +115,13 @@ class Saving(Model):
     meaning = {
         "A": "productivity",
         "s": "saving rate",
-        "d": "share of tools that wear out",
+        "d": "depreciation rate",
         "k": "tools per person",
         "y": "income per person",
-        "Δk": "new tools minus worn tools, per year",
+        "Δk": "change in tools",
         "k*": "tools per person at rest",
         "y*": "income per person at rest",
-        "c*": "income that each person can use at rest",
+        "c*": "consumption per person at rest",
     }
     rows = ["y = A k^(1/3)", "Δk = s y − d k", "k* = (s A / d)^(3/2)", "y* = A × (k*)^(1/3)", "c* = (1 − s) × y*"]
     axes = (("k", "y"), ("s", "y*"), ("s", "k*"))
@@ -277,7 +278,7 @@ def saving(A: float = 2, s: float = 0.2, d: float = 0.1, k: float = 8, name: str
 
     A: productivity
     s: saving rate, such as 0.2 for 20 percent of income
-    d: share of tools that wear out each year
+    d: depreciation rate, the share of tools that wear out each year
     k: tools per person in year 0. With the usual numbers, the island rests at k = 8.
     """
     return fast(Saving, name, {"A": A, "s": s, "d": d, "k": k})
@@ -286,28 +287,30 @@ def saving(A: float = 2, s: float = 0.2, d: float = 0.1, k: float = 8, name: str
 class Ideas(Model):
     """Researchers find new ideas, and everybody can use every idea at the same time."""
 
-    keywords = ("share", "z", "n", "power", "L", "A")
+    keywords = ("share", "z", "n", "γ", "L", "A")
+    arguments = {"γ": "gamma"}
+    also = {"power": "γ"}
     example = "ΔA = z × share × L"
-    positive = ("L", "A", "power")
+    positive = ("L", "A", "γ")
     parts = ("share", "n")
     limits = {"share": (0, 0.99, "It is the part of the people who do research, so it goes from 0 to 1.")}
     meaning = {
-        "share": "share of people who do research",
-        "z": "ideas found by one researcher in a year",
+        "share": "share of researchers",
+        "z": "new ideas of one researcher",
         "n": "growth of the number of people",
-        "power": "how strongly ideas help production",
+        "γ": "how much ideas matter for output",
         "L": "number of people",
         "A": "number of ideas",
         "researchers": "number of researchers",
-        "ΔA": "new ideas per year",
-        "ΔL": "new people per year",
+        "ΔA": "new ideas",
+        "ΔL": "new people",
         "y": "income per person",
         "A*": "number of ideas on the path of steady growth",
         "y*": "income per person on the path of steady growth",
     }
-    rows = ["researchers = share × L", "ΔA = z × researchers", "ΔL = n × L", "y = A^power × (1 − share)"]
+    rows = ["researchers = share × L", "ΔA = z × researchers", "ΔL = n × L", "y = A^γ × (1 − share)"]
     axes = (("share", "y"),)
-    reach = {"share": (0.0, 0.5), "z": (0.0, 2.0), "n": (0.0, 0.03), "power": (0.1, 1.0)}
+    reach = {"share": (0.0, 0.5), "z": (0.0, 2.0), "n": (0.0, 0.03), "γ": (0.1, 1.0)}
     graphs = {"path": "_draw_path", "share": "_draw_share", "world": "_draw_world"}
     years = 100
     when = 100
@@ -342,7 +345,7 @@ class Ideas(Model):
         graph = d.path(
             "y", self.years, ratio="offer", more=("n", "z", "share"), notes=notes, still=still, tell=tell, room=room
         )
-        graph._picture.sliders = [s for s in graph._picture.sliders if s["letter"] not in ("L", "A", "power")]
+        graph._picture.sliders = [s for s in graph._picture.sliders if s["letter"] not in ("L", "A", "γ")]
         return graph
 
     def _with_path(self) -> Ideas:
@@ -367,7 +370,7 @@ class Ideas(Model):
         """Income for every share of researchers: this year, and after a long time with this share."""
         made = self._with_path()
         d = Drawing(made)
-        letters = [i for i in ("share", "z", "n", "power") if i in made._numbers]
+        letters = [i for i in ("share", "z", "n", "γ") if i in made._numbers]
         d.shift = [i for i in letters if i != "share"] + ["equation"]
         d.needs("share", "y", "y*")
         xs = d.sweep("share", 0, 1, "share", 200)
@@ -401,8 +404,8 @@ class Ideas(Model):
         notes = [
             {"moved": ["share"], "text": if_positive(near, "No other share gives more income in the long run.", "")},
         ]
-        if "power" in letters:
-            notes.append({"moved": ["power"], "text": "The best share depends on how strongly ideas help production."})
+        if "γ" in letters:
+            notes.append({"moved": ["γ"], "text": "The best share depends on how much ideas matter for output."})
         tell = [
             compared("income this year", d.now("y"), d.start("y")),
             compared("income in the long run", d.now("y*"), d.start("y*")),
@@ -429,10 +432,11 @@ def ideas(
     share: float = 0.05,
     z: float = 0.5,
     n: float = 0.02,
-    power: float = 1 / 3,
+    gamma: float = 1 / 3,
     L: float = 100,
     A: float = 125,
     name: str = "Islandia",
+    power: float | None = None,
 ) -> Ideas:
     """The model of ideas: more researchers mean less income today, and faster new ideas.
 
@@ -441,13 +445,13 @@ def ideas(
     pm.ideas().plot("world")                    did real countries with more researchers grow faster?
     pm.ideas().compare(pm.saving(k=1)).plot()   growth that goes on, beside growth that fades
 
-    share: share of people who do research
-    z: ideas found by one researcher in a year
+    share: share of researchers, the people who look for new ideas instead of making goods
+    z: new ideas of one researcher in a year
     n: growth of the number of people, such as 0.02 for 2 percent a year
-    power: how strongly ideas help production
+    gamma: how much ideas matter for output. It is the power of A in y = A^γ × (1 − share). You can also write power.
     L, A: the number of people and of ideas in year 0. With the usual numbers, growth is steady from the start.
     """
-    return fast(Ideas, name, {"share": share, "z": z, "n": n, "power": power, "L": L, "A": A})
+    return fast(Ideas, name, {"share": share, "z": z, "n": n, "γ": gamma if power is None else power, "L": L, "A": A})
 
 
 class Debt(Model):
@@ -469,6 +473,7 @@ class Debt(Model):
     reach = {"debt": (0.0, 2.0), "deficit": (-0.04, 0.06), "i": (0.0, 0.1), "g": (0.0, 0.1)}
     graphs = {"path": "_draw_path"}
     speak = "level"
+    main = "debt"
     years = 60
     when = 60
 

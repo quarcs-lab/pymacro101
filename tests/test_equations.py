@@ -120,7 +120,7 @@ def test_latex():
 
 def test_a_model_with_time():
     text = "A = 2\ns = 0.2\nd = 0.1\nk = 1\ny = A k^(1/3)\nΔk = s y − d k"
-    path = pm.learn.model(text).simulate(years=50).table
+    path = pm.learn.model(text).simulate(years=50).data
     k = 1.0
     for _ in range(50):
         k = k + 0.2 * 2 * k ** (1 / 3) - 0.1 * k
@@ -132,7 +132,7 @@ def test_a_model_with_time():
 
 def test_a_shock_for_one_year():
     text = "b = 2\nm = 1/2\nv = 1\ntarget = 2\ne = 0\npast π = 2\nx = −b m (π − target)\nπ = past π + v x + e"
-    path = pm.learn.model(text).simulate(years=4, e={1: 2}).table
+    path = pm.learn.model(text).simulate(years=4, e={1: 2}).data
     assert path["π"].tolist() == pytest.approx([2, 3, 2.5, 2.25, 2.125])
     assert path["x"].tolist() == pytest.approx([0, -1, -0.5, -0.25, -0.125])
 

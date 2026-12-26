@@ -15,6 +15,8 @@ from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
 FOLDER = Path(__file__).resolve().parents[1] / "notebooks"
 INSTALL = "%pip install -q git+https://github.com/quarcs-lab/pymacro101\n\nimport pymacro101 as pm"
 
+HOW = "You need no Python for this. Press the ▶ button at the left of each gray cell, from top to bottom. Read the question first, say your answer aloud, and then move a slider. A wrong prediction is useful, because it shows you where the model surprises you. At the end of a line, `.plot()` opens a graph, and `.table()` shows numbers."
+
 AGAIN = "Do you see an error after an update of the library? Then choose **Runtime** and **Restart session and run all**, so that Colab loads the new version."
 
 
@@ -32,21 +34,21 @@ PRODUCTION = [
 
 You will answer this question with a small model of an island, and then with data for 148 countries.
 
-You need no Python for this. Press the ▶ button at the left of each gray cell, from top to bottom. The graphs have sliders, so move them. When a cell asks for a prediction, change the number first and then run the cell. A wrong prediction is useful, because it shows you where the model surprises you.""",
+{HOW}""",
     ("python", INSTALL),
     AGAIN,
     """## 1. More tools, or more people?
 
-A small workshop on the island of Islandia has 8 people and 8 tools: hammers, ovens, computers. Together they make 16 units of output a year.
+Eight people of Islandia go fishing together. They have 8 tools: a boat, some nets, and a few lines. In one year, this crew brings home 16 units of output.
 
-**Predict:** the workshop gets 8 more tools. Does it make twice as much? And what if 8 more people come, but no new tools?
+**Predict:** the crew gets 8 more tools. Does it bring home twice as much? And what if 8 more people come, but no new tools?
 
 **Try this:** move **K**, the number of tools, and go back to the start. Then move **L**, the number of people. At the end, double both.""",
     ("python", 'pm.production(A=2, K=8, L=8).plot("output")'),
     """**What happened?** Twice the tools give only 1.26 times the output, because the same people have to use all of them. Twice the people give 1.59 times the output, because they have to share the tools. Only when both double does the output double too.""",
     """## 2. One person and the tools
 
-Now look at one person instead of the whole workshop. A small **k** is the number of tools for each person. One line opens the graph.
+Now look at one person instead of the whole crew. A small **k** is the number of tools for each person. One line opens the graph.
 
 **Try this:** move **k**, and then move **A**. One slider moves the point along the curve. The other one moves the whole curve. Which one does what?""",
     ("python", "pm.production(A=2, k=8).plot()"),
@@ -59,12 +61,13 @@ The graph came from one equation. Now you write it, in normal mathematics. A spa
     ),
     "This is the graph of *your* equation. It has a slider for each number that you typed.",
     ("python", "islandia.plot()"),
+    """**What happened?** You typed three lines, and you got the same graph as in Section 2. A graph is only another way to write an equation. Both say the same.""",
     """## 4. What do eight times the tools bring?
 
 Today each person has 8 tools and an income of 4. A ship brings many new tools, and now each person has 64.
 
 **Predict:** what is the new income? Replace the 32 by your own number, and run the cell.""",
-    ("python", 'islandia.predict("k = 64", "y = 32")'),
+    ("python", "islandia.predict(k=64, y=32)"),
     """**What happened?** Eight times the tools give only twice the income. One person can use only so many tools at the same time, so each new tool helps less than the one before.""",
     """## 5. Does the tenth tool help as much as the first?
 
@@ -78,11 +81,11 @@ Here is a small island with 8 people. Each bar is one more tool.
 Productivity **A** is everything that makes the same tools and the same people produce more: better methods, better skills, better rules.
 
 **Predict:** A goes from 2 to 4, and each person still has 8 tools. What is the new income?""",
-    ("python", 'islandia.predict("A = 4", "y = 5")'),
+    ("python", "islandia.predict(A=4, y=5)"),
     """**What happened?** Twice the productivity gives twice the income. It has no diminishing returns in this model. Look at the arrow: it points up, because the whole curve moved.
 
 You can also change your model without a graph, and read each step:""",
-    ("python", 'islandia.change("A = 6").steps()'),
+    ("python", "islandia.change(A=6).steps()"),
     """## 7. Who earns the output?
 
 A whole island has 800 tools and 100 people. People earn wages, and the owners of tools earn rent.
@@ -109,20 +112,18 @@ Now the same comparison with data for 2023. All numbers are shares of the United
         "python",
         'usa = pm.production(country="United States")\nusa.compare("Poland", "Brazil", "India", "Kenya").plot()',
     ),
-    """**What happened?** For these four countries, productivity explains more of the gap than tools. Go to another country in the list below the graph, and compare again.
+    """**What happened?** For these four countries, productivity explains more of the gap than tools. The graph splits each bar into both parts.
+
+**Your task:** choose your own country in the list below the graph. How many times as high is its income as in these four countries, and which part explains more?
 
 What if every country had the productivity of the United States? Each point below is a country. Put the mouse on a point to see its name.""",
     ("python", 'usa.plot("world")'),
     """**What happened?** Most points lie above the line, so the model expects these countries to be richer than they are. Tools alone do not explain why some countries are poor. The missing part is productivity, and that is the next question of economics: where does it come from?""",
     """## 10. Your own experiment
 
-What if tools helped more than we think? Change the power 1/3 to 1/2, and compare your equation with the one of the library. Try other powers too.""",
-    ("python", 'islandia.change("y = A k^(1/2)").check()'),
-    """**Three questions for you:**
-
-1. How many tools per person does Islandia need for an income of 6? Find it with a slider.
-2. Islandia has twice the tools *and* twice the people. What happens to income per person? Use `island.predict(K=1600, L=200, y=8)`.
-3. Choose your own country with `pm.production(country="...")`. What would its income be with the productivity of the United States?""",
+1. How many tools per person does Islandia need for an income of 6? Use `pm.production(A=2, k=8).plot()`, and find it with a slider.
+2. What if tools helped more than we think? Change the power 1/3 to 1/2 with `islandia.change("y = A k^(1/2)").check()`. The graph shows both curves. For which islands does the power matter most?
+3. Write one question of your own that a slider can answer. Predict, move, and explain the result in two sentences.""",
     """## 11. Extra: the same results in plain Python
 
 You can skip this part. It shows that the library hides nothing. This command writes the Python program of your equation:""",
@@ -135,9 +136,9 @@ You can skip this part. It shows that the library hides nothing. This command wr
     "All three ways give the same income:",
     (
         "python",
-        'print("your equation:", islandia.y)\nprint("one line:     ", pm.production(A=2, k=8).y)\nprint("plain Python: ", round(income(8, 2), 10))',
+        'pm.table(\n    {\n        "your equation": islandia.y,\n        "one line": pm.production(A=2, k=8).y,\n        "plain Python": income(8, 2),\n    },\n    title="Income per person",\n    decimals=4,\n)',
     ),
-    "The data come from the Penn World Table 11.0 (Feenstra, Inklaar and Timmer 2015, CC BY 4.0).",
+    "**Sources:** the data come from the Penn World Table 11.0 (Feenstra, Inklaar and Timmer 2015, CC BY 4.0).",
 ]
 
 
@@ -146,9 +147,9 @@ SAVING = [
 
 {badge("try-the-model-of-saving")}
 
-People can use all their income today, or save a part of it and make tools for later. You will find out how far saving can bring an island, and then you will look at 142 real countries.
+People can use all their income today, or save a part of it and make tools for later. You will find out how far saving can bring an island, and then you will look at 149 real countries.
 
-You need no Python for this. Press the ▶ button at the left of each gray cell, from top to bottom. Read the question first, say your answer aloud, and then move a slider. A wrong prediction is useful, because it shows you where the model surprises you.""",
+{HOW}""",
     ("python", INSTALL),
     AGAIN,
     """## 1. Does the island come back after a storm?
@@ -166,14 +167,19 @@ Then a storm comes, and only 1 of the 8 tools is left.
 
 The graph came from two equations. Now you write them, in normal mathematics. A space means "times", ^ means "to the power of", and Δ means "change". So Δk is the change in the number of tools of each person.
 
+The **saving rate** s is the share of income that people save. The **depreciation rate** d is the share of the tools that wears out each year.
+
 **Predict:** in the first year after the storm, income is 2. How many tools does each person make, how many wear out, and how many are there one year later?""",
     (
         "python",
-        'islandia = pm.learn.saving("""\n    A = 2              # productivity\n    s = 0.2            # saving rate: the part of income that people save\n    d = 0.1            # the part of the tools that wears out each year\n    k = 1              # tools per person, after the storm\n    y = A k^(1/3)      # income per person\n    Δk = s y - d k     # new tools minus worn tools\n""")\n\nislandia.steps()',
+        'islandia = pm.learn.saving("""\n    A = 2              # productivity\n    s = 0.2            # saving rate\n    d = 0.1            # depreciation rate\n    k = 1              # tools per person, after the storm\n    y = A k^(1/3)      # income per person\n    Δk = s y - d k     # change in tools: new ones minus worn ones\n""")\n\nislandia.steps()',
     ),
     """Each person makes 0.4 new tools and loses 0.1, so one tool becomes 1.3 tools. The computer can do the same for the next years:""",
     ("python", "islandia.simulate(years=5)"),
-    """**What happened?** Look at the last column: in these years, each person gains about 0.3 tools a year. But income rises by 0.18 in the first year, and only by 0.11 in the fifth. Each new tool helps less than the one before, and this is one reason why growth becomes slower.""",
+    """**What happened?** Look at the last column: in these years, each person gains about 0.3 tools a year. But income rises by 0.18 in the first year, and only by 0.11 in the fifth. Each new tool helps less than the one before, and this is one reason why growth becomes slower.
+
+Every table of this kind also has a graph. This one shows the first 20 years:""",
+    ("python", "islandia.simulate(years=20).plot()"),
     """## 3. Can an island save its way to endless growth?
 
 Now there is no storm. Each person has 8 tools, and the island rests at an income of 4. Then people decide to save 30 percent of their income, and not 20 percent.
@@ -197,30 +203,30 @@ Here are two islands. On the first one, each person has 4 tools, half of what th
     """**What happened?** This island is poor, and it does not grow at all, because it already rests. A country does not grow fast because it is poor. It grows fast because it is far below its *own* resting point.""",
     """## 5. Is more saving always better?
 
-More saving means more income at rest, but people cannot use the part that they save. In the next graph, y* is the income at rest, and c* is the part of it that people can use.
+More saving means more income at rest, but people cannot use the part that they save. In the next graph, y* is the income at rest, and c* is the share of it that people can use, their consumption.
 
 **Your task:** find the saving rate **s** that gives people the most to use. Then save much more than that. What do people win, and what do they lose?""",
     ("python", 'pm.saving().plot("rest")'),
     """**What happened?** The best saving rate is about one third. It is the same number as the power 1/3 in the equation of income. With more saving, income still rises, but people use so much of it to replace worn tools that less is left for them.""",
     """## 6. Do poor countries catch up?
 
-Each point in this graph is a real country. Points on the left were poor in 1950, and points high up grew fast from then until 2022.
+Each point in this graph is a real country. Points on the left were poor in 1960, and points high up grew fast from then until 2022.
 
 **Predict:** did the poor countries grow faster than the rich ones?
 
 Look at all points first. Then look only at the orange ones. These 20 countries founded the OECD, a club of mostly rich countries.""",
     ("python", 'pm.saving().plot("world")'),
-    """**What happened?** Among the orange countries, the poorer ones grew faster, and the distance became smaller. Among all 142 countries there is almost no such rule.
+    """**What happened?** Among the orange countries, the poorer ones grew faster, and the distance became smaller. Among all 149 countries there is almost no such rule.
 
 Section 4 gives you a possible reason. The founders of the OECD are similar in many ways, so their resting points may be close to each other. The world is much more different: countries do not save the same, and they do not have the same productivity. A graph alone cannot prove this, but it fits the model.
 
-**Your task:** find your own country in the list below the graph. Did it grow faster or slower than the countries with a similar income in 1950?""",
+**Your task:** find your own country in the list below the graph. Did it grow faster or slower than the countries with a similar income in 1960?""",
     """## 7. Your own experiment
 
 1. The storm of Section 1 comes again, but now people save 40 percent. After how many years is income back at 4? Use `pm.saving(k=1, s=0.4).plot("path")`.
 2. Better ideas raise productivity from 2 to 3. Is income at rest 1.5 times as high, or more? Use `pm.saving(A=3)`, and look for y*. Why are there more tools too?
 3. Write one question of your own that a slider can answer. Predict, move, and explain the result in two sentences.""",
-    """## 8. Extra: the same years in plain Python
+    """## 8. Extra: the same results in plain Python
 
 You can skip this part. It shows that the library hides nothing. This command writes the Python program of the island after the storm:""",
     ("python", "pm.saving(k=1).python(years=50)"),
@@ -232,9 +238,9 @@ You can skip this part. It shows that the library hides nothing. This command wr
     """All three ways give the same income after 50 years:""",
     (
         "python",
-        'print("your equations:", islandia.simulate(years=50).table["y"].iloc[-1].round(6))\nprint("one line:      ", pm.saving(k=1).simulate(years=50).table["y"].iloc[-1].round(6))\nprint("plain Python:  ", round(incomes[-1], 6))',
+        'pm.table(\n    {\n        "your equations": islandia.simulate(years=50).data["y"].iloc[-1],\n        "one line": pm.saving(k=1).simulate(years=50).data["y"].iloc[-1],\n        "plain Python": incomes[-1],\n    },\n    title="Income per person after 50 years",\n    decimals=4,\n)',
     ),
-    "The income of countries comes from the Maddison Project Database 2023 (Bolt and van Zanden 2025, CC BY 4.0). It is in dollars of 2022, without the differences in prices between countries.",
+    "**Sources:** the income of countries comes from the Maddison Project Database 2023 (Bolt and van Zanden 2025, CC BY 4.0). It is in dollars of 2022, without the differences in prices between countries.",
 ]
 
 
@@ -245,20 +251,20 @@ IDEAS = [
 
 New tools make an island richer, but this growth ends one day, because in the end all new tools only replace worn ones. An idea is different: everybody can use it at the same time. You will find out what this changes, first on an island with 100 people, and then with data for 79 countries.
 
-You need no Python for this. Press the ▶ button at the left of each gray cell, from top to bottom. Read the question first, say your answer aloud, and then move a slider. A wrong prediction is useful, because it shows you where the model surprises you.""",
+{HOW}""",
     ("python", INSTALL),
     AGAIN,
     """## 1. What if five people stop working and start to think?
 
-On Islandia, 100 people make goods, and each one has an income of 5. They use 125 ideas from their parents and grandparents. Nobody looks for new ones.
+On Islandia, 100 people fish, and each one has an income of 5. They use 125 ideas from their parents and grandparents, such as how to bend wood for a boat. Nobody looks for new ideas.
 
-Now five people become researchers. A researcher makes no goods, and finds one new idea in two years.
+Now five people become researchers. A researcher catches no fish, and finds one new idea in two years.
 
 **Predict:** is income in the first year higher or lower than 5? And after 100 years?
 
-**Try this:** move **share** from 0 to 0.05. It is the part of the people who do research.""",
+**Try this:** move **share** from 0 to 0.05. It is the share of researchers among all people.""",
     ("python", "pm.ideas(share=0, z=0.5, n=0.02, L=100, A=125).plot()"),
-    """**What happened?** Income falls to 4.75 at once, because only 95 people make goods for all 100. But each new idea helps everybody. After 8 years income is higher than without researchers, and after 100 years it is 84 percent higher. Look at the right end of the line too: it does not become flat.""",
+    """**What happened?** Income falls to 4.75 at once, because only 95 people fish for all 100. But each new idea helps everybody. After 8 years income is higher than without researchers, and after 100 years it is 84 percent higher. Look at the right end of the line too: it does not become flat.""",
     """## 2. Write the model yourself
 
 Three rules are enough: one for new ideas, one for new people, and one for income. Write them in normal mathematics. A space or × means "times", ^ means "to the power of", and Δ means "change".
@@ -266,11 +272,14 @@ Three rules are enough: one for new ideas, one for new people, and one for incom
 **Predict:** five researchers find half an idea each. How many ideas does the island have one year later?""",
     (
         "python",
-        'islandia = pm.learn.ideas("""\n    share = 0.05              # part of the people who do research\n    z = 0.5                   # ideas that one researcher finds in a year\n    n = 0.02                  # growth of the number of people\n    L = 100                   # people in year 0\n    A = 125                   # ideas in year 0\n    ΔA = z × share × L        # new ideas\n    ΔL = n L                  # new people\n    y = A^(1/3) (1 - share)   # income per person\n""")\n\nislandia.steps()',
+        'islandia = pm.learn.ideas("""\n    share = 0.05              # share of researchers\n    z = 0.5                   # new ideas of one researcher\n    n = 0.02                  # growth of the number of people\n    L = 100                   # people in year 0\n    A = 125                   # ideas in year 0\n    ΔA = z × share × L        # new ideas\n    ΔL = n L                  # new people\n    y = A^(1/3) (1 - share)   # income per person\n""")\n\nislandia.steps()',
     ),
     """The island has 127.5 ideas after one year. Here are the next years:""",
     ("python", "islandia.simulate(years=5)"),
-    """**What happened?** Read the column ΔA from top to bottom. The island finds more new ideas every year, because it has more people, and so more researchers. The model of saving is different: there, the number of new tools minus worn tools goes to zero in the end.""",
+    """**What happened?** Read the column ΔA from top to bottom. The island finds more new ideas every year, because it has more people, and so more researchers. The model of saving is different: there, the number of new tools minus worn tools goes to zero in the end.
+
+The graph of your equations shows many years at once:""",
+    ("python", "islandia.simulate(years=50).plot()"),
     """## 3. Does this growth ever stop?
 
 `pm.ideas()` without any numbers opens the same island: 100 people, 125 ideas, and a share of 0.05.
@@ -323,9 +332,9 @@ With no researchers, no new ideas come. With only researchers, nobody makes good
     ("python", 'pm.ideas().plot("share")'),
     """**What happened?** In the long run, a share of 0.25 is the best one. Income is then 35 percent higher than with a share of 0.05. But this year it would be 21 percent lower, and it would take 16 years to pass the old path.
 
-This is not advice for a real country, because the numbers of the island are chosen to be easy. The best share comes from one number: how strongly ideas help production.
+This is not advice for a real country, because the numbers of the island are chosen to be easy. The best share comes from one number: how much ideas matter for output. Its letter is γ, the Greek letter gamma. In your equation, it is the power 1/3.
 
-**Your task:** move **power** to 0.5. Where is the best share now? Try the rule power / (1 + power).
+**Your task:** move **γ** to 0.5. Where is the best share now? Try the rule γ / (1 + γ).
 
 **A question without a right answer:** the people of today pay, and the people of later years gain. Would you vote for more researchers?""",
     """## 7. Who pays for a new idea?
@@ -369,14 +378,14 @@ This fits the model, but it is not a proof:
 
 **Your task:** find your own country in the list. How many researchers does it have for each 1,000 people? On our island there are 50.
 
-You can also see the numbers in a table:""",
-    ("python", 'pm.data("researchers").sort_values("researchers", ascending=False).head(10)'),
+These are the ten countries with the most researchers:""",
+    ("python", 'pm.data("researchers").sort_values("researchers", ascending=False).head(10).table()'),
     """## 10. Your own experiment
 
 1. The number of people grows by 1 percent a year, and not by 2 percent. Is income after 100 years higher or lower than 9.19? Use `pm.ideas(n=0.01).plot()`, and compare with Section 3.
 2. Ideas become harder to find, and each researcher finds only one idea in four years. What changes today, after 100 years, and in the very long run? Use the slider for **z**.
 3. Write one question of your own that a slider can answer. Predict, move, and explain the result in two sentences.""",
-    """## 11. Extra: the same years in plain Python
+    """## 11. Extra: the same results in plain Python
 
 You can skip this part. It shows that the library hides nothing. This command writes the Python program of the island:""",
     ("python", "pm.ideas().python(years=100)"),
@@ -388,9 +397,9 @@ You can skip this part. It shows that the library hides nothing. This command wr
     """All three ways give the same income after 100 years:""",
     (
         "python",
-        'print("your equations:", islandia.simulate(years=100).table["y"].iloc[-1].round(6))\nprint("one line:      ", pm.ideas().simulate(years=100).table["y"].iloc[-1].round(6))\nprint("plain Python:  ", round(incomes[-1], 6))',
+        'pm.table(\n    {\n        "your equations": islandia.simulate(years=100).data["y"].iloc[-1],\n        "one line": pm.ideas().simulate(years=100).data["y"].iloc[-1],\n        "plain Python": incomes[-1],\n    },\n    title="Income per person after 100 years",\n    decimals=4,\n)',
     ),
-    "The number of researchers comes from the World Development Indicators of the World Bank (series SP.POP.SCIE.RD.P6, from the UNESCO Institute for Statistics, CC BY 4.0). Somebody who does research for half of the time counts as half a researcher. The income of countries comes from the Maddison Project Database 2023 (Bolt and van Zanden 2025, CC BY 4.0). It is in dollars of 2022, without the differences in prices between countries.",
+    "**Sources:** the number of researchers comes from the World Development Indicators of the World Bank (series SP.POP.SCIE.RD.P6, from the UNESCO Institute for Statistics, CC BY 4.0). Somebody who does research for half of the time counts as half a researcher. The income of countries comes from the Maddison Project Database 2023 (Bolt and van Zanden 2025, CC BY 4.0). It is in dollars of 2022, without the differences in prices between countries.",
 ]
 
 
@@ -401,7 +410,7 @@ JOBS = [
 
 Some people earn more than others, and some people find no job at all. Two small models help you to think about this. The first one is a market: it sets a wage and a number of jobs. The second one counts the people who lose a job and the people who find one, month after month. At the end you meet real countries.
 
-You need no Python for this. Press the ▶ button at the left of each gray cell, from top to bottom. Read the question first, say your answer aloud, and then move a slider. A wrong prediction is useful, because it shows you where the model surprises you.""",
+{HOW}""",
     ("python", INSTALL),
     AGAIN,
     """## 1. Does more work for everybody mean higher pay?
@@ -452,12 +461,16 @@ On a second island, a law or an agreement says that nobody earns less than 6. Th
     ("python", "pm.labor(floor=6).plot()"),
     """**What happened?** Now only 50 people have a job, and 30 people look for one and find none. When the wage cannot move, the number of jobs has to move more.
 
-Here are both islands in the same bad year:""",
+Here are both islands in the same bad year, side by side. One slider moves both of them.
+
+**Predict:** the year gets even worse. What changes on the left side, and what changes on the right side? Then move **demand** further to the left.""",
     (
         "python",
-        'moves = pm.labor(name="The wage moves").change(demand=170)\nstays = pm.labor(floor=6, name="The wage stays").change(demand=170)\n\nmoves.compare(stays)',
+        'moves = pm.labor(name="The wage moves").change(demand=170)\nstays = pm.labor(floor=6, name="The wage stays").change(demand=170)\n\nmoves.compare(stays).plot()',
     ),
-    """**Your task:** multiply the wage by the number of jobs on each island. On which island do all workers together earn more? And on which island would you like to be, if you knew that you keep your job?
+    """**What happened?** On the left side, the wage falls, and few people lose their job. On the right side, the wage stays, and many people lose their job.
+
+**Your task:** press **Back to the start**, and move **demand** to 170 again. Multiply the wage by the number of jobs on each island. On which island do all workers together earn more? And on which island would you like to be, if you knew that you keep your job?
 
 Be careful with one step. This is a simple model, and all its firms are small. Economists still debate how many jobs a lowest wage costs in real countries. One large study of the United States finds almost no lost jobs in the five years after a rise.""",
     """## 4. Does unemployment ever go away?
@@ -473,16 +486,17 @@ Each month, 1 percent of the workers of Islandia lose their job. In the same mon
 
 One rule is enough. Each month, some people come into the group without a job, and some people leave it. The sign Δ means "change".
 
-Two models of this library use the letter s. In the model of saving, it is the part of income that people save. Here, it is the part of the workers who lose their job in a month.
+Two models of this library use the letter s. In the model of saving, it is the share of income that people save. Here, it is the share of workers who lose their job in a month.
 
 **Predict:** use your head or a piece of paper. With u = 10, what is the rate one month later?""",
     (
         "python",
-        'islandia = pm.learn.jobs("""\n    s = 0.01                    # part of the workers who lose their job each month\n    f = 0.19                    # part of the people without a job who find one\n    u = 10                      # unemployment rate in month 0\n    Δu = s (100 - u) - f u      # jobs lost minus jobs found\n""")\n\nislandia.steps()',
+        'islandia = pm.learn.jobs("""\n    s = 0.01                    # share of workers who lose their job\n    f = 0.19                    # share of the unemployed who find one\n    u = 10                      # unemployment rate in month 0\n    Δu = s (100 - u) - f u      # jobs lost minus jobs found\n""")\n\nislandia.steps()',
     ),
     """The rate falls by 1, so it is 9 percent after one month. Here are the next months:""",
     ("python", "islandia.simulate(months=6)"),
-    """**What happened?** Read the column Δu from top to bottom. Each step is smaller than the one before. Each month, the distance to 5 percent becomes one fifth smaller.""",
+    """**What happened?** Read the column Δu from top to bottom. Each step is smaller than the one before. Each month, the distance to 5 percent becomes one fifth smaller. The graph of your equation shows this too, for one year:""",
+    ("python", "islandia.simulate(months=12).plot()"),
     """## 6. Why does it stop there?
 
 This graph draws the two parts of your equation, for every unemployment rate. The black line counts the jobs lost, and the blue line counts the jobs found. The thick bar is the difference between them.
@@ -502,9 +516,11 @@ A new law makes it hard to dismiss a worker, so only half as many people lose th
 
 **Predict:** where does the unemployment rate rest now? Change the 2.5, and run the cell.""",
     ("python", 'pm.jobs().predict(s=0.005, f=0.095, u=2.5, after="rest")'),
-    """The rate at rest is the same. So does this law change nothing? Look at the last row of this table, **search**. It is the number of months until a person without a job finds one.""",
-    ("python", "pm.jobs().change(s=0.005, f=0.095)"),
-    """**What happened?** A search now takes 10.5 months, and not 5.3. Somebody with a job is safer, and somebody without a job waits twice as long. The unemployment rate shows neither of these changes.
+    """The rate at rest is the same. So does this law change nothing? This graph shows a crisis with the law, and the dashed line shows it without the law.
+
+**Predict:** on which line does a person without a job find work faster? Then read the sentence under the title. A search is the time until this person finds a job.""",
+    ("python", "pm.jobs().change(s=0.005, f=0.095).plot()"),
+    """**What happened?** The unemployment rate goes to the same 5 percent, but it needs about twice the time. And a search now takes 10.5 months, and not 5.3. Somebody with a job is safer, and somebody without a job waits twice as long. The rate at rest shows neither of these changes.
 
 **A question without a right answer:** would you vote for this law? Would you still vote for it after you lost your job?""",
     """## 8. Does the rate ever reach zero in a real country?
@@ -519,10 +535,10 @@ Here is Spain, in blue, beside Japan.
 
 **Your task:** choose South Africa in the list below the graph, and then the United States. After 2010, the United States needed five years to go from 9.6 to 5.3 percent. Our island needs one year for almost the same way. The model keeps s and f the same in a crisis, and in a real crisis firms hire fewer people for a long time.
 
-One number for a whole country hides a lot. This table shows the rate of all people beside the rate of people aged 15 to 24:""",
+One number for a whole country hides a lot. These bars show the rate of all people beside the rate of people aged 15 to 24, in 2025:""",
     (
         "python",
-        'rates = pm.data("unemployment")\nrates[rates.year == 2025]',
+        'rates = pm.data("unemployment")\nrates[rates.year == 2025].plot("unemployment", "youth_unemployment")',
     ),
     """In each of these five countries, unemployment of young people is between 1.6 and 2.4 times as high. The model cannot explain this, because all its people are the same.""",
     """## 9. Do rich countries have less unemployment?
@@ -531,7 +547,7 @@ Niger is one of the poorest countries of the world, and Japan is one of the rich
 
 **Predict:** which one had less unemployment in 2023?
 
-Each point is a real country. The horizontal axis is income per person, and each step to the right is four times as much income. On the left side, the vertical axis is the unemployment rate. On the right side, it is the part of the workers who work for themselves, such as small farmers, street sellers, and relatives who help without pay.""",
+Each point is a real country. The horizontal axis is income per person, and each step to the right is four times as much income. On the left side, the vertical axis is the unemployment rate. On the right side, it is the share of workers who work for themselves, such as small farmers, street sellers, and relatives who help without pay.""",
     ("python", 'pm.jobs().plot("world", country="Niger")'),
     """**What happened?** Niger had only 0.4 percent, and Japan had 2.6 percent. On the left side, the points have no clear direction. On the right side, they do: in poor countries, most people work for themselves.
 
@@ -539,8 +555,13 @@ These two facts belong together. Somebody who looks for a job for months has to 
 
 So a low unemployment rate can be good news or bad news. Ask a second question: what kind of work do people have?
 
-**Your task:** find your own country in the list. Is it above or below the line on the right side? You can also see the numbers in a table:""",
-    ("python", 'pm.data("jobs").sort_values("unemployment").head(10)'),
+**Your task:** find your own country in the list. Is it above or below the line on the right side?
+
+These are the ten countries with the lowest unemployment rates of 2023. The black bar is the share of workers who work for themselves.
+
+**Predict:** are these ten countries rich?""",
+    ("python", 'pm.data("jobs").sort_values("unemployment").head(10).plot("unemployment", "self_employed")'),
+    """**What happened?** Only Qatar and Bahrain are rich. In the other eight countries, more than half of the workers work for themselves. For the exact numbers, write `.table()` in place of `.plot("unemployment", "self_employed")`.""",
     """## 10. Your own experiment
 
 1. The lowest wage is 5, and not 6. The bad year of Section 3 comes. Does anybody look for a job and find none? Use `pm.labor(floor=5).plot()`.
@@ -563,9 +584,9 @@ You can skip this part. It shows that the library hides nothing. For the market,
     """All three ways give the same rate after 12 months:""",
     (
         "python",
-        'print("your equation:", islandia.simulate(months=12).table["u"].iloc[-1].round(6))\nprint("one line:     ", pm.jobs().simulate(months=12).table["u"].iloc[-1].round(6))\nprint("plain Python: ", round(rates[12], 6))',
+        'pm.table(\n    {\n        "your equation": islandia.simulate(months=12).data["u"].iloc[-1],\n        "one line": pm.jobs().simulate(months=12).data["u"].iloc[-1],\n        "plain Python": rates[12],\n    },\n    title="Unemployment rate after 12 months",\n    decimals=4,\n)',
     ),
-    "The numbers on jobs come from the World Development Indicators of the World Bank (series SL.UEM.TOTL.ZS, SL.UEM.1524.ZS, and SL.EMP.SELF.ZS, CC BY 4.0). They are estimates of the International Labour Organization. Some countries ask their people only rarely, and a statistical model fills these gaps. A small difference between two countries may therefore mean nothing. The income of countries comes from the Penn World Table 11.0 (Feenstra, Inklaar and Timmer 2015, CC BY 4.0).",
+    "**Sources:** the numbers on jobs come from the World Development Indicators of the World Bank (series SL.UEM.TOTL.ZS, SL.UEM.1524.ZS, and SL.EMP.SELF.ZS, CC BY 4.0). They are estimates of the International Labour Organization. Some countries ask their people only rarely, and a statistical model fills these gaps. A small difference between two countries may therefore mean nothing. The income of countries comes from the Penn World Table 11.0 (Feenstra, Inklaar and Timmer 2015, CC BY 4.0).",
 ]
 
 
@@ -576,7 +597,7 @@ MONEY = [
 
 Your grandparents paid less for bread than you do. Did somebody decide this? In this notebook you move the money of a small island and watch its prices. Then you find out who wins and who loses when prices rise, and why a government sometimes makes far too much money. At the end you meet real countries.
 
-You need no Python for this. Press the ▶ button at the left of each gray cell, from top to bottom. Read the question first, say your answer aloud, and then move a slider. A wrong prediction is useful, because it shows you where the model surprises you.""",
+{HOW}""",
     ("python", INSTALL),
     AGAIN,
     """## 1. Twice as much new money, twice as much inflation?
@@ -586,7 +607,7 @@ The central bank of Islandia makes all the coins of the island. In a normal year
 **Predict:** the bank now makes 10 percent more coins every year. Is inflation twice as high? And does the island make more goods?
 
 **Try this:** move **money growth** from 5 to 10. The dashed lines show the start.""",
-    ("python", "pm.money(money=5).plot()"),
+    ("python", "pm.money().plot()"),
     """**What happened?** Inflation goes from 1.9 to 6.8 percent, so it is more than three times as high. The blue line does not move: more coins do not make more goods.
 
 New coins have two jobs. Some of them pay for the new goods, and here this takes 3 percent. All the others only push prices up. With 5 percent, about 2 are left over. With 10 percent, about 7 are left over.
@@ -608,12 +629,14 @@ How much do people pay in a year? With M coins that are used V times each, they 
 One night, somebody puts a second coin next to every coin on the island.
 
 **Predict:** are the people richer in the morning?""",
-    ("python", "islandia.change(M=684)"),
+    ("python", "islandia.change(M=684).plot()"),
     """**What happened?** The price is now 4 coins. The island has the same boats and the same workers, so it has the same goods. If pay doubles too, a worker who got 12 coins now gets 24, and both buy 6 units.
 
 This is why economists use two words. The **nominal** pay is the number of coins. The **real** pay is what the coins buy.
 
-**Try this:** move **Y** in the next graph to 1,368. What happens to the price when the island makes twice as many goods?""",
+The same change as a table, with the changed rows in blue:""",
+    ("python", "islandia.change(M=684).table()"),
+    """**Try this:** move **Y** in the next graph to 1,368. What happens to the price when the island makes twice as many goods?""",
     ("python", "islandia.plot()"),
     """**What happened?** The price falls to 1. More goods alone make things cheaper. So when prices rise for many years, money has to grow faster than goods.
 
@@ -636,10 +659,10 @@ The rate is now 9 percent, and the lender gets what both sides wanted. So the su
 **Predict:** what is R when prices rise by 7 percent?""",
     (
         "python",
-        'loan = pm.learn.loan("""\n    i = 4          # nominal rate, agreed at the start\n    π = 2          # inflation during the year\n    R = ?          # real rate of the lender\n    i = R + π\n""")\n\nloan.change(π=7)',
+        'loan = pm.learn.loan("""\n    i = 4          # nominal rate, agreed at the start\n    π = 2          # inflation during the year\n    R = ?          # real rate of the lender\n    i = R + π\n""")\n\nloan.change(π=7).plot()',
     ),
-    """The graph of your equation has the same line as before:""",
-    ("python", "loan.plot()"),
+    """**What happened?** Your equation gives −3 percent, and it has the same line as the graph before. Here are the numbers in a table:""",
+    ("python", "loan.change(π=7).table()"),
     """**Your task:** a loan is one promise in coins, and there are many others. Think of a pension, a rent, and a box of coins under the bed. Who loses in each case when prices rise by surprise?""",
     """## 4. Why would anybody make too much money?
 
@@ -705,7 +728,7 @@ Two warnings:
 Section 3 said that the interest rate should be higher where prices rise faster. Here are twelve countries, with averages of many years.
 
 **Try this:** move **R** to 0. On this line, savings keep their value and gain nothing.""",
-    ("python", 'pm.loan().plot("world", country="Turkey")'),
+    ("python", 'pm.loan().plot("world", country="Türkiye")'),
     """**What happened?** Banks pay more where prices rise faster, as the model says. But in five of the twelve countries they paid less than inflation on average:
 
 - In Bolivia, Kenya and Mexico, the gap was about 2 points a year or less.
@@ -713,10 +736,10 @@ Section 3 said that the interest rate should be higher where prices rise faster.
 
 Such gaps add up. After 23 years, money left in a bank in Egypt or Nigeria could buy less than half of what it bought at the start. Even the smaller gap in Mexico took more than a third.
 
-And a surprise? Here is Turkey, year by year.
+And a surprise? Here is Türkiye, year by year.
 
 **Predict:** in how many of these 30 years did savings in a bank lose value? Press **Play** and count.""",
-    ("python", 'pm.loan(country="Turkey").plot()'),
+    ("python", 'pm.loan(country="Türkiye").plot()'),
     """**What happened?** Savers lost in 6 of the 30 years. By far the worst one was 2022: prices rose by 72 percent, and banks paid 27. After one year, the savings could buy about a quarter less. This is the lender of Section 3 in real life.""",
     """## 8. Can new money also bring jobs?
 
@@ -750,12 +773,12 @@ You can skip this part. It shows that the library hides nothing. One loop follow
         "python",
         'def inflation(hole, V=4, growth=3):\n    new = V * hole  # new ones among every 100 coins\n    money = 100 / (100 - new)  # how many times as much money as before\n    return 100 * money / (1 + growth / 100) - 100\n\n\nfor hole in [5, 10, 15, 20]:\n    print(f"{hole} percent of output: inflation of {inflation(hole):.0f} percent")',
     ),
-    """The library gives the same numbers:""",
+    """Both ways give the same results:""",
     (
         "python",
-        'print("price after ten years, one line:    ", round(pm.money(money=5).simulate(years=10).table["P"].iloc[-1], 6))\nprint("price after ten years, plain Python:", round(prices[-1], 6))\nprint("inflation with a hole of 10, one line:    ", round(pm.budget(T=10)["π"], 6))\nprint("inflation with a hole of 10, plain Python:", round(inflation(10), 6))',
+        'pm.table(\n    {\n        "": ["price after ten years", "inflation with a hole of 10"],\n        "one line": [pm.money().simulate(years=10).data["P"].iloc[-1], pm.budget(T=10)["π"]],\n        "plain Python": [prices[-1], inflation(10)],\n    },\n    title="Two ways, one result",\n    decimals=4,\n)',
     ),
-    "The numbers on money, prices, and interest come from the World Development Indicators of the World Bank (series FM.LBL.BMNY.ZG, FM.LBL.BMNY.CN, FP.CPI.TOTL.ZG, and FR.INR.DPST, CC BY 4.0), which takes them from the International Monetary Fund. Money means cash and most deposits in banks. It is counted at the end of a year, and prices are averages of a year, so the two do not fit exactly when prices change fast. The two numbers for V in Bolivia use averages of the year for both. They are calculated from Table 1.9 of Morales and Sachs, “An Overview of Macroeconomic Performance” (University of Chicago Press, 1990), page 168. The growth of output comes from the Penn World Table 11.0 (Feenstra, Inklaar and Timmer 2015, CC BY 4.0).",
+    "**Sources:** the numbers on money, prices, and interest come from the World Development Indicators of the World Bank (series FM.LBL.BMNY.ZG, FM.LBL.BMNY.CN, FP.CPI.TOTL.ZG, and FR.INR.DPST, CC BY 4.0), which takes them from the International Monetary Fund. Money means cash and most deposits in banks. It is counted at the end of a year, and prices are averages of a year, so the two do not fit exactly when prices change fast. The two numbers for V in Bolivia use averages of the year for both. They are calculated from Table 1.9 of Morales and Sachs, “An Overview of Macroeconomic Performance” (University of Chicago Press, 1990), page 168. The growth of output comes from the Penn World Table 11.0 (Feenstra, Inklaar and Timmer 2015, CC BY 4.0).",
 ]
 
 
@@ -892,7 +915,7 @@ Every graph above comes from a few equations. You can type them in normal mathem
 island.equations()""",
     ),
     "What do you expect in the first year after a price shock of 3? Change the 5, and run the cell.",
-    ("python", 'island.predict("e = 3", "π = 5")'),
+    ("python", "island.predict(e=3, π=5)"),
     ("python", 'island.change("e = 3").plot()'),
     """## Extra: the same model in plain Python
 
@@ -1018,7 +1041,7 @@ This is the equation of money. **P = ?** asks for the price level. You do not ne
         "python",
         """island = pm.learn.money(\"\"\"
     M = 100                                 # amount of money
-    V = 4                                   # how often a coin changes hands
+    V = 4                                   # how often a coin is spent in a year
     Y = 200                                 # output
     P = ?                                   # price level
     M V = P Y
@@ -1075,7 +1098,7 @@ But the growth was not steady. Most of it came after 1960, and those years were 
 
 The model of saving says: a country far below its own resting point grows fast, and it slows down when it comes closer.
 
-**Predict:** did the poor countries of 1950 grow faster than the rich ones?
+**Predict:** did the poor countries of 1960 grow faster than the rich ones?
 
 Look at all points first. Then look only at the orange points. These are the 20 countries that founded the OECD, a club of mostly rich countries.""",
     ("python", 'pm.saving().plot("world", country="Japan")'),

@@ -21,7 +21,7 @@ Eight notebooks open in Google Colab, with nothing to install on your computer:
 - [Money, trade, and the whole economy](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/money-trade-and-the-world.ipynb) Six more economies: GDP, money, good and bad years, trade, the currency, and all together.
 - [Do the models work in real countries?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/models-and-real-countries.ipynb) Seven models beside the data of three public databases.
 - [Why are some countries richer than others?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-production-model.ipynb) One lesson about the production model, with data for 148 countries.
-- [Can a poor island catch up?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-model-of-saving.ipynb) One lesson about the model of saving, with data for 142 countries.
+- [Can a poor island catch up?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-model-of-saving.ipynb) One lesson about the model of saving, with data for 149 countries.
 - [Can growth go on forever?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-model-of-ideas.ipynb) One lesson about the model of ideas, with data for 79 countries.
 - [Why is somebody always looking for a job?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-model-of-jobs.ipynb) One lesson about wages and unemployment, with data for 144 countries.
 - [Who makes prices rise?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-model-of-money.ipynb) One lesson about money, prices, loans, and very high inflation, with data for 91 countries.
@@ -35,7 +35,7 @@ This is an early version, so names can still change.
 - `pm.saving(k=1)`: saving, wear, and the way to the resting point. **Play** lets the years pass.
 - `pm.ideas()`: more research means less income today and more income later. `.plot("share")` shows the best share of researchers.
 - `pm.jobs()`: the unemployment rate, month by month. `pm.jobs().plot("diagram")` shows why it stops above zero, and `pm.jobs(country="Spain", other="Japan")` shows real countries.
-- `pm.labor()`: demand and supply for work, with a wage that moves or a lowest wage
+- `pm.labor()`: demand and supply for labor, with a wage that moves or a lowest wage
 - `pm.debt()`: public debt as a share of GDP
 - `pm.spending()`: the real interest rate and the output gap, with a multiplier if you want one
 - `pm.policy()`: the interest rate of the central bank meets the curve of spending. The rate stops at zero, and `premium=2` adds the extra interest that worried banks ask.
@@ -43,7 +43,7 @@ This is an early version, so names can still change.
 - `pm.shocks()`: demand and supply together, year by year, with **Play**
 - `pm.accounts()`: the parts of GDP, and real or nominal GDP
 - `pm.money()`: the growth of money, output, and prices. `pm.money(country="Bolivia", other="Brazil")` shows real countries since 1980.
-- `pm.loan()`: what a loan pays in coins and in goods, and who wins when prices rise by surprise. `pm.loan(country="Turkey")` shows savings in a real bank.
+- `pm.loan()`: what a loan pays in coins and in goods, and who wins when prices rise by surprise. `pm.loan(country="Türkiye")` shows savings in a real bank.
 - `pm.budget()`: a government that pays with new coins, and the inflation that follows
 - `pm.cycle()`: output around its trend, and the unemployment rate
 - `pm.trade()`: two countries, two goods, and why both can win
@@ -55,6 +55,24 @@ This is an early version, so names can still change.
 **Compare two ways to grow:** `pm.ideas().compare(pm.saving(k=1)).plot()` shows growth that goes on beside growth that fades.
 
 `help(pm.saving)` shows the numbers that a model takes. Interest rates, inflation, and gaps are in percent, so 2 is 2 percent. Shares are parts of one, so a saving rate of 0.2 is 20 percent.
+
+## Plot or table?
+
+Begin with `.plot()`. A graph shows a pattern, and its sliders let students try something. Use `.table()` when the numbers themselves matter.
+
+```python
+island = pm.saving(k=1)
+
+island.plot()  # the graph
+island.table()  # every number of the model, with its letter and its meaning
+island.table(years=5)  # the first five years, the same as island.simulate(years=5)
+island.simulate(years=50).table("y", every=10)  # only income, and only every tenth year
+island.simulate(years=50).plot()  # the same years as a graph
+```
+
+`.simulate()`, `.change()`, and `.compare()` give a result that has both: `.plot()` and `.table()`. Without either of them, a notebook shows the table. `.data` holds the numbers for pandas, with all decimals: `island.simulate(years=50).data["y"]`.
+
+[Great Tables](https://posit-dev.github.io/great-tables/) draws the tables. `.table().gt` gives you its object, for your own colors. `pm.table({"Japan": 2.6, "Niger": 0.4}, title="Unemployment")` makes a table of your own numbers in the same look.
 
 ## Install
 
@@ -85,13 +103,13 @@ islandia = pm.learn.production("""
 islandia.equations()  # the equations, as in a book
 islandia.steps()  # y = A k^(1/3) = 2 × 8^(1/3) = 4
 islandia.plot()  # the graph of your equation, with its sliders
-islandia.predict("k = 64", "y = 32")  # say what you expect, and then see the answer
-islandia.change("k = 64")  # an experiment: the start and now, side by side
+islandia.predict(k=64, y=32)  # say what you expect, and then see the answer
+islandia.change(k=64)  # an experiment: the start and now, side by side
 islandia.change("y = A k^(1/2)").check()  # compare your own equation with the library
 islandia.python()  # the same calculation in Python
 ```
 
-The same works for `pm.learn.saving`, `ideas`, `jobs`, `labor`, `debt`, `spending`, `policy`, `inflation`, `shocks`, `accounts`, `money`, `loan`, `budget`, `cycle`, `trade`, `currency`, and `economy`. `help(pm.learn.shocks)` shows the equations to type.
+A change of a number needs no quotation marks, and a new equation does. The same works for `pm.learn.saving`, `ideas`, `jobs`, `labor`, `debt`, `spending`, `policy`, `inflation`, `shocks`, `accounts`, `money`, `loan`, `budget`, `cycle`, `trade`, `currency`, and `economy`. `help(pm.learn.shocks)` shows the equations to type.
 
 `pm.learn.model` does the same for a model of your own, with any letters. It gets its sliders from the numbers that you type:
 
@@ -99,10 +117,10 @@ The same works for `pm.learn.saving`, `ideas`, `jobs`, `labor`, `debt`, `spendin
 economy = pm.learn.model("""
     A = 2                 # productivity
     s = 0.2               # saving rate
-    d = 0.1               # share of tools that wear out
+    d = 0.1               # depreciation rate
     k = 1                 # tools per person
     y = A k^(1/3)         # income per person
-    Δk = s y - d k        # new tools minus worn tools
+    Δk = s y - d k        # change in tools
 """)
 
 economy.plot(x="k", y=["s y", "d k"])
@@ -142,6 +160,10 @@ pm.saving().change(s=0.3).plot()  # people save more
 pm.policy().change(a=-2).plot()  # demand falls: which rate closes the gap?
 pm.shocks(m=2).change(e=3).plot()  # a price shock and a strict central bank
 pm.saving(k=1).compare(pm.saving(s=0.3, name="Mainland")).plot()  # two islands
+
+moves = pm.labor(name="The wage moves").change(demand=170)
+stays = pm.labor(floor=6, name="The wage stays").change(demand=170)
+moves.compare(stays).plot()  # two markets beside each other, and one slider for both
 ```
 
 Real countries work in the same way:
@@ -150,6 +172,7 @@ Real countries work in the same way:
 usa = pm.production(country="United States")
 usa.compare("Poland", "Brazil", "India").plot()
 usa.plot("world")
+pm.production(country="United States", other="India").plot()  # the same comparison for two countries
 
 pm.growth(country="South Korea", other="Ghana").plot()  # income since 1870
 pm.accounts(country="Bolivia").plot()  # the parts of GDP
@@ -204,7 +227,7 @@ These commands draw model graphs of the book [Data Science and Macroeconomic Mod
 
 ## Data
 
-`pm.data()` lists the tables, and each one loads as a pandas table, for example `pm.data("production")` or `pm.data("money")`. They come from three databases, and all of them have the license CC BY 4.0:
+`pm.data()` lists the tables, and each one loads as a pandas table, for example `pm.data("production")` or `pm.data("money")`. It also has `.table()` and `.plot()`, such as `pm.data("jobs").head(10).plot("unemployment", "self_employed")`. They come from three databases, and all of them have the license CC BY 4.0:
 
 - [Penn World Table 11.0](https://doi.org/10.34894/FABVLR) (Feenstra, Inklaar and Timmer 2015): output, capital, population, and exchange rates
 - [Maddison Project Database 2023](https://doi.org/10.34894/INZBF2) (Bolt and van Zanden 2025): income per person since 1870. When you show it in a graph, its authors ask you to cite the original papers for each country too. Its source sheet lists them.
@@ -212,11 +235,12 @@ These commands draw model graphs of the book [Data Science and Macroeconomic Mod
 
 The [notes on the data](src/pymacro101/datasets/README.md) say what each number measures and list the changes.
 
-## Save a graph
+## Save a graph or a table
 
 ```python
 pm.save(islandia.plot(), "islandia.html")  # a web page that keeps the sliders
 pm.save(islandia.plot(), "figure.pdf")  # a picture for print
+pm.save(islandia.table(), "table.tex")  # a LaTeX table for print, with the package booktabs
 ```
 
 A picture also needs Google Chrome and two more packages:

@@ -12,7 +12,7 @@ MODELS += ("accounts", "money", "loan", "budget", "cycle", "economy", "trade", "
 
 
 def end(model, letter, years, plan=None):
-    return float(model.simulate(years=years, **(plan or {})).table[letter].iloc[-1])
+    return float(model.simulate(years=years, **(plan or {})).data[letter].iloc[-1])
 
 
 def near(value, tol=0.006):
@@ -89,9 +89,9 @@ def test_shocks(shock, m, π, x):
 
 
 def test_the_table_and_the_graph_tell_the_same_story():
-    table = pm.shocks(e=3).simulate(years=5).table
+    table = pm.shocks(e=3).simulate(years=5).data
     assert table["π"].tolist()[:2] == [2, 4] and table["π"].iloc[-1] < 2.6
-    table = pm.inflation(start=6, x=-2, years=4).simulate(years=9).table
+    table = pm.inflation(start=6, x=-2, years=4).simulate(years=9).data
     assert table["π"].tolist() == [6, 5, 4, 3, 2, 2, 2, 2, 2, 2]
 
 
@@ -117,7 +117,7 @@ TYPED = {
 @pytest.mark.parametrize("name", TYPED)
 def test_the_typed_model_and_the_short_command_agree(name):
     typed, short = getattr(pm.learn, name)(TYPED[name]), getattr(pm, name)()
-    for letter in typed.solve().table.index:
+    for letter in typed.solve().data.index:
         assert typed[letter] == pytest.approx(short[letter]), letter
     assert "✓" in repr(typed.check()) and "✗" not in repr(typed.check())
     a, b = typed.plot(), short.plot()
@@ -141,7 +141,7 @@ def test_the_python_program_gives_the_numbers_of_the_graph():
     ):
         space = {}
         exec(repr(model.python(years=6)), space)
-        table = model.simulate(years=5).table
+        table = model.simulate(years=5).data
         for name, letter in letters.items():
             wanted = table[letter].iloc[-1] if letter in table else model[letter]
             assert space[name] == pytest.approx(wanted, abs=1e-6)
@@ -168,7 +168,7 @@ def test_two_economies_beside_each_other():
 
 
 def test_a_new_target_starts_in_year_1():
-    table = pm.shocks(v=1, target=4, start=4).change(target=2).simulate(years=20).table
+    table = pm.shocks(v=1, target=4, start=4).change(target=2).simulate(years=20).data
     assert table["π"].tolist()[:2] == [4, 3] and table["x"].sum() == near(-2)
 
 
@@ -254,11 +254,11 @@ def test_a_slider_waits_for_its_shock():
 
 
 def test_small_signs():
-    assert "power = 1/3" in repr(pm.ideas()._text()) and "1/3" in repr(pm.ideas().python())
+    assert "γ = 1/3" in repr(pm.ideas()._text()) and "1/3" in repr(pm.ideas().python())
     assert pm.learn.model("A = 2, k = 8 \n y = A ∛k")["y"] == 4
     with pytest.raises(ValueError, match="Write 2.5"):
         pm.learn.model("A = 2,5 \n y = 2 A")
-    assert all(pm.growth().solve().table.meaning) and "per month" in pm.jobs().meaning["Δu"]
+    assert all(pm.growth().solve().data.meaning)
 
 
 def moved(graph, letter: str, value: float):
@@ -293,7 +293,7 @@ def drawn(graph) -> str:
 
 def test_islands_that_start_with_another_income():
     start = pm.growth(1, 3, start=50)
-    assert start["y2"] == 50 and start.simulate(years=60).table["gap"].iloc[-1] == near(1.62, 0.01)
+    assert start["y2"] == 50 and start.simulate(years=60).data["gap"].iloc[-1] == near(1.62, 0.01)
     assert "has only 10.2 percent" in moved(pm.growth().plot(), "first", 7).text
 
 
@@ -339,7 +339,7 @@ def test_accounts_count_what_the_island_makes():
 def test_money_and_prices():
     island = pm.money(money=10, output=3)
     assert island["P"] == 2 and island["π"] == near(6.796, 0.001)
-    path = island.simulate(years=1).table["P"]
+    path = island.simulate(years=1).data["P"]
     assert path[1] / path[0] == near(1.06796, 0.00001)
     assert "prices stand still" in pm.money().change(money=3).plot().text
     typed = pm.learn.money("M = 100, V = 4, Y = 200, P = ?\nM V = P Y\nmoney growth = 10, output growth = 3")
@@ -354,7 +354,7 @@ def test_money_and_prices():
 def test_the_cycle():
     year = pm.cycle(x=-2)
     assert (year["Y"], year["u"]) == (98, 6)
-    table = pm.cycle(x=-4, years=3, g=2).simulate(years=5).table
+    table = pm.cycle(x=-4, years=3, g=2).simulate(years=5).data
     assert list(table["u"]) == [5, 7, 7, 7, 5, 5] and table["potential Y"][5] == near(110.41, 0.01)
     assert "Output still grows" in pm.cycle().change(x=-1).plot().text
     assert "recession" in pm.cycle().change(x=-5).plot().text
@@ -386,8 +386,8 @@ def test_a_country_can_choose_two_of_three():
 
 
 def test_the_whole_economy_joins_two_models():
-    shock = pm.economy(e=3).simulate(years=10).table
-    alone = pm.shocks(e=3).simulate(years=10).table
+    shock = pm.economy(e=3).simulate(years=10).data
+    alone = pm.shocks(e=3).simulate(years=10).data
     assert list(shock["x"]) == pytest.approx(list(alone["x"])) and list(shock["π"]) == pytest.approx(list(alone["π"]))
     saver = pm.economy().change(s=0.3)
     assert end(saver, "y", 400) == near(4.9, 0.01) == pm.saving(s=0.3)["y*"]

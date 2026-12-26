@@ -38,7 +38,7 @@ class Loan(Model):
         f"units back = {COINS / PRICE:g} × (1 + i / 100) / (1 + π / 100)",
     ]
     axes = (("π", "R"), ("i", "R"))
-    percent = (-50, 1000, "It is a number in percent.")
+    percent = (-50, 1000, "It is a number in percent, from −50 to 1,000.")
     limits = dict.fromkeys(("expected R", "expected π", "π", "i"), percent)
     reach = {"expected R": (-3.0, 8.0), "expected π": (-3.0, 15.0), "π": (-3.0, 15.0), "i": (0.0, 20.0)}
     graphs = {"goods": "_draw_goods", "world": "_draw_world"}
@@ -120,7 +120,7 @@ class Loan(Model):
             "nominal rate = real rate + inflation: i = R + π",
         )
 
-    def _draw_world(self, country: str = "Turkey") -> Graph:
+    def _draw_world(self, country: str = "Türkiye") -> Graph:
         """Interest on savings and inflation in twelve real countries."""
         return interest_world(self, country)
 
@@ -140,7 +140,7 @@ def loan(
 
     pm.loan().change(inflation=7).plot()              prices rise by surprise
     pm.loan(expected=7, inflation=7).plot()           both sides expected it
-    pm.loan(country="Turkey").plot()                  savings in a real bank, year by year
+    pm.loan(country="Türkiye").plot()                  savings in a real bank, year by year
     pm.loan().plot("world")                           interest and inflation in twelve countries
 
     real: the real rate that lender and borrower agree on, in percent
@@ -150,7 +150,7 @@ def loan(
     """
     if country is not None:
         if (real, expected, inflation) != (2, 2, 2):
-            raise ValueError('A real country comes alone: pm.loan(country="Turkey").')
+            raise ValueError('A real country comes alone: pm.loan(country="Türkiye").')
         return real_savings(country)
     return fast(Loan, name, {"expected R": real, "expected π": expected, "π": inflation})
 
@@ -181,10 +181,10 @@ class Budget(Model):
     ]
     axes = (("T", "π"), ("G", "π"), ("ΔB", "π"), ("T", "ΔM"))
     limits = {
-        "G": (0, 100, "It is a part of output in percent."),
-        "T": (0, 100, "It is a part of output in percent."),
-        "ΔB": (-100, 100, "It is a part of output in percent."),
-        "output growth": (-50, 1000, "It is a growth rate in percent a year."),
+        "G": (0, 100, "It is a part of output in percent, from 0 to 100."),
+        "T": (0, 100, "It is a part of output in percent, from 0 to 100."),
+        "ΔB": (-100, 100, "It is a part of output in percent, from −100 to 100."),
+        "output growth": (-50, 1000, "It is a growth rate in percent a year, from −50 to 1,000."),
     }
     reach = {"G": (10.0, 40.0), "T": (0.0, 30.0), "ΔB": (0.0, 15.0), "V": (1.0, 8.0), "output growth": (-5.0, 10.0)}
     graphs = {"inflation": "_draw_inflation"}
@@ -323,7 +323,7 @@ class RealPrices(_Real):
     advice = 'For a model with sliders, write pm.money().plot(). For another country, write pm.money(country="Brazil").'
 
     @property
-    def table(self) -> pd.DataFrame:
+    def data(self) -> pd.DataFrame:
         """Money and prices of each year with data."""
         table = pd.DataFrame({"growth of money": _wide("money_growth")[self.country], "inflation": _wide("inflation")[self.country]})  # fmt: skip
         if self.other:
@@ -333,7 +333,7 @@ class RealPrices(_Real):
         return table
 
     def solve(self) -> Result:
-        return Result(f"{self.name}: money and prices, percent a year", self.table.round(1), self.plot)
+        return Result(f"{self.name}: money and prices, percent a year", self.data.round(1), self.plot)
 
     def _draw_path(self) -> Graph:
         prices, money = _wide("inflation"), _wide("money_growth")
@@ -454,7 +454,7 @@ class RealSavings(_Real):
     advice = 'For a model with sliders, write pm.loan().plot(). For another country, write pm.loan(country="Japan").'
 
     @property
-    def table(self) -> pd.DataFrame:
+    def data(self) -> pd.DataFrame:
         """Interest, inflation, and the change of what the savings can buy after one year."""
         d = data("interest")
         d = d[d.country == self.country]
@@ -464,13 +464,13 @@ class RealSavings(_Real):
         return table
 
     def solve(self) -> Result:
-        return Result(f"{self.name}: interest on savings and inflation, percent a year", self.table.round(1), self.plot)
+        return Result(f"{self.name}: interest on savings and inflation, percent a year", self.data.round(1), self.plot)
 
     def _draw_path(self) -> Graph:
         every = data("interest")
         rate, prices = (every.pivot(index="year", columns="country", values=c) for c in ("deposit_rate", "inflation"))
         names, years = list(rate.columns), [int(t) for t in rate.index]
-        worst = self.table["savings can buy"].idxmin()
+        worst = self.data["savings can buy"].idxmin()
         d = Drawing(self, year=int(worst) - years[0])
         me = d.now("me")
         lines = [pick(me, d.table(n, [[_short(v) for v in t[i]] for i in names])) for n, t in (("rate", rate), ("prices", prices))]  # fmt: skip

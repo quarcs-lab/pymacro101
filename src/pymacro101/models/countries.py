@@ -19,10 +19,10 @@ from pymacro101._data import (
 )
 from pymacro101._draw import Drawing
 from pymacro101._live import CLOCK, NAME, THE_NAME, Graph, calc, if_positive, level, pick, words
-from pymacro101._look import ALONG, BLUE, GAP, GRAY, INK, axis
+from pymacro101._look import ALONG, BLUE, GAP, GRAY, GUESS, INK, SHIFT, axis
 from pymacro101._model import Model, Result
 from pymacro101._say import goes, minus, tenth
-from pymacro101._words import clean, the
+from pymacro101._words import capital, clean, show, the
 from pymacro101.models._make import fast
 
 LAST = 2023  # the last year with data for most countries
@@ -41,7 +41,7 @@ class World(Model):
         "output growth": "growth of output, percent a year",
         "R": "real interest rate, percent a year",
     }
-    limits = {"output growth": (-50, 1000, "It is a growth rate in percent a year.")}
+    limits = {"output growth": (-50, 1000, "It is a growth rate in percent a year, from −50 to 1,000.")}
     reach = {"output growth": (-2.0, 10.0), "R": (-6.0, 8.0)}
 
 
@@ -307,7 +307,7 @@ class RealCycle(Model):
     label, source = "Output", ""
 
     @property
-    def table(self) -> pd.DataFrame:
+    def data(self) -> pd.DataFrame:
         """Output, its trend, and the gap between them, for each year."""
         output = self.series.to_numpy(float)
         trend = trend_of(output, BENDS[int(self["bend"])])
@@ -316,7 +316,7 @@ class RealCycle(Model):
         return pd.DataFrame({"output": output, "trend": trend, "gap": gap.round(2)}, index=index)
 
     def solve(self) -> Result:
-        return Result(f"{self.name}: output, trend, and output gap (x)", self.table.rename(columns={"gap": "x"}), self.plot)  # fmt: skip
+        return Result(f"{self.name}: output, trend, and output gap (x)", self.data.rename(columns={"gap": "x"}), self.plot)  # fmt: skip
 
     def _nothing(self, *_args, **_values):
         raise ValueError("These are real numbers of the past, so only the trend can change: .change(bend=4), or the slider in .plot().")  # fmt: skip
@@ -387,10 +387,11 @@ class RealCycle(Model):
 
 END = 2022  # the last year of the Maddison Project Database
 FIRST = 1950  # most countries have data for every year since then
+SIGNED = 1960  # the year in which 20 countries signed the treaty of the OECD
 LONG = f"{SAMPLE} from {FIRST} to {END}. Data: {MADDISON}. {PAPERS}"
 FOUNDERS = [
     "Austria", "Belgium", "Canada", "Denmark", "France", "Germany", "Greece", "Iceland", "Ireland", "Italy",
-    "Luxembourg", "Netherlands", "Norway", "Portugal", "Spain", "Sweden", "Switzerland", "Turkey", "United Kingdom",
+    "Luxembourg", "Netherlands", "Norway", "Portugal", "Spain", "Sweden", "Switzerland", "Türkiye", "United Kingdom",
     "United States",
 ]  # fmt: skip
 
@@ -460,20 +461,23 @@ def growth_world(country: str) -> Graph:
 
 def saving_world(country: str) -> Graph:
     """Do poor countries grow faster? The first income of each country, and its growth from then on."""
-    (income,) = full_years("income", ("income",), FIRST, END)
+    income = data("income").pivot(index="year", columns="country", values="income")
+    income = income.loc[:, income.loc[[SIGNED, END]].notna().all()]
     names, last = list(income.columns), END - 20  # the shortest time is 20 years
     me = _find(country, names, "income")
     model, d, places = _cloud(me, names, {}, 0)
     model.founders = True
-    starts = income.loc[FIRST:last]
+    starts = income.loc[SIGNED:last]
     rates = [100 * ((income.loc[END] / row) ** (1 / (END - t)) - 1) for t, row in starts.iterrows()]
-    table, speeds = d.table("income", starts.astype(int).to_numpy().tolist()), d.table("growth", _lists(rates))
+    # one country has no number for two years, so its point leaves the picture: 1 dollar is far outside the axis
+    table = d.table("income", starts.fillna(1).astype(int).to_numpy().tolist())
+    speeds = d.table("growth", _lists([r.fillna(0) for r in rates]))
     old, speed = pick(CLOCK, table), pick(CLOCK, speeds)
     x = calc("log2", old)
     slopes = {}
     for who, color, name in ((names, INK, f"all {len(names)} countries"), (FOUNDERS, ALONG, "OECD founders")):
-        logs = [np.log2(row[who]) for _, row in starts.iterrows()]
-        fits = [np.polyfit(a, r[who], 1) for a, r in zip(logs, rates, strict=True)]
+        logs = [np.log2(row[who].dropna()) for _, row in starts.iterrows()]
+        fits = [np.polyfit(a, r[a.index], 1) for a, r in zip(logs, rates, strict=True)]
         ends = [(8.9, 17.8) if who is names else (float(a.min()), float(a.max())) for a in logs]
         lines = [[round(float(np.polyval(f, e)), 3) for e in end] for f, end in zip(fits, ends, strict=True)]
         d.line(pick(CLOCK, [[round(e, 3) for e in end] for end in ends]), pick(CLOCK, lines), color, width=2.4)
@@ -498,10 +502,11 @@ def saving_world(country: str) -> Graph:
         return if_positive(calc("-", size, 0.05), words(size, " points ", if_positive(slope, "faster", "slower")), "at the same speed")  # fmt: skip
 
     grew = words("From ", year, " to 2022, ", THE_NAME, " grew by ", tenth(mine[1]), " percent a year. ")
+    grew = if_positive(calc("-", mine[0], 1), grew, words("The data have no number for ", THE_NAME, " in ", year, ". "))
     rule = words("Compare two countries, one with half the income of the other. Among the 20 founders of the OECD, the poorer one grew ", faster(founders), " on average. Among all ", len(names), " countries, it grew ", faster(every), ".")  # fmt: skip
     still = "Did the poorer countries grow faster? Look at all points first, and then only at the orange ones. Then press Play to begin in a later year."  # fmt: skip
     first = words(grew, if_positive(CLOCK, rule, still))
-    d.source = f"{LONG}. The OECD is a club of mostly rich countries, and 20 countries signed its first treaty in 1960"
+    d.source = f"Countries with data for {SIGNED} and {END}. Data: {MADDISON}. {PAPERS}. The OECD is a club of mostly rich countries, and 20 countries signed its first treaty in {SIGNED}"
     return d.finish(
         f"Do poor countries catch up? {len(names)} countries",
         d.story([], [], "", [], first),
@@ -509,7 +514,7 @@ def saving_world(country: str) -> Graph:
         [],
         "the model: a country far below its own resting point grows fast",
         places=places,
-        clock={"last": last - FIRST, "zero": FIRST, "unit": "from", "pace": 300},
+        clock={"last": last - SIGNED, "zero": SIGNED, "unit": "from", "pace": 300},
         height=500,
     )
 
@@ -611,7 +616,7 @@ class RealJobs(Model):
         return super().change(*lines, name=name, **new)
 
     @property
-    def table(self) -> pd.DataFrame:
+    def data(self) -> pd.DataFrame:
         """Unemployment in each year, of all people and of young people."""
         d = data("unemployment")
         table = d[d.country == self.country].set_index("year")[["unemployment", "youth_unemployment"]]
@@ -622,7 +627,7 @@ class RealJobs(Model):
         return table
 
     def solve(self) -> Result:
-        return Result(f"{self.name}: unemployment in percent of the labor force", self.table.round(1), self.plot)
+        return Result(f"{self.name}: unemployment in percent of the labor force", self.data.round(1), self.plot)
 
     def _nothing(self, *_args, **_values):
         raise ValueError("These are real numbers of the past, so only the level can change: .change(level=6), or the slider in .plot().")  # fmt: skip
@@ -699,7 +704,7 @@ class RealGrowth(Model):
     """Income of a real country over a long time, beside an economy with steady growth."""
 
     meaning = {"growth": "steady growth, percent a year", "me": "the country"}
-    limits = {"growth": (-50, 100, "It is a growth rate in percent a year.")}
+    limits = {"growth": (-50, 100, "It is a growth rate in percent a year, from −50 to 100.")}
     reach = {"growth": (-1.0, 6.0)}
     graphs = {"path": "_draw_path"}
     speak = "level"
@@ -713,7 +718,7 @@ class RealGrowth(Model):
         return super().change(*lines, name=name, **new)
 
     @property
-    def table(self) -> pd.DataFrame:
+    def data(self) -> pd.DataFrame:
         """Income in each year with data, and income with steady growth from the first year on."""
         d = data("income")
         mine = d[d.country == self.country].set_index("year").income
@@ -725,7 +730,7 @@ class RealGrowth(Model):
         return table
 
     def solve(self) -> Result:
-        return Result(f"{self.name}: income per person in dollars of 2022", self.table.round(0), self.plot)
+        return Result(f"{self.name}: income per person in dollars of 2022", self.data.round(0), self.plot)
 
     def _nothing(self, *_args, **_values):
         raise ValueError("These are real numbers of the past, so only the steady growth can change: .change(growth=3), or the slider in .plot().")  # fmt: skip
@@ -817,3 +822,77 @@ def real_cycle(country: str | None = None, output: object = None, name: str | No
     made = fast(RealCycle, name or found, {"bend": 2}, [])
     made.series, made.label, made.source = series, label, source
     return made
+
+
+# Any table of real data -------------------------------------------------------------------------------------------
+
+LINES = (BLUE, INK, ALONG, SHIFT, GUESS, GAP, GRAY)
+
+
+def _unit(d: pd.DataFrame, columns: tuple[str, ...]) -> str:
+    """The name of the axis: Unemployment (percent of the labor force)."""
+    units = [d.attrs.get("columns", {}).get(c, "") for c in columns]
+    if len(columns) > 1:
+        return "Percent" if all(u.startswith("percent") for u in units) else ""
+    return capital(columns[0].replace("_", " ")) + (f" ({units[0]})" if units[0] else "")
+
+
+def data_graph(d: pd.DataFrame, columns: tuple[str, ...]) -> Graph:
+    """Bars for countries, or one line for each country over the years."""
+    d = d.reset_index() if d.index.name else d
+    numbers = [c for c in d if c != "year" and pd.api.types.is_numeric_dtype(d[c])]
+    if "country" not in d or not numbers:
+        raise ValueError("A graph needs a column with countries and a column with numbers.")
+    columns = columns or tuple(numbers[:1])
+    for c in columns:
+        if c not in numbers:
+            raise ValueError(f"The table has no numbers in {c!r}. You can draw: {', '.join(numbers)}.")
+    paper = Drawing(Model("one = 1\nsame = one", "the world"))
+    said = [c.replace("_", " ") for c in columns]
+    title = capital(" and ".join(said))
+    if "year" in d and d.year.nunique() > 1:
+        names = list(dict.fromkeys(d.country))
+        if len(columns) > 1 or len(names) > len(LINES):
+            raise ValueError(f'A graph over the years shows one column and up to {len(LINES)} countries. Choose them first, for example d[d.country.isin(["Japan", "Bolivia"])].plot("{columns[0]}").')  # fmt: skip
+        years = [int(d.year.min()), int(d.year.max())]
+        for name, color in zip(names, LINES, strict=False):
+            one = d[d.country == name].dropna(subset=[columns[0]]).sort_values("year")
+            values = [clean(round(float(v), 3)) for v in one[columns[0]]]
+            paper.line([int(y) for y in one.year], values, color, f"<b>{name}</b>, %{{x}}<br>{said[0]}: %{{y:,.4~g}}", name=name, showlegend=True)  # fmt: skip
+        every = d[columns[0]].dropna()
+        paper.layout["xaxis"] = axis("Year", range=[years[0] - 1, years[1] + 1])
+        paper.layout["yaxis"] = axis(_unit(d, columns), range=[min(0, 1.08 * float(every.min())), 1.08 * float(every.max())])  # fmt: skip
+        paper.layout["margin"] |= {"r": 24, "t": 40}
+        height = 430
+        still = "When do the lines move together, and when do they not? Point at a line to read a number, or press a name to hide its line."
+    else:
+        if len(d) > 40:
+            raise ValueError('Bars show up to 40 countries. Choose them first, for example with .head(10), or with .sort_values("' + columns[0] + '").head(10).')  # fmt: skip
+        names = [str(i) for i in d.country]
+        for c, word, color in zip(columns, said, LINES, strict=False):
+            values = [None if pd.isna(v) else clean(round(float(v), 3)) for v in d[c]]
+            paper.data.append(
+                {
+                    "type": "bar",
+                    "orientation": "h",
+                    "y": names,
+                    "x": values,
+                    "name": word,
+                    "marker": {"color": color},
+                    "text": [show(round(v, 1)) if v is not None else "" for v in values],
+                    "textposition": "outside",
+                    "cliponaxis": False,
+                    "hovertemplate": f"<b>%{{y}}</b><br>{word}: %{{x:,.4~g}}<extra></extra>",
+                }
+            )
+        most = float(d[list(columns)].max().max())
+        paper.layout["xaxis"] = axis(_unit(d, columns), range=[min(0, 1.15 * float(d[list(columns)].min().min())), 1.12 * most])  # fmt: skip
+        paper.layout["yaxis"] = axis("", autorange="reversed", showgrid=False)
+        paper.layout |= {"barmode": "group", "bargap": 0.25}
+        paper.layout["margin"] |= {"r": 40, "t": 36 if len(columns) > 1 else 12}
+        height = max(230, 90 + (22 + 16 * len(columns)) * len(names))
+        still = "Which country surprises you? Point at a bar to read its numbers."
+    paper.layout |= {"showlegend": len(paper.data) > 1, "legend": {"orientation": "h", "x": 0, "y": 1.02, "yanchor": "bottom", "traceorder": "normal"}}  # fmt: skip
+    if d.attrs.get("source"):
+        paper.source = f"Data: {d.attrs['source']}"
+    return paper.finish(title, paper.story([], [], still, []), [], height=height)

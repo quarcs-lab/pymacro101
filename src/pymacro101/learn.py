@@ -153,7 +153,7 @@ def jobs(text: str, name: str = "Islandia") -> Model:
 
 
 def labor(text: str, name: str = "Islandia") -> Model:
-    """The market for work, written by you. The computer finds the wage that makes both lines true.
+    """The market for labor, written by you. The computer finds the wage that makes both lines true.
 
     pm.learn.labor('''
         w = ?
@@ -231,7 +231,7 @@ def accounts(text: str, name: str = "Islandia") -> Model:
 
 
 def money(text: str, name: str = "Islandia") -> Model:
-    """Money and prices, written by you. P = ? asks for the price level.
+    """Money and prices, written by you. P = ? asks for the price.
 
     pm.learn.money('''
         M = 100, V = 4, Y = 200, P = ?

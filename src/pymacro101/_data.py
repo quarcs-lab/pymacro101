@@ -24,7 +24,10 @@ PAPERS = "The original papers for each country are in the source sheet of the da
 @lru_cache
 def _file(name: str) -> pd.DataFrame:
     with (files("pymacro101") / "datasets" / name).open(encoding="utf-8") as file:
-        return pd.read_csv(file)
+        d = pd.read_csv(file)
+    if "country" in d:
+        d["country"] = d.country.replace("Turkey", "Türkiye")  # the name that the country asks for
+    return d
 
 
 def _penn() -> pd.DataFrame:
@@ -173,6 +176,38 @@ TABLES: dict[str, tuple[str, str, Callable[[], pd.DataFrame]]] = {
 }
 
 
+PRICES = {"inflation": "percent a year"}
+COLUMNS: dict[str, dict[str, str]] = {  # what stands in each column
+    "production": {"y": "income per person, United States = 1", "k": "tools per person, United States = 1"},
+    "spending": {
+        "C": "consumption, percent of GDP",
+        "I": "investment, percent of GDP",
+        "G": "government, percent of GDP",
+        "exports": "percent of GDP",
+        "imports": "percent of GDP",
+    },
+    "money": PRICES | {"money_growth": "percent a year"},
+    "interest": PRICES | {"deposit_rate": "interest on savings, percent"},
+    "output": {"output": "billions of dollars of 2021"},
+    "currency": PRICES | {"dollar_price": "price of one US dollar"},
+    "income": {"income": "dollars of 2022 per person"},
+    "researchers": {
+        "researchers": "for each 1,000 people",
+        "income": "dollars of 2022 per person",
+        "growth": "since 2000, percent a year",
+    },
+    "jobs": {
+        "income": "per person, United States = 1",
+        "unemployment": "percent of the labor force",
+        "self_employed": "percent of the workers",
+    },
+    "unemployment": {
+        "unemployment": "percent of the labor force",
+        "youth_unemployment": "percent, people aged 15 to 24",
+    },
+}
+
+
 def data(name: str | None = None) -> pd.DataFrame:
     """Load a table of real data.
 
@@ -189,8 +224,9 @@ def data(name: str | None = None) -> pd.DataFrame:
 
     if name not in TABLES:
         raise ValueError(f"There is no table {name!r}.{suggest(name, list(TABLES))} You can load: {', '.join(TABLES)}.")
-    _, source, load = TABLES[name]
+    words, source, load = TABLES[name]
     table = load().copy()
+    table.attrs |= {"title": words, "columns": COLUMNS.get(name, {})}
     table.attrs["source"] = source
     return table
 
@@ -202,7 +238,7 @@ def country_name(name: str, names: pd.Series, codes: pd.Series, table: str) -> s
     word = str(name).strip()
     lower = names.str.lower()
     short = {"usa": "united states", "us": "united states", "uk": "united kingdom", "korea": "south korea"}
-    short |= {"türkiye": "turkey", "turkiye": "turkey"}
+    short |= {"turkey": "türkiye", "turkiye": "türkiye"}
     found = names[(lower == short.get(word.lower(), word.lower())) | (codes == word.upper())]
     if len(found) == 0:
         raise ValueError(

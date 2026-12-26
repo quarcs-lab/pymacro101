@@ -300,6 +300,7 @@ class Production(Typed):
     only_positive = True
     graphs = Typed.graphs | {"world": "_draw_world"}
     country = False
+    other: Production | None = None  # a second country in the same graph
 
     def _changeable(self) -> tuple[str, ...]:
         return (*self.inputs, "k") if "K" in self._numbers else self.inputs
@@ -339,7 +340,12 @@ class Production(Typed):
             return "k"
         return super()._across(y, changed)
 
+    def solve(self) -> Result:
+        return super().solve() if self.other is None or self._before is not None else self.compare(self.other)
+
     def _draw_income(self) -> Graph:
+        if self.other is not None and self._before is None:
+            return self._draw_two(self.other)
         graph = self._drawing("k", "y").curve("k", "y")
         if self.country:
             graph._picture.places, graph._picture.source = _places(), f"Data: {PENN}"
@@ -380,7 +386,7 @@ class Production(Typed):
         else:
             text = "In each row, the income gap is the part from productivity times the part from tools."
         return Result(
-            f"{self.name} compared with",
+            f"How many times as high is income in {the(self.name)}?",
             table,
             lambda: self._draw_two(others[0]) if len(others) == 1 else self._draw_gaps(others),
             text,
@@ -475,9 +481,7 @@ class Production(Typed):
         if country is not None:
             return production(country=country)._draw_world()
         if not self.country:
-            raise ValueError(
-                'The graph "world" needs a real country, such as pm.production(country="Japan").plot("world").'
-            )
+            return production(country="United States")._draw_world()
         d, table = Drawing(self), data("production")
         ticks = [1 / 64, 1 / 16, 1 / 4, 1]
         ends = [0.009, 3.2]
@@ -568,12 +572,14 @@ def production(
     L: float | None = None,
     name: str | None = None,
     country: str | None = None,
+    other: str | None = None,
 ) -> Production:
     """The production model: tools, people, and productivity become income.
 
     One person:         pm.production(A=2, k=8)
     A whole economy:    pm.production(A=2, K=800, L=100)
     A real country:     pm.production(country="India")
+    Two countries:      pm.production(country="United States", other="India").plot()
 
     A: productivity
     k: tools per person
@@ -582,7 +588,10 @@ def production(
     name: the name of the economy in tables and graphs. Without a name, it is Islandia.
     country: a country of pm.data("production"). Its income and tools are shares of the United States,
         and its productivity follows from them: A = y / k^(1/3).
+    other: a second country, to compare with the first one
     """
+    if other is not None and country is None:
+        raise ValueError('Real countries come together: pm.production(country="United States", other="India").')
     if country is not None:
         if any(v is not None for v in (k, K, L)):
             raise ValueError("The numbers of a country come from the data. Use .change() to try other numbers.")
@@ -592,6 +601,10 @@ def production(
         )
         made.country, made.unit, made.place = True, " (United States = 1)", name or found
         made.reach = {"A": (0.02, max(2.0, 1.2 * made.A)), "k": (0.01, max(2.0, 1.2 * made.k))}
+        if other is not None:
+            made.other = production(country=other)
+            if made.other.place == found:
+                raise ValueError(f"Both countries are {the(found)}. Write another name for `other`.")
         return made
     name = name or "Islandia"
     given = {"A": A, "k": k, "K": K, "L": L}

@@ -47,7 +47,7 @@ class Accounts(Model):
         "G": "what the government buys",
         "exports": "goods sold to other countries",
         "imports": "goods bought from other countries",
-        "P": "price level",
+        "P": "price of one unit",
         "NX": "exports minus imports",
         "Y": "GDP",
         "nominal GDP": "GDP in the prices of the year",
@@ -177,7 +177,7 @@ def accounts(
 
     C, I, G: what people, firms, and the government buy
     exports, imports: goods sold to other countries, and bought from them
-    P: the price level. 1 is the level of the start.
+    P: the price of one unit. 1 is the level of the start.
     country, year: a real country, for example pm.accounts(country="Bolivia"). Its parts are in percent of GDP.
         Without a year, you get the newest one up to 2023.
     """
@@ -200,15 +200,15 @@ class Money(Model):
     positive = ("V", "M", "Y")
     example = "P = M V / Y"
     meaning = {
-        "M": "amount of money",
-        "V": "how often a coin changes hands in a year",
+        "M": "coins",
+        "V": "how often a coin is spent in a year",
         "Y": "output",
         "money growth": "growth of money, percent a year",
         "output growth": "growth of output, percent a year",
-        "P": "price level",
+        "P": "price of one unit",
         "π": "inflation",
-        "ΔM": "new money in one year",
-        "ΔY": "new output in one year",
+        "ΔM": "new coins",
+        "ΔY": "new output",
     }
     rows = [
         "P = M V / Y",
@@ -218,9 +218,12 @@ class Money(Model):
     ]
     axes = (("money growth", "π"), ("M", "P"))
     reach = {"money growth": (-10.0, 80.0), "output growth": (-5.0, 10.0), "V": (1.0, 8.0)}
-    limits = dict.fromkeys(("money growth", "output growth"), (-50, 1000, "It is a growth rate in percent a year."))
+    limits = dict.fromkeys(
+        ("money growth", "output growth"), (-50, 1000, "It is a growth rate in percent a year, from −50 to 1,000.")
+    )
     graphs = {"path": "_draw_path", "world": "_draw_world"}
     speak = "level"
+    main = "P"
     years = 10
 
     def _draw_world(self, country: str = "Japan") -> Graph:
@@ -260,7 +263,7 @@ class Money(Model):
                 ),
             )
         ]
-        today = goes(d, "the price level today", d.now("P"), d.start("P"))
+        today = goes(d, "the price of one unit today", d.now("P"), d.start("P"))
         tell = [when(["M", "Y", "V"], words(today, ", and after that ", tell[0]), tell[0])]
         first = when("any", "", words("Money grows by ", d.now("money growth"), " percent a year, and output by ", d.now("output growth"), " percent. So prices ", if_positive(rate, "rise", "fall"), " by ", tenth(calc("size", rate)), " percent a year."))  # fmt: skip
         notes = [
@@ -310,7 +313,7 @@ def money(
 
     money: growth of the amount of money, in percent a year
     output: growth of output, in percent a year
-    V: how often a coin changes hands in a year
+    V: how often a coin is spent in a year
     M, Y: the amount of money and output in year 0
     country, other: two real countries, for example Bolivia and Brazil. They come without the other numbers.
     """

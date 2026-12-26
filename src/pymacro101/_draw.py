@@ -689,6 +689,34 @@ class Drawing:
         self.layout["xaxis"]["domain"], self.layout["xaxis2"]["domain"] = [0, 0.45], [0.58, 1]
 
 
+class Side:
+    """One half of a graph with two economies: the same drawing, where some letters have numbers of their own."""
+
+    def __init__(self, d: Drawing, panel: str, own: dict[str, float]):
+        self._d, self._panel, self._own = d, panel, own
+
+    def __getattr__(self, name: str):
+        return getattr(self._d, name)
+
+    def now(self, source: str, at: dict | None = None, **more) -> dict:
+        return self._d.now(source, at={**self._own, **(at or {})}, **more)
+
+    def start(self, source: str, **more) -> dict:
+        return self.now(source, start=True, **more)
+
+    def sweep(self, *args, **more) -> dict:
+        return self._d.sweep(*args, at=self._own, **more)
+
+    def line(self, *args, **more) -> None:
+        self._d.line(*args, panel=self._panel, **more)
+
+    def dot(self, *args, **more) -> None:
+        self._d.dot(*args, panel=self._panel, **more)
+
+    def note(self, *args, **more) -> None:
+        self._d.note(*args, panel=self._panel, **more)
+
+
 def diamond(x: object, y: object, letter: str, guess: float) -> dict:
     """The prediction of a student, as one more point of a finished graph."""
     return {

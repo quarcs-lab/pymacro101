@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from pymacro101 import _equations as eq
-from pymacro101._draw import Drawing, diamond
+from pymacro101._draw import Drawing, Side, diamond
 from pymacro101._live import CLOCK, Graph, calc, if_positive, level, when, words
 from pymacro101._look import BLUE, GAP, GRAY, INK, QUIET, axis
-from pymacro101._model import Check, Model
+from pymacro101._model import Check, Model, Result
 from pymacro101._say import goes, tenth
 from pymacro101._words import clean, show
 from pymacro101.models._make import fast, plus_and_minus
@@ -22,9 +22,9 @@ class Jobs(Model):
     parts = ("s", "f")
     meaning = {
         "s": "share of workers who lose their job each month",
-        "f": "share of unemployed people who find a job each month",
+        "f": "share of the unemployed who find a job each month",
         "u": "unemployment rate",
-        "Δu": "change of the unemployment rate per month",
+        "Δu": "change in the unemployment rate",
         "u*": "unemployment rate at rest",
         "search": "months until an unemployed person finds a job",
     }
@@ -35,6 +35,7 @@ class Jobs(Model):
     limits = {"u": (0, 100, "It is a percentage, so it goes from 0 to 100.")}
     speak = "level"
     time = "month"
+    main = "u"
     years = 36
     when = "rest"
 
@@ -51,7 +52,7 @@ class Jobs(Model):
         )
         tell = [
             goes(d, "the unemployment rate at rest", tenth(rest), tenth(old), " percent"),
-            goes(d, "a search for a job", tenth(d.now("1 / f")), tenth(d.start("1 / f")), " months"),
+            goes(d, "the length of a search", tenth(d.now("1 / f")), tenth(d.start("1 / f")), " months"),
         ]
         graph = d.path(
             "u",
@@ -148,7 +149,7 @@ def jobs(
     pm.jobs().plot("world")                         unemployment and income in many countries
 
     s: share of workers who lose their job each month
-    f: share of unemployed people who find a job each month
+    f: share of the unemployed who find a job each month
     u: the unemployment rate in month 0, in percent
     country, other: Brazil, Japan, South Africa, Spain, or the United States. They come without the other numbers.
     """
@@ -186,14 +187,10 @@ class Labor(Model):
     graphs = {"market": "_draw_market"}
     speak = "level"
 
-    def _draw_market(self) -> Graph:
-        """Demand and supply for work, with the wage on the vertical axis."""
-        d = Drawing(self)
-        d.shift = ["demand", "supply", "floor"]
+    def _market(self, d: Drawing | Side, top: dict, wide: dict) -> dict:
+        """Demand and supply for work, with the wage on the vertical axis. It returns the people without a job."""
         gap = d.now("without a job")
         some = calc("-", gap, 0.01)  # positive when people find no job
-        # both axes have room for every place of the sliders, so two pictures of the same market have the same scale
-        top = level(1.9 * d.start_values("w"), calc("*", calc("most", d.now("w"), d.now("floor")), 1.15))
         for mine, source, color, name in (
             (["demand", "c"], "demand − c × height", BLUE, "demand"),
             (["supply", "h"], "supply + h × height", INK, "supply"),
@@ -204,10 +201,6 @@ class Labor(Model):
             d.line(new, y, color, f"{name}<br>people: %{{x:.4~g}}<br>wage: %{{y:.3~g}}")
             at = calc("*", top, 0.12 if name == "demand" else 0.93)
             d.note(d.now(source, at={"height": at}), at, name, color, xanchor="left", xshift=12)
-        wide = level(
-            1.5 * d.start_numbers["demand"],
-            calc("*", calc("most", calc("+", d.now("L"), gap), d.now("demand")), 1.02),
-        )
         low = d.now("floor")
         d.line(
             [0, wide],
@@ -266,6 +259,15 @@ class Labor(Model):
             yanchor=if_positive(some, "top", "middle"),
             yshift=if_positive(some, -6, 0),
         )
+        return gap
+
+    def _draw_market(self) -> Graph:
+        """Demand and supply for work, with the wage on the vertical axis."""
+        d = Drawing(self)
+        d.shift = ["demand", "supply", "floor"]
+        top, wide = _room([d])
+        gap = self._market(d, top, wide)
+        some = calc("-", gap, 0.01)
         d.layout["xaxis"] = axis("People, L", range=[0, wide])
         d.layout["yaxis"] = axis("Wage, w", range=[0, top])
         d.layout["margin"] = d.layout["margin"] | {"r": 24}
@@ -284,16 +286,45 @@ class Labor(Model):
             }
         ]
         still = if_positive(
-            low,
+            d.now("floor"),
             "Firms need fewer people: move demand to the left. The wage cannot fall below the dotted line. Who loses?",
             "Firms need fewer people: move demand to the left. Then set the lowest wage, floor, to the wage of the start. Who wins, and who loses?",
         )
         story = d.story([], letters, still, notes, tell=tell)
         lines = [f"L = demand − {show(d.now_numbers['c'])} w", f"L = supply + {show(d.now_numbers['h'])} w"]
-        title = words("The market for work in ", d.place())
+        title = words("The market for labor in ", d.place())
         return d.finish(
             title, story, d.sliders(d.shift), [], f"demand: {lines[0]} &nbsp; and &nbsp; supply: {lines[1]}"
         )
+
+    def compare(self, *others) -> Result:
+        """Several markets side by side. Two of them also have a graph: `.compare(other).plot()`."""
+        others = tuple(o._library() if isinstance(o, TypedLabor) else o for o in others)
+        result = super().compare(*others)
+        if len(others) == 1 and isinstance(others[0], Labor):
+            result._draw = lambda: self._draw_two(others[0])
+        return result
+
+    def _draw_two(self, other: Labor) -> Graph:
+        """Two markets beside each other. A slider moves both of them in the same way."""
+        d = Drawing(self)
+        letters = [i for i in ("demand", "supply", "floor", "c", "h") if self[i] != other[i]]
+        sides = [Side(d, panel, {i: m[i] for i in letters}) for panel, m in (("", self), ("2", other))]
+        d.shift = [i for i in ("demand", "supply", "floor") if i not in letters]
+        top, wide = _room(sides)
+        told = []
+        for side, m, panel in zip(sides, (self, other), ("", "2")):
+            gap = self._market(side, top, wide)
+            some = calc("-", gap, 0.01)
+            d.layout["xaxis" + panel] = axis("People, L", range=[0, wide], anchor="y" + panel)
+            d.layout["yaxis" + panel] = axis("Wage, w", range=[0, top], anchor="x" + panel)
+            d.layout["annotations"].append({"x": 0.5, "y": 1, "xref": f"x{panel} domain", "yref": f"y{panel} domain", "text": f"<b>{m.place}</b>", "showarrow": False, "yanchor": "bottom", "yshift": 4})  # fmt: skip
+            told.append(words(f"{m.place}: the wage is ", side.now("w"), ", and ", calc("round", side.now("L")), " people have a job", if_positive(some, words(". ", calc("round", gap), " more want a job at this wage and find none."), ".")))  # fmt: skip
+        d.two_panels()
+        d.layout["margin"] |= {"r": 20, "t": 30}
+        still = "Move demand further to the left. On which side do people lose their job, and on which side do all of them lose a part of their pay?"
+        story = d.story([], d.shift, still if "demand" in d.shift else "", [], words(told[0], " ", told[1]))
+        return d.finish("Two markets for labor", story, d.sliders(d.shift), [], "")
 
     def _predicted(self, y, guess, first):
         if y not in ("w", "L"):
@@ -307,10 +338,23 @@ class Labor(Model):
         return graph
 
 
+def _room(sides: list) -> tuple[dict, dict]:
+    """The ends of both axes. They hold every place of the sliders, so two pictures of a market have the same scale."""
+    high = right = 0
+    for d in sides:
+        high = calc("most", high, calc("most", d.now("w"), d.now("floor")))
+        right = calc("most", right, calc("most", calc("+", d.now("L"), d.now("without a job")), d.now("demand")))
+    d = sides[0]
+    return (
+        level(1.9 * max(d.value_of(i.start("w")) for i in sides), calc("*", high, 1.15)),
+        level(1.5 * max(d.value_of(i.start("demand")) for i in sides), calc("*", right, 1.02)),
+    )
+
+
 def labor(
     demand: float = 200, supply: float = 20, floor: float = 0, c: float = 20, h: float = 10, name: str = "Islandia"
 ) -> Labor:
-    """The market for work: pm.labor().plot()
+    """The market for labor: pm.labor().plot()
 
     pm.labor().change(demand=170).plot()     demand falls, and the wage falls too
     pm.labor(floor=6).change(demand=170)     demand falls, and the wage cannot fall
@@ -335,7 +379,7 @@ def labor(
 
 
 class TypedLabor(Model):
-    """The market for work, written by a student: two lines for L, and the wage that makes both true."""
+    """The market for labor, written by a student: two lines for L, and the wage that makes both true."""
 
     example = "L = 200 − 20 w"
     meaning = {
@@ -405,6 +449,10 @@ class TypedLabor(Model):
             raise ValueError("Write a line that falls or rises with the wage, such as L = 170 - 20 w.")
         meaning = line.partition("#")[2].strip() or self._lines[same[0]].meaning
         rows[same[0]] = f"{text.strip()}   # {meaning}" if meaning else text.strip()
+
+    def compare(self, *others) -> Result:
+        """Several markets side by side, also with pm.labor()."""
+        return self._library().compare(*others)
 
     def change(self, *lines: str, name: str | None = None, **new: float) -> TypedLabor:
         for i in new:

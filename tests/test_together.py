@@ -26,7 +26,7 @@ def test_a_demand_shock_can_be_cancelled_and_a_price_shock_cannot():
     island = pm.economy(surprises=7)
     plan = surprises(7)
     rates = {t: 2 + plan["a"].get(str(t), 0) / 2 for t in range(1, TURNS + 1)}  # R = r + a / b
-    table = island.simulate(R=rates).table
+    table = island.simulate(R=rates).data
     assert table["your x"].abs().max() < 1e-9
     moved = table["your π"].diff().fillna(0)
     assert moved.tolist() == pytest.approx([plan["e"].get(str(t), 0) for t in range(TURNS + 1)])
@@ -34,16 +34,16 @@ def test_a_demand_shock_can_be_cancelled_and_a_price_shock_cannot():
 
 def test_a_player_who_follows_the_rule_gets_the_same_economy():
     island = pm.economy(surprises=3)
-    rule = island.simulate(years=TURNS).table
+    rule = island.simulate(years=TURNS).data
     rates = [2 + 0.5 * (rule.loc[t, "π"] - 2) for t in range(1, TURNS + 1)]
     result = island.simulate(R=rates)
-    assert result.table["your π"].tolist() == pytest.approx(rule["π"].tolist())
-    assert result.table["rule x"].tolist() == pytest.approx(rule["x"].tolist())
+    assert result.data["your π"].tolist() == pytest.approx(rule["π"].tolist())
+    assert result.data["rule x"].tolist() == pytest.approx(rule["x"].tolist())
     assert "equally well" in result.plot().text
 
 
 def test_the_last_rate_stays():
-    table = pm.economy(surprises=7).simulate(R=[2, 5]).table
+    table = pm.economy(surprises=7).simulate(R=[2, 5]).data
     assert table["your R"].tolist() == [2, 2] + [5] * 19
 
 
@@ -60,7 +60,7 @@ def test_both_forms_play_the_same_game():
         """,
         surprises=7,
     )
-    mine, fast = (m.simulate(R=[2, 2, 3]).table for m in (typed, pm.economy(surprises=7)))
+    mine, fast = (m.simulate(R=[2, 2, 3]).data for m in (typed, pm.economy(surprises=7)))
     assert mine.to_numpy() == pytest.approx(fast.to_numpy())
     assert typed.plot("game").text == pm.economy(surprises=7).plot("game").text
 
@@ -95,13 +95,13 @@ def test_a_strong_answer_has_a_price():
 
 def test_growth_that_fades_and_growth_that_goes_on():
     result = pm.ideas().compare(pm.saving(k=1))
-    end = result.table.loc[150]
+    end = result.data.loc[150]
     assert end["growth, saving"] == pytest.approx(0, abs=0.001)
     assert end["growth, ideas"] == pytest.approx(100 * (1.02 ** (1 / 3) - 1), abs=0.001)
     assert end["income, saving"] == pytest.approx(200, abs=0.1)
-    assert pm.saving(k=1).compare(pm.ideas()).table.equals(result.table)
+    assert pm.saving(k=1).compare(pm.ideas()).data.equals(result.data)
     typed = pm.learn.saving("A = 2, s = 0.2, d = 0.1, k = 1 \n y = A k^(1/3) \n Δk = s y - d k")
-    assert pm.ideas().compare(typed).table.to_numpy() == pytest.approx(result.table.to_numpy(), nan_ok=True)
+    assert pm.ideas().compare(typed).data.to_numpy() == pytest.approx(result.data.to_numpy(), nan_ok=True)
     assert "goes on" in result.plot().title
 
 

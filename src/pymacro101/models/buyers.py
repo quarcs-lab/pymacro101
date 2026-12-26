@@ -141,6 +141,7 @@ def parts_graph(m: Buyers) -> Graph:
         showgrid=False,
         zeroline=False,
         tickangle=0,
+        tickfont={"size": 11},  # the five names fit on a small phone, too
     )
     d.layout["yaxis"] = axis("Change from a calm year (percent)", range=[minus(size), size], zerolinewidth=1.6)
     d.layout["margin"] |= {"r": 20}

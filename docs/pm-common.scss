@@ -501,6 +501,20 @@ p code, li code, td code {
     margin: 0;
   }
 }
+.pm-hero__link {
+  display: block;
+  &:focus-visible {
+    outline: none;
+    &::after { // inside the picture, because the box cuts off what is outside
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 3px solid #38bdf8;
+      border-radius: inherit;
+      pointer-events: none;
+    }
+  }
+}
 .pm-hero__words {
   position: absolute;
   inset: 0 54% 0 0;
@@ -554,7 +568,7 @@ p code, li code, td code {
 }
 @media (max-width: 700px) {
   // a phone shows only the right part of the picture, so that the graph is larger
-  .pm-hero > p > img, .pm-hero figure img, .pm-hero > img {
+  .pm-hero__link img {
     aspect-ratio: 1.28 / 1;
     object-position: 100% 50%;
   }

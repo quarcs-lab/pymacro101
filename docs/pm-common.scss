@@ -569,6 +569,20 @@ p code, li code, td code {
     }
   }
 }
+// A phone never scrolls sideways: the link to the next page moves to its own line when two long names do not fit side
+// by side, and tables sit closer.
+@media (max-width: 700px) {
+  .page-navigation {
+    flex-wrap: wrap;
+    .nav-page-next {
+      margin-left: auto;
+    }
+  }
+  .table td, .table th {
+    padding: 0.4rem 0.2rem;
+    font-size: 0.92em;
+  }
+}
 .hero-cta {
   position: relative; // above the shadow of the picture
   display: flex;

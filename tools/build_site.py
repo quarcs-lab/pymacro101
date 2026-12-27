@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import build_llms
 import plotly.graph_objects as go
+from build_notebook import AGAIN, INSTALL
 from site_content import COLAB, EXAMPLES, LESSONS, LIVE, MACRO102, MODELS, REPO, TOPICS
 
 import pymacro101 as pm
@@ -301,11 +302,11 @@ def lesson_page(name: str) -> str:
     has_parts = any(kind == "markdown" and re.search(r"^# ", text, re.M) for kind, text in cells[1:])
     for i, (kind, text) in enumerate(cells[1:], 1):
         if kind == "code":
-            if text.startswith("%pip"):
+            if text == INSTALL:
                 run(text, names, "../")
             else:
                 page.append(cell(text, names, "../"))
-        elif not text.startswith("Do you see an error after an update"):
+        elif text != AGAIN:
             if has_parts:
                 text = re.sub(r"^(#+ )", r"#\1", text, flags=re.M)
             page.append(hide_answers(text, i + 1 < len(cells) and cells[i + 1][0] == "code") + "\n\n")

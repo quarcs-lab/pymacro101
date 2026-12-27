@@ -2,6 +2,7 @@
 
 ## 0.24.0
 
+- **Changed:** every notebook now loads this version, always the same one, and no longer the newest. So its graphs show the same numbers next year. The README tells how to move the notebooks to a later version.
 - **Changed:** all numbers from the World Development Indicators now come from one update of the World Bank, the one of December 16, 2026. Before, spending, trade, prices, money, income at two prices, and researchers came from older updates. Between 1980 and 2024, the World Bank revised the spending and trade of more than 80 countries, so a graph can show another number than before.
 - Most differences are small. They are large in Guinea, Lebanon, the Central African Republic, Benin, Cyprus, Iraq, Senegal, and Uzbekistan.
 - These numbers were read page by page from the site of the World Bank, in its update of December 16, 2026. So some percentages can differ from the original file by up to 0.02, and incomes by one dollar.

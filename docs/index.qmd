@@ -79,8 +79,10 @@ News arrives each year, and you choose the interest rate. Can you keep output an
 In Google Colab, you install nothing on your computer. The first cell of each lesson loads the library. On your own computer, you need Python 3.11 or newer:
 
 ```bash
-pip install git+https://github.com/quarcs-lab/pymacro101
+pip install git+https://github.com/quarcs-lab/pymacro101@e2e29b58f002ceda820690929f2d6f55cb8f2bc4
 ```
+
+This is version 0.24.0, the same one that all lessons load. So their graphs keep their numbers. For the newest version, leave out the `@` and everything after it.
 
 This is an early version, so names can still change. The [changelog](changelog.qmd) lists what is new.
 

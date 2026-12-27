@@ -8,16 +8,17 @@ Change this script and not the notebooks. A saved notebook has no output, so tha
 import sys
 from pathlib import Path
 
+import edition
 import nbformat
 from nbclient import NotebookClient
 from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
 
 FOLDER = Path(__file__).resolve().parents[1] / "notebooks"
-INSTALL = "%pip install -q git+https://github.com/quarcs-lab/pymacro101\n\nimport pymacro101 as pm"
+INSTALL = f"# Version {edition.VERSION} of the library, always the same one\n%pip install -q {edition.SOURCE}\n\nimport pymacro101 as pm"
 
 HOW = "You need no Python for this. Press the ▶ button at the left of each gray cell, from top to bottom. Read the question first, say your answer aloud, and then move a slider. A wrong prediction is useful, because it shows you where the model surprises you. At the end of a line, `.plot()` opens a graph, and `.table()` shows numbers."
 
-AGAIN = "Do you see an error after an update of the library? Then choose **Runtime** and **Restart session and run all**, so that Colab loads the new version."
+AGAIN = f"This cell always loads version {edition.VERSION} of the library, so the graphs keep their numbers. Do you see an error? Then choose **Runtime** and **Restart session and run all**."
 
 
 def badge(name: str) -> str:
@@ -3947,6 +3948,7 @@ def build(rows: list) -> nbformat.NotebookNode:
 
 
 if __name__ == "__main__":
+    edition.check()
     FOLDER.mkdir(exist_ok=True)
     for name in sys.argv[1:] or NOTEBOOKS:
         rows = NOTEBOOKS[name]

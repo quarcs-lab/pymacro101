@@ -32,6 +32,7 @@ An assistant can give you an answer before you think. This is comfortable, and y
 ## Rules for an assistant
 
 - Install with `pip install git+https://github.com/quarcs-lab/pymacro101`. The library is not on PyPI.
+- In a lesson of this website, keep the first cell as it is. It loads a fixed version of the library, so the numbers stay the same.
 - Import with `import pymacro101 as pm`.
 - Interest rates, inflation, and gaps are in percent, so 2 is 2 percent. Shares are parts of one, so a saving rate of 0.2 is 20 percent. The rates of `pm.debt()` are parts of one too.
 - Put a graph on the last line of a cell. `.plot()` draws it, and `.table()` shows numbers.

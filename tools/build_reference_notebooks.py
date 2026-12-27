@@ -18,6 +18,7 @@ from nbclient import NotebookClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import edition
 from build_notebook import FOLDER, INSTALL, badge, build
 from build_site import functions, help_of, slug
 from site_content import MODELS, SITE
@@ -59,6 +60,8 @@ def run(name: str) -> str:
 
 
 def main() -> None:
+    if "--check" not in sys.argv:
+        edition.check()
     HERE.mkdir(exist_ok=True)
     names = functions()
     files = {HERE / f"{slug(n)}.ipynb": nbformat.writes(build(rows(n))) + "\n" for n in names}

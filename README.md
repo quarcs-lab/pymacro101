@@ -91,11 +91,13 @@ island.simulate(years=50).plot()  # the same years as a graph
 
 ## Install
 
+The notebooks load version 0.24.0, always the same one. So their graphs show the same numbers next year. This line gives you the same version:
+
 ```bash
-pip install git+https://github.com/quarcs-lab/pymacro101
+pip install git+https://github.com/quarcs-lab/pymacro101@e2e29b58f002ceda820690929f2d6f55cb8f2bc4
 ```
 
-In Google Colab, put `%pip install -q` in the place of `pip install`.
+For the newest version, leave out the `@` and everything after it. Some numbers can then differ from those in the notebooks. In Google Colab, put `%pip install -q` in the place of `pip install`.
 
 ## What a graph shows
 
@@ -284,7 +286,7 @@ pm.save(islandia.table(), "table.tex")  # a LaTeX table for print, with the pack
 A picture also needs Google Chrome and two more packages:
 
 ```bash
-pip install "pymacro101[print] @ git+https://github.com/quarcs-lab/pymacro101"
+pip install "pymacro101[print] @ git+https://github.com/quarcs-lab/pymacro101@e2e29b58f002ceda820690929f2d6f55cb8f2bc4"
 ```
 
 ## Develop
@@ -299,6 +301,19 @@ uv run python tools/build_site.py && quarto render docs   # the website, in docs
 uv run python tools/check_site.py         # tests the website
 uv run python tools/build_background.py   # after a change to the background of the website
 ```
+
+### Move the notebooks to a new version
+
+A change of the library does not reach the notebooks by itself. This is on purpose. Do these steps when a new edition of a book or a course needs a newer version:
+
+1. Write the new version in `pyproject.toml` and in `CHANGELOG.md`, run the tests, and push. The new version is now on GitHub, but no notebook uses it yet.
+2. Copy the full name of this commit, with its 40 characters: `git rev-parse HEAD`.
+3. Write the version and the commit in `tools/edition.py`. Put the same commit in the install lines of `README.md`, `docs/index.qmd`, and `docs/teachers.qmd`, and the version beside them.
+4. Run `tools/build_notebook.py` and `tools/build_reference_notebooks.py`. Both stop when the commit does not have this version.
+5. Run the tests again, and push. One test compares all notebooks and install lines with `tools/edition.py`.
+6. Open some notebooks in Google Colab, and run them from the first cell to the last.
+
+A notebook can only use functions of the version that it loads. So move them to the new version before a lesson uses a new function. The small notebooks in `notebooks/reference` show the help of the library, so finish all steps soon after a change of this help.
 
 ## License
 

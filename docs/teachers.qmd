@@ -54,10 +54,14 @@ pm.save(pm.saving(k=1).table(), "saving.tex")   # a LaTeX table
 A picture needs Google Chrome and two more packages:
 
 ```bash
-pip install "pymacro101[print] @ git+https://github.com/quarcs-lab/pymacro101"
+pip install "pymacro101[print] @ git+https://github.com/quarcs-lab/pymacro101@e2e29b58f002ceda820690929f2d6f55cb8f2bc4"
 ```
 
 `pm.saving(k=1).python()` gives the same calculation in plain Python. This is useful for a class that also learns to program.
+
+## Your course keeps its numbers
+
+Every lesson loads version 0.24.0 of the library, and not the newest one. So a graph shows the same numbers in each class, also after we change the library. Do not mix versions: in your own notebook, copy the first cell of a lesson.
 
 ## Tell us
 

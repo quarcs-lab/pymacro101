@@ -30,6 +30,7 @@ from pymacro101.models import production as _production
 from pymacro101.models import promises as _promises
 from pymacro101.models import shortrun as _short
 from pymacro101.models import trading as _trading
+from pymacro101.models import whole as _whole
 from pymacro101.models import world as _world
 
 __all__ = [
@@ -329,18 +330,21 @@ def economy(text: str, name: str = "Islandia", surprises: int | None = None) -> 
     """The long run and the short run together, written by you.
 
     pm.learn.economy('''
-        A = 2, s = 0.2, d = 0.1, k = 8
-        b = 2, m = 1/2, v = 1/2, target = 2, past π = 2, a = 0, e = 0
-        potential y = A k^(1/3)
-        x = a - b m (π - target)
-        π = past π + v x + e
-        y = potential y × (1 + x / 100)
-        Δk = s y - d k
+        s = 0.2, m = 1/2, past π = 2, e = 0
+        K = 1077
+        potential Y = 700
+        loan rate = 2 + m (π - 2)
+        x = -2 (loan rate - 2)
+        π = past π + x / 2 + e
+        Y = potential Y (1 + x / 100)
+        ΔK = (s - (loan rate - 2) / 100) potential Y - 0.1 K
+        Δpotential Y = (0.02 + ΔK / (3 K)) potential Y
     ''').plot()
 
+    The letters e, a, and premium are shocks: they begin in year 1, and `years of a = 3` makes a and premium last.
     With surprises=7 after the text, .plot("game") makes you the central bank for 20 years.
     """
-    return _island.with_surprises(_typed(_island.Economy, text, name, _island.economy), surprises)
+    return _whole.with_surprises(_typed(_whole.Economy, text, name, _whole.plain_economy), surprises)
 
 
 def trade(text: str, name: str = "Islandia") -> Model:

@@ -234,7 +234,7 @@
           said.push("With " + join(inputs.map((i) => times(start[i.letter], now[i.letter], i.words))) + ", " + this.state.the + " has "
             + join(outcomes.map((o) => times(o.start, o.now, o.words))) + than + (s.late || "") + ".");
         } else {
-          const goes = (a, b, many) => (Math.abs(b - a) < 0.0005 * Math.max(1, Math.abs(a)) ? (many ? "stay at " : "stays at ") + show(b)
+          const goes = (a, b, many) => (Math.abs(b - a) < 0.0005 * Math.max(1, Math.abs(a)) ? (show(a) !== show(b) ? "hardly change" + (many ? "" : "s") + " (" + show(b) + ", not " + show(a) + ")" : (many ? "stay at " : "stays at ") + show(b))
             : this.state.named ? (many ? "are " : "is ") + show(b) + " instead of " + show(a) : (b > a ? "rise" : "fall") + (many ? "" : "s") + " from " + show(a) + " to " + show(b));
           said.push("With " + join(inputs.map((i) => i.said ? i.said[now[i.letter]] : i.letter + " = " + show(now[i.letter]) + " instead of " + show(start[i.letter]))) + ", "
             + join(tell.length ? tell : outcomes.map((o) => o.plain + " " + goes(o.start, o.now, o.many))) + ".");

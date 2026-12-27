@@ -1197,11 +1197,11 @@ Islandia keeps the value of its currency fixed, and money can cross the border f
 
 Now saving, tools, inflation, and the central bank work together.
 
-**Predict:** a price shock makes the island poorer for some time. Is income still lower after 40 years?""",
-    ("python", 'pm.economy().predict(e=3, y="down", after=40)'),
-    """And when people save 30 percent of their income, and not 20 percent?""",
-    ("python", 'pm.economy().predict(s=0.3, y="same", after=40)'),
-    """**What happened?** Shocks pass. Saving and productivity move the trend, so their effect stays. Here you can try everything at once:""",
+**Predict:** a price shock makes the island poorer for some time. Is output still lower after 40 years?""",
+    ("python", 'pm.economy().predict(e=3, Y="down", after=40)'),
+    """And when the island puts 30 percent of its path into new tools every year, and not 20 percent?""",
+    ("python", 'pm.economy().predict(s=0.3, Y="same", after=40)'),
+    """**What happened?** Shocks pass, and only a tiny mark is left. Saving and productivity move the path of the island, so their effect stays. Here you can try everything at once. A whole lesson about this island, with a crisis of banks, a plan for the government, and a final project, is in [Run the whole economy](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/run-the-whole-economy.ipynb).""",
     ("python", "pm.economy().plot()"),
     """## 9. Your turn: 20 years of surprises
 
@@ -3574,7 +3574,7 @@ One last question. Is life in a country expensive or cheap for a visitor?
 2. The island has a fixed coin, and Mainland raises its rate to 6 percent. Use `pm.currency().change(foreign=6).plot()`. Save the output of the island with one tick. What do you give up?
 3. Choose your own country with `pm.currency(country="...").plot()`. Find the year with the largest change. Ask somebody who remembers it what happened to their shopping, their work, or their travels.
 
-**Where to go next:** see why countries trade at all in [What can a small island sell?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/what-can-an-island-sell.ipynb), or put everything together in [Money, trade, and the whole economy](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/money-trade-and-the-world.ipynb).""",
+**Where to go next:** see why countries trade at all in [What can a small island sell?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/what-can-an-island-sell.ipynb), or put everything together in [Run the whole economy](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/run-the-whole-economy.ipynb).""",
     """## 13. Extra: join two tables in plain Python
 
 You can skip this part. The question of Section 11 needs two databases. One has the price of a dollar, and the other one has inflation. Real work with data often begins like this, with two tables that do not know each other.""",
@@ -3629,6 +3629,288 @@ print("The box is empty in year", year)""",
 *Sources: Penn World Table 11.0 (R. C. Feenstra, R. Inklaar, and M. P. Timmer, "The Next Generation of the Penn World Table", American Economic Review 105, 2015, CC BY 4.0) and the World Development Indicators of the World Bank (CC BY 4.0). On prices: G. Cassel, "Abnormal Deviations in International Exchanges", Economic Journal 28, 1918. On cheap haircuts: B. Balassa, "The Purchasing-Power Parity Doctrine: A Reappraisal", Journal of Political Economy 72, 1964. On three wishes: R. A. Mundell, "Capital Mobility and Stabilization Policy under Fixed and Flexible Exchange Rates", Canadian Journal of Economics and Political Science 29, 1963. On empty boxes: P. Krugman, "A Model of Balance-of-Payments Crises", Journal of Money, Credit and Banking 11, 1979.*""",
 ]
 
+WHOLE = [
+    f"""# Run the whole economy
+
+{badge("run-the-whole-economy")}
+
+On the last day of school, one class of Islandia plays the whole island. Four groups sit in four corners of the room: the central bank, the builders, the shops, and the government. After five minutes, everybody is shouting.
+
+"We can't order new boats before the bank tells us the interest rate!" say the builders. "And we can't choose a rate before the shops tell us their prices," says the bank. "But our prices depend on how much the builders buy," say the shops.
+
+"Now you see it," says the teacher. "You have learned each part. Today you find out what happens when they need each other."
+
+In this notebook you are first one group, then the central bank for 20 years, and then the whole government. At the end, you take the island to a real country, with a question of your own.
+
+{HOW}""",
+    ("python", INSTALL),
+    AGAIN,
+    """## 1. Two changes, forty years
+
+The island starts with an output of 700 units. It has 1,077 units of tools, and each year there are more people and better ideas. When nothing special happens, output grows by 3 percent a year. This is its **path**.
+
+Two things can happen in year 1. The first one is a **price shock** (**e**): fuel becomes expensive, and prices rise by 3 percent more than usual. The second one is a new habit (**s**): the island puts 25 percent of its path into new tools every year, and no longer 20 percent.
+
+**Predict:** which of the two do you still see after 40 years?
+
+**Try this:** move **e** to 3, and read the sentence under the title. Then press **Back to the start**, and move **s** to 0.25.""",
+    ("python", "pm.economy().plot()"),
+    """**What happened?** Expensive fuel costs the island 2 percent of its output in year 1, and most of this is over after ten years. The new habit does very little in year 1. But it moves the path itself, and after 40 years output is almost 12 percent higher.
+
+In the left graph, you can hardly see the fuel. So look at the right one. It shows only how far the island is from the place where it would be without your change.
+
+**Try this:** which other slider moves the path? Go through them one by one, and make two lists: *it passes* and *it stays*.""",
+    """## 2. Who hands a number to whom?
+
+Here is the classroom in one picture, for one year. Each box needs a number from another box, and each arrow shows who gives it.
+
+**Predict:** fuel becomes expensive again. The price shock touches only one box, inflation. How many boxes have a new number in the end?
+
+**Try this:** move **e** to 3, and follow the arrows with your finger. Tell the story to somebody, one sentence for each arrow.""",
+    ("python", 'pm.economy().plot("map")'),
+    """**What happened?** All boxes change except one. Prices rise faster, so the bank announces 5 percent and not 4. Loans become expensive, so people order fewer tools and buy less, output falls, and some workers lose their jobs. Even the government feels it, because it collects less from taxes, and its debt is now larger compared with the output of the island.
+
+Only potential output stays, because the island has the same people, tools, and ideas as before. But look at the box of the new tools: 137 and not 144. What does this mean for *next* year?""",
+    """## 3. The mark that stays
+
+Seven units of tools are missing. They are the bridge between a bad year and the years after it: fewer new tools today are a slightly lower path tomorrow.
+
+**Predict:** how large is this mark after 40 years? Is output 100 units lower, 10 units, or less than 1?""",
+    ("python", "pm.economy().change(e=3).plot()"),
+    """**What happened?** Less than 1 unit of almost 2,300. The black line at the right is the path itself. It falls by 0.4 percent, and then it climbs back, because with fewer tools, fewer tools wear out.
+
+So the two halves of this course fit together. The long run decides where the path goes, and the short run is the walk around it. Remember this result, because in Section 10 real countries will disagree with it.""",
+    """## 4. Write the island yourself
+
+You know every line of this model from earlier notebooks. Now they stand together, and each line uses a letter of another one.
+
+**Predict:** this time, fuel becomes *cheap*, with **e** = −3. What is the output gap in year 1? Change the number behind **x**, and run the cell.""",
+    (
+        "python",
+        """island = pm.learn.economy(\"\"\"
+    s = 0.2                 # share of the path that becomes new tools
+    m = 1/2                 # how strongly the central bank answers
+    e = 0                   # price shock
+    past π = 2              # inflation of last year
+    K = 1077                # tools
+    potential Y = 700       # the path
+
+    loan rate = 2 + m (π - 2)                                       # the central bank
+    x = -2 (loan rate - 2)                                          # the buyers
+    π = past π + x / 2 + e                                          # the shops
+    Y = potential Y (1 + x / 100)                                   # output
+    ΔK = (s - (loan rate - 2) / 100) potential Y - 0.1 K            # the builders
+    Δpotential Y = (0.02 + ΔK / (3 K)) potential Y                  # people, ideas, and tools
+\"\"\")
+
+island.predict(e=-3, x=0, after=1)""",
+    ),
+    """**What happened?** Cheap fuel brings a good year, with 2 percent more output than normal. The story of Section 1 stands on its head.
+
+Find the circle in the text: the rate needs inflation, the buyers need the rate, and inflation needs the buyers. The library solves the three lines together, like three people who agree on one meeting time.
+
+**Try this:** the next cell draws your own island. Then change one line above, such as `m = 1/2`, and run both cells again.""",
+    ("python", "island.change(e=-3).plot()"),
+    """## 5. When a bank loses money
+
+There is one group that nobody has asked so far: the owners of the banks. Families bring their savings to a bank, and the bank lends them to others. But a careful bank also puts in some money of its own.
+
+The banks of Islandia have lent 420 units. The savings of the families are 378 units of this, and 42 units belong to the owners.
+
+**Predict:** some borrowers cannot pay back, and 5 percent of the loans are lost. How much do the owners lose: 5 percent, 10 percent, or half of their money?""",
+    ("python", 'pm.economy().plot("banks")'),
+    """**What happened?** Half of it! The families want every coin back, so the owners carry the whole loss. A small loss of the bank is a large loss of its owners.
+
+**Try this:** move **loss** to 10. Then move **own** to 25, and look for the largest loss that this bank can still pay.
+
+A bank whose own money is almost gone does not lend much. It becomes careful, and it asks for extra interest, because every new borrower could be the next one who does not pay. This extra is called the **premium**. Now the central bank can announce a low rate, and the builders still pay a high one.""",
+    """## 6. The worst years
+
+Now everything comes at once. Families are careful for three years, with **a** = −2, and the banks are afraid, so they add a premium of 4 points. The central bank does all it can. But its rate cannot fall below zero, because people would rather keep their coins at home.
+
+The only other help comes from the government, which can give the banks new own money. In this graph, the help comes in year 4, when the careful years are over.
+
+**Predict:** in year 4, the premium is gone, and families buy again. Is the output gap back at zero?""",
+    ("python", 'pm.economy().plot("crisis")'),
+    """**What happened?** No! The crisis goes on without its cause. Look at the black line at the right. Prices fall, and people expect them to fall further. Who takes a loan today, when the money for paying it back is worth more every year? So even a rate of zero is too high. Economists call this a *deflationary spiral*.
+
+**Predict:** the help comes one year earlier, in year 3. How much does one year change?
+
+**Try this:** move **help** to 3, and then to 2. Then put it back to 4, and tick **trust**. Now people do not look at the prices of last year. They believe in the target of the central bank.
+
+**What happened?** One year decides everything. With help in year 3, the bad time is over after two years. And with trust, output is 2 percent below normal for three years, but nothing gets worse and worse. So the trust that a central bank wins in good years is worth most in bad ones.
+
+**In class:** help for banks makes many people angry. Why should everybody pay for the mistakes of a few owners? Collect reasons for both sides. The graph can tell you what waiting costs. It cannot tell you what is fair.""",
+    """## 7. Twenty years at the wheel
+
+You are the central bank of Islandia. Each year brings news, or no news, and then you choose the real interest rate **R**. The gray line is a simple rule that never sleeps.
+
+Keep a pencil ready. For each year with news, write one word: *demand* or *prices*.
+
+**Predict:** in which kind of year will you be in trouble?""",
+    ("python", 'pm.economy(surprises=7).plot("game")'),
+    """**What happened?** At the end, you get two numbers: how far output was from its path in a usual year, and how far inflation was from its target. There is no score, and this is on purpose. The next graph shows why.
+
+Write your two numbers down. Everybody who plays with the number 7 gets the same 20 years, so you can compare them in class.""",
+    """## 8. Is there a perfect player?
+
+Imagine a player who never makes a mistake. This player cancels every demand shock in the same year. Is every year calm now?
+
+**Predict:** where is this player in the graph: in the corner at the lower left, where both distances are zero, or somewhere else?
+
+**Try this:** move **answer** from 0 to 1. Then type your own two numbers from the game.""",
+    ("python", 'pm.economy(surprises=7).plot("players")'),
+    """**What happened?** Nobody reaches the corner. A player who never fights a price shock keeps every job, but inflation stays high for years. A player who fights each one at once keeps prices calm, and one year has an unemployment rate of 9 percent. Everybody else is on the line between them.
+
+A point far above the line can become better for *all* people. A point on the line cannot: whoever wins something takes it from somebody else. The model draws the line, and people have to choose the place on it.""",
+    """## 9. A plan for the whole island
+
+Now you are the government. You have 20 years, the same surprises, and three levers:
+
+- 🔨 **s**, new tools: people consume less now, and the island builds more
+- 🪙 **deficit**: families pay lower taxes, and the government borrows more
+- 🏦 **m**: the central bank answers strongly to prices, or only a little
+
+**Predict:** is there a plan that makes all five results better?""",
+    ("python", 'pm.economy(surprises=7).plot("plans")'),
+    """**What happened?** Every lever gives something and takes something. More tools make the island richer in year 20, and families consume less until then. Lower taxes feel good each year, and the debt climbs. A strict central bank keeps prices calm, and more people lose their jobs in the worst year.
+
+**In class:** four groups choose a plan each, for a family with small children, for a retired fisher with savings, for a young worker, and for somebody who is not born yet. Then compare. Do you disagree about how the island works, or about what matters?
+
+The five bars do not show everything. Which result would you add?""",
+    """## 10. What happened in real crises?
+
+On our island, output comes back to its old path. Is this also true outside of the classroom?
+
+The World Bank has a list of the crises of banks in the world. For 114 of them, we know output for ten years before and ten years after. The graph draws the old path of each country forward, and then it shows how far output is from it. The orange line is the country in the middle: half of the countries did better, and half did worse.
+
+**Predict:** draw the orange line in the air before you run the cell. Does it fall? When is it back at zero?""",
+    ("python", 'pm.economy().plot("world", country="Mexico")'),
+    """**What happened?** It falls, and it does not come back. After ten years, output is still about 5 percent below the old path in the country in the middle.
+
+**Try this:** move **place** to 25 and to 75. The countries are very different, and many of them were above their old path after ten years. Then look for a country that you know in **Find a crisis**.
+
+Be careful with the word *because*. Perhaps some countries grew too fast before their crisis, so the old path was never possible. Some had a war in the same years. The graph shows what came after a crisis, and not what the crisis alone has done.
+
+So the model says one thing, and the data say another. This is no reason to throw the model away. It is a reason to ask what is missing in it. Do workers forget what they have learned, when they have no job for years? Do young firms with new ideas get no loan? You have found a question that economists still work on.""",
+    """## 11. The island beside a real country
+
+In 1997, the banks of South Korea were in deep trouble. The next year was the worst one. Can our island explain it?
+
+First, look only at the country. The black lines are South Korea, and the dashed blue lines are an island without any shock.
+
+**Predict:** which shocks would you give to the island? Think of **a**, **premium**, and **e**, and write down three numbers.
+
+**Try this:** move the sliders until the blue lines come close to the black ones. In this graph, the central bank sees a demand shock in time and lowers its rate against it. So a small shock does nothing, until the rate is at zero.""",
+    ("python", 'pm.economy(country="South Korea", since=1998).plot()'),
+    """**What happened?** Here is one try, with families and firms that stop buying (**a** = −7) and banks with a high premium.""",
+    ("python", 'pm.economy(country="South Korea", since=1998, a=-7, premium=4).plot()'),
+    """Output is almost right: 7 percent below normal on the island, and 7.2 percent in South Korea. But look at the right graph. Prices fall on the island, and in South Korea they rose by 7.5 percent.
+
+This mistake is the most useful part of the picture, because it asks a question. What did we forget? In [What is a coin worth?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/what-is-a-coin-worth.ipynb), you saw that the money of South Korea lost much of its value in these months. So everything from abroad became expensive. On our island, this is a price shock.
+
+**Try this:** move **e** to 9, and tick **trust**. Now both lines are close.
+
+Did we *prove* the story? No. With enough sliders, many stories can fit three years. A good story also has to fit things that you did not use when you chose the numbers. What would you look at next?""",
+    """# Your final project
+
+Now it is your turn. Choose a country and an event, and work through six short parts. Double-click a cell to write in it, and press **Shift** and **Enter** when you are ready.
+
+Your project is good when it is honest. You do not lose anything when your prediction is wrong, but do not change it later.
+
+*Your name, the country, and the event:* """,
+    """## Part 1. A question
+
+One sentence about one event. "Did prices in Peru fall after 2008?" fits on two pages. "Why are countries poor?" needs a whole library.
+
+*Write here:* """,
+    """## Part 2. A prediction
+
+Write this part **before** you run any cell below. What do you expect for output, for inflation, and for jobs? Up or down? For how long? Why?
+
+*Write here:* """,
+    """## Part 3. A model
+
+Which part of the island do you need, and which parts can you leave out? The smallest model that answers your question is the best one. These are your tools:
+
+- 📉 `pm.shocks()` for one shock, a central bank, and prices
+- 💸 `pm.spending()` for interest rates and what people buy
+- 🏦 `pm.economy().plot("crisis")` for a crisis of banks
+- 🏛️ `pm.debt()` for a government that borrows
+- 🚢 `pm.currency()` and `pm.trade()` for news from abroad
+
+*Write here which model you take, and what you leave out:* """,
+    """## Part 4. A simulation
+
+Hit the island with your shock, and note the first three years. The line below is only an example. Change it, so that it fits your question.""",
+    ("python", "pm.shocks(a=-1).plot()"),
+    """*Write here what the island does, and which numbers you have chosen, and why:* """,
+    """## Part 5. A comparison
+
+Now open the data, for the first time. Change the name of the country and the year. If your question is about jobs, prices, debt, or trade, one of these lines may fit better:
+
+`pm.jobs().plot("world", country="Peru")` · `pm.inflation(country="Peru").plot("wave")` · `pm.policy(country="Peru").plot()` · `pm.debt(country="Peru").plot()` · `pm.trade(country="Peru").plot()`""",
+    ("python", 'pm.economy(country="Peru", since=2009).plot()'),
+    """*Write here where the island and the country agree, and where they do not. Name the source and the years of your numbers. You find the source under each graph:* """,
+    """## Part 6. What the model misses
+
+Take the largest difference of Part 5. Give one reason for it, and say how you could check this reason. This is the most important part, so give it the most room.
+
+*Write here:* """,
+    """**In class:** give your project to somebody else, without Part 6. Which difference does this person find? Then compare your reasons.
+
+**Where to go next:** go back to the first notebook, [Start here: four big questions](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/start-here.ipynb). Now you know what is behind its sliders. Open a graph again, and ask it a question of your own.""",
+    """# Extra: the whole island in plain Python
+
+You can skip this part. The island needs no library. It is a loop, and each turn of the loop is one year. The circle of Section 4 is already solved by hand in the line with **x**.""",
+    (
+        "python",
+        """path = 700        # potential output
+tools = 1077
+past = 2          # inflation of last year
+
+for year in range(0, 11):
+    e = 3 if year == 1 else 0                      # fuel is expensive in year 1 only
+    x = 2 * 0.5 * (2 - past - e) / (1 + 0.5)       # the output gap
+    inflation = past + x / 2 + e
+    rate = 2 + 0.5 * (inflation - 2)
+    output = path * (1 + x / 100)
+    print(year, round(output, 1), round(x, 2), round(inflation, 2))
+
+    growth = (0.2 - (rate - 2) / 100) * path - 0.1 * tools
+    path = path * (1.02 + growth / (3 * tools))
+    tools = tools + growth
+    past = inflation""",
+    ),
+    """The crisis of Section 6 needs three more ideas. `max` keeps the rate of the bank from falling below zero, and two lines with `if` say when the fear begins and ends.""",
+    (
+        "python",
+        """rescue = 4        # the year in which the banks get help
+past = 2
+
+for year in range(1, 7):
+    a = -2 if year <= 3 else 0               # careful families
+    premium = 4 if year < rescue else 0      # worried banks
+    wish = 2 + a / 2 - premium               # the real rate that would close the gap
+    rate = max(0, wish + past)               # but the bank cannot announce less than zero
+    x = a - 2 * (rate - past + premium - 2)
+    past = past + x / 2
+    print("year", year, "  gap", round(x, 1), "  inflation", round(past, 1))""",
+    ),
+    """**Your task:** change `rescue` to 3. Then write a second loop around this one, `for rescue in [2, 3, 4]:`, so that one cell shows all three stories.
+
+And how many crises of banks began in each ten years? The list of the World Bank is a table with one row for each crisis.""",
+    (
+        "python",
+        """crises = pm.data("bank crises")
+crises["ten years"] = crises.start // 10 * 10
+crises.groupby("ten years").country.count()""",
+    ),
+    """`//` divides and forgets the rest, so 1997 becomes 199, and then 1990. The list ends in 2017, so the last number is about eight years only.
+
+*Sources: Global Financial Development Database of the World Bank, September 2022 (CC BY 4.0), with the list of L. Laeven and F. Valencia, "Systemic Banking Crises Revisited", IMF Working Paper 18/206, 2018. Penn World Table 11.0 (R. C. Feenstra, R. Inklaar, and M. P. Timmer, "The Next Generation of the Penn World Table", American Economic Review 105, 2015, CC BY 4.0) and the World Development Indicators of the World Bank (CC BY 4.0). On output after a crisis: V. Cerra and S. C. Saxena, "Growth Dynamics: The Myth of Economic Recovery", American Economic Review 98, 2008. On falling prices and debt: I. Fisher, "The Debt-Deflation Theory of Great Depressions", Econometrica 1, 1933.*""",
+]
+
 NOTEBOOKS = {
     "start-here": START,
     "count-an-economy": COUNT,
@@ -3645,6 +3927,7 @@ NOTEBOOKS = {
     "can-a-government-borrow-forever": DEBT,
     "what-can-an-island-sell": TRADE,
     "what-is-a-coin-worth": COIN,
+    "run-the-whole-economy": WHOLE,
     "move-an-economy": MOVE,
     "money-trade-and-the-world": WORLD,
     "models-and-real-countries": REAL,

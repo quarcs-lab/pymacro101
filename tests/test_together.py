@@ -50,13 +50,14 @@ def test_the_last_rate_stays():
 def test_both_forms_play_the_same_game():
     typed = pm.learn.economy(
         """
-        A = 2, s = 0.2, d = 0.1, k = 8
-        b = 2, m = 1/2, v = 1/2, target = 2, past π = 2, a = 0, e = 0
-        potential y = A k^(1/3)
-        x = a - b m (π - target)
+        s = 0.2, d = 0.1, b = 2, m = 1/2, v = 1/2, target = 2, past π = 2, a = 0, e = 0
+        K = 1077, potential Y = 700
+        loan rate = 2 + m (π - target)
+        x = a - b (loan rate - 2)
         π = past π + v x + e
-        y = potential y × (1 + x / 100)
-        Δk = s y - d k
+        Y = potential Y (1 + x / 100)
+        ΔK = (s - (loan rate - 2) / 100) potential Y - d K
+        Δpotential Y = (0.02 + ΔK / (3 K)) potential Y
         """,
         surprises=7,
     )

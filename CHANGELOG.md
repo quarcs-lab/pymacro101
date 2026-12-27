@@ -1,5 +1,17 @@
 # Changes
 
+## 0.23.0
+
+- A new notebook, "Run the whole economy", is the last lesson. Students follow one shock through the whole island, write all its lines in one model, live through a crisis of banks, steer the island for 20 years, choose a plan for the government, compare the island with 114 real crises, and do a project of their own in six parts.
+- **Changed:** `pm.economy()` now shows an island that grows. It starts with an output of 700 units and 1,077 units of tools, and people and ideas add 2 percent a year, so output grows by 3 percent. New tools follow the interest rate of a loan, so a bad year leaves a small mark on the path. Before, the model had the income of one person and no growth. The letters are `Y`, `K`, and `potential Y` in place of `y`, `k`, and `potential y`. `.change(growth=1)` changes the growth of people and ideas.
+- The first graph of `pm.economy()` shows output and its path at the left, and at the right how far both are from the island without your change. It has sliders for a demand shock and for a `premium`, and for the years that they last.
+- `pm.economy().plot("map")` shows one year in nine boxes, `.plot("banks")` the books of the banks, and `.plot("crisis")` a crisis over five years, with a rate that stops at zero, with early or late help, and with people who trust their bank
+- `pm.economy(surprises=7).plot("players")` draws the line of careful players, with a place for your own result, and `.plot("plans")` compares three plans for 20 years
+- `pm.economy().plot("world", country="Thailand")` follows output after 114 crises of banks since 1980, and `pm.economy(country="South Korea", since=1998, a=-7, premium=4)` puts the island beside the output gap and the inflation of a real country
+- **Changed:** the last screen of the game gives your two distances and those of the rule, and no longer adds them up. So the graph names no winner.
+- `pm.data("bank crises")` is a new table from the Global Financial Development Database of the World Bank (CC BY 4.0)
+- When a number hardly changes, the words above a graph now give both values, such as "hardly changes (2,282.75, not 2,283.35)"
+
 ## 0.22.0
 
 - A new notebook, "What is a coin worth?", is a lesson about currencies. Students find out what pulls at a coin in the long run, why it can jump in one morning, what a fixed currency gives and takes, how a full box of notes can be empty soon, and what happened to the money of real countries.

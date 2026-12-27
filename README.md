@@ -15,7 +15,7 @@ Every model comes in two forms that give the same numbers and the same graphs:
 - **Learn:** write the numbers and the equations in normal mathematics, and see each step.
 - **Simulate:** get the results in one line.
 
-Eighteen notebooks open in Google Colab, with nothing to install on your computer:
+Nineteen notebooks open in Google Colab, with nothing to install on your computer:
 
 - [Start here: four big questions](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/start-here.ipynb) The first lesson, for students who have never used Python: growth, bad years, prices, and trade.
 - [What does a whole country make?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/count-an-economy.ipynb) One lesson about GDP, prices, and a first model of your own, with data for 191 countries.
@@ -35,6 +35,7 @@ Eighteen notebooks open in Google Colab, with nothing to install on your compute
 - [Can a government borrow forever?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/can-a-government-borrow-forever.ipynb) One lesson about interest against growth, nervous lenders, and the question who pays, with the public debt of 191 countries.
 - [What can a small island sell?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/what-can-an-island-sell.ipynb) One lesson about trade: what to sell, who wins and who loses, and what a trade deficit means, with data for 144 countries.
 - [What is a coin worth?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/what-is-a-coin-worth.ipynb) One lesson about exchange rates, fixed and flexible currencies, and currency crises, with data for 178 countries.
+- [Run the whole economy](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/run-the-whole-economy.ipynb) The last lesson: one shock on its way through the island, a crisis of banks, 20 years as the central bank, a plan for the government, 114 real crises, and a final project in six parts.
 
 This is an early version, so names can still change.
 
@@ -59,7 +60,7 @@ This is an early version, so names can still change.
 - `pm.trade()`: fish and shoes, two countries, and why both can win. `.plot("limits")` shows between which prices they trade, `.plot("workers")` the same workers in other jobs, and `.plot("winners")` who wins, who loses, and what a tariff does. `pm.trade(country="Kenya")` shows the exports and imports of a real country.
 - `pm.balance()`: saving, new tools, and the trade balance, NX = S − I. `.plot("uses")` shows where the savings go, `.plot("tariff")` why a tariff can leave a deficit as it is, and `.plot("loan")` how a country pays its loans back. `pm.balance(country="Norway")` shows a real country.
 - `pm.currency()`: what a coin is worth in the notes of another country, and the interest rate abroad. Two boxes to tick fix the coin and open the border. `.plot("prices")` and `.plot("haircut")` show the long run, `.plot("jump")` one morning at the bank, `.plot("choice")` the same news with a flexible and with a fixed coin, `.plot("goals")` three goals of which a country can have two, `.plot("box")` a bank that runs out of notes, and `.plot("debt")` a debt in the money of others. `pm.currency(country="Japan", other="Mexico")` shows the money of real countries since 1970.
-- `pm.economy()`: saving and shocks in one model, so that the long run and the short run meet
+- `pm.economy()`: the whole island. It grows for 40 years, and shocks push output away from its path, so the long run and the short run meet. `.plot("map")` shows how one year goes from the rate to jobs, tools, and public debt. `.plot("banks")` shows who carries a loss, and `.plot("crisis")` a crisis with early or late help and a rate that stops at zero. `.plot("players")` compares careful players of the game, and `.plot("plans")` three plans for 20 years. `.plot("world", country="Mexico")` follows output after 114 crises of banks, and `pm.economy(country="South Korea", since=1998, a=-7, premium=4)` puts the island beside a real country.
 
 **Play:** `pm.economy(surprises=7).plot("game")` makes you the central bank for 20 years. News arrives each year, you choose the interest rate, and a simple rule plays beside you. The same number always brings the same surprises, so a class can play one game. `pm.economy(surprises=7).simulate(R=[2, 2, 4])` plays it with a list of rates.
 
@@ -256,11 +257,13 @@ These commands draw model graphs of the book [Data Science and Macroeconomic Mod
 
 ## Data
 
-`pm.data()` lists the tables, and each one loads as a pandas table, for example `pm.data("production")` or `pm.data("money")`. It also has `.table()` and `.plot()`, such as `pm.data("jobs").head(10).plot("unemployment", "self_employed")`. They come from three databases, and all of them have the license CC BY 4.0:
+`pm.data()` lists the tables, and each one loads as a pandas table, for example `pm.data("production")` or `pm.data("money")`. It also has `.table()` and `.plot()`, such as `pm.data("jobs").head(10).plot("unemployment", "self_employed")`. They come from five databases, and all of them have the license CC BY 4.0:
 
 - [Penn World Table 11.0](https://doi.org/10.34894/FABVLR) (Feenstra, Inklaar and Timmer 2015): output, capital, population, and exchange rates
 - [Maddison Project Database 2023](https://doi.org/10.34894/INZBF2) (Bolt and van Zanden 2025): income per person since 1870. When you show it in a graph, its authors ask you to cite the original papers for each country too. Its source sheet lists them.
 - [World Development Indicators](https://databank.worldbank.org/source/world-development-indicators) of the World Bank: the parts of GDP, growth and prices, income in two kinds of prices, trade, money, inflation, interest, researchers, and jobs
+- [A Cross-Country Database of Fiscal Space](https://datacatalog.worldbank.org/search/dataset/0065313/a-cross-country-database-of-fiscal-space) of the World Bank: public debt
+- [Global Financial Development Database](https://datacatalog.worldbank.org/search/dataset/0038648/global-financial-development) of the World Bank: the first and the last year of 137 crises of banks
 - Interest rates of central banks, in `pm.data("central banks")`: [Bank for International Settlements](https://data.bis.org/topics/CBPOL), and for the United States the effective federal funds rate of the Board of Governors of the Federal Reserve System. These rates are **not a part of the library**. It reads them from the public files of Macro 102 when you ask for them, so this table needs the internet. The Bank for International Settlements has [its own terms of use](https://www.bis.org/terms_statistics.htm): name it as the source, and do not charge more because of its numbers.
 
 The [notes on the data](src/pymacro101/datasets/README.md) say what each number measures and list the changes.

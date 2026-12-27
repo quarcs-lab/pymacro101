@@ -7,11 +7,10 @@ import re
 from pymacro101 import _equations as eq
 from pymacro101._data import BANK
 from pymacro101._draw import Drawing
-from pymacro101._equations import ALWAYS
 from pymacro101._live import THE_NAME, Graph, calc, if_positive, level, when, words
 from pymacro101._look import ALONG, BLUE, GAP, GRAY, INK, SHIFT, axis
-from pymacro101._model import Model, Result
-from pymacro101._say import compared, goes, minus, output, tenth, total
+from pymacro101._model import Model
+from pymacro101._say import goes, minus, output, tenth
 from pymacro101._words import nice, show
 from pymacro101.models._make import fast
 from pymacro101.models.countries import (
@@ -27,7 +26,6 @@ from pymacro101.models.countries import (
     spending_years,
 )
 from pymacro101.models.promises import RealPrices, real_prices
-from pymacro101.models.together import TURNS, draw_game, game, play, shock_plan
 
 CLEAR = "rgba(0,0,0,0)"
 
@@ -767,195 +765,3 @@ def short_run_map() -> Graph:
         "R = i − 2, &nbsp; x = a − 2 (R − 2), &nbsp; u = 5 − x / 2, &nbsp; π = 2 + x / 2 + e",
         height=400,
     )
-
-
-class Economy(Model):
-    """The long run and the short run in one model: saving moves the trend, and shocks move output around it."""
-
-    keywords = ("e", "a", "years of a", "s", "A", "m", "target", "d", "k", "b", "v", "past π")
-    arguments = {"past π": "start", "years of a": "years"}
-    parts = ("s", "d")
-    positive = ("A", "k")
-    waits = {"years of a": "a"}
-    whole = ("years of a",)
-    example = "y = potential y × (1 + x / 100)"
-    columns = ("potential y", "x")
-    meaning = {
-        "e": "price shock in year 1",
-        "a": "demand shock from year 1",
-        "years of a": "years that the demand shock lasts",
-        "s": "saving rate",
-        "A": "productivity",
-        "d": "share of tools that wear out",
-        "k": "tools per person",
-        "m": "how strongly the central bank answers",
-        "v": "how strongly inflation answers to the gap",
-        "b": "interest sensitivity",
-        "target": "inflation target",
-        "past π": "inflation of last year",
-        "potential y": "potential income per person",
-        "x": "output gap",
-        "π": "inflation",
-        "y": "income per person",
-        "Δk": "new tools minus worn tools, per year",
-    }
-    rows = [
-        "potential y = A k^(1/3)",
-        "x = a − b m (π − target)",
-        "π = past π + v x + e",
-        "y = potential y × (1 + x / 100)",
-        "Δk = s y − d k",
-    ]
-    axes = (("s", "y"), ("e", "π"))
-    reach = {"s": (0.02, 0.6), "A": (1.0, 4.0), "e": (-4.0, 4.0), "a": (-4.0, 4.0), "years of a": (1.0, 8.0)} | {
-        "m": (0.0, 2.5),
-        "target": (0.0, 6.0),
-    }
-    graphs = {"path": "_draw_path", "game": "_draw_game"}
-    speak = "level"
-    years = 40
-    when = "rest"
-    surprises: int | None = None  # the number of a game: 20 years with shocks that nobody expects
-
-    def _plan(self) -> dict:
-        last = "years of a" if "years of a" in self._numbers else 1
-        old = "past π" if "past π" in self._numbers else (self._before or self)._numbers.get("target", 0.0)
-        plan = {
-            "target": {"first": 1, "last": ALWAYS, "rest": old},
-            "a": {"first": 1, "last": last, "rest": 0.0},
-            "e": {"first": 1, "last": 1, "rest": 0.0},
-        }
-        if self.surprises is not None:
-            plan |= shock_plan(self.surprises)
-        return {i: p for i, p in plan.items() if i in self._numbers}
-
-    def _predicted(self, y, guess, first):
-        return (
-            self._own(self._draw_path(), first, None, None, y, None) if y in ("y", "π", "x") and guess is None else None
-        )
-
-    def _draw_game(self) -> Graph:
-        """You are the central bank: a surprise can come in each year, and then you decide."""
-        return draw_game(*game(self, 1 if self.surprises is None else self.surprises))
-
-    def python(self, *args, **more):
-        if self.surprises is not None:
-            raise ValueError("python() shows the model without surprises, so write pm.economy().python().")
-        return super().python(*args, **more)
-
-    def simulate(self, years: int | None = None, **values) -> Result:
-        """Many values of one letter, or many years, as in the other models.
-
-        islandia.simulate(years=20, R=[2, 2, 3])    the game: your interest rate in each year
-        """
-        if "R" in values and "R" not in self._numbers:
-            if len(values) > 1:
-                raise ValueError("The game brings its own surprises, so write only R, for example R=[2, 2, 3].")
-            number = 1 if self.surprises is None else self.surprises
-            return play(self, number, TURNS if years is None else years, values["R"])
-        return super().simulate(years, **values)
-
-    def _draw_path(self) -> Graph:
-        """Income and its trend, beside inflation and the output gap."""
-        d = Drawing(self, plan=self._plan())
-        game = self.surprises is not None
-        letters = ("m", "target", "s", "A") if game else ("e", "a", "years of a", "s", "A", "m", "target")
-        d.shift = [i for i in letters if i in self._numbers]
-        n = self.years
-        d.time(["potential y", "y"], n, colors=(INK, BLUE), label="Income per person, y")
-        d.layout["annotations"] = []
-        paths = [d.years(n, i, start=old) for i in ("y", "potential y") for old in (True, ())]
-        at = d.value_of(d.start("potential y", year=0))
-        low, high = paths[0], paths[0]
-        lows, highs = [calc("min", p) for p in paths], [calc("max", p) for p in paths]
-        low, high = lows[0], highs[0]
-        for one, two in zip(lows[1:], highs[1:], strict=True):
-            low, high = calc("least", low, one), calc("most", high, two)
-        d.layout["yaxis"]["range"] = [
-            calc("least", 0.93 * at, calc("*", low, 0.98)),
-            level(1.06 * at, calc("*", high, 1.02)),
-        ]
-        end, trend = calc("last", d.years(n, "y")), calc("last", d.years(n, "potential y"))
-        d.note(n, trend, "income and its trend", BLUE, xanchor="right", yanchor="bottom", yshift=8, xshift=-4)
-        d.time(["π", "x"], n, panel="2", colors=(INK, GAP), label="Inflation π and gap x (percent)")
-        d.two_panels()
-        d.layout["margin"] = d.layout["margin"] | {"r": 28}
-        old_end = calc("last", d.years(n, "y", start=True))
-        gaps = d.years(n, "x")
-        rest = calc("-", 0.05, calc("size", calc("*", calc("-", calc("/", end, old_end), 1), 100)))
-        notes = [
-            {"moved": ["e", "a", "years of a", "target"], "text": total(d, gaps, n)},
-            {
-                "moved": ["e", "a", "target"],
-                "text": if_positive(rest, "The shock passes, and the trend stays.", ""),
-            },
-            {"moved": ["s", "A"], "text": if_positive(rest, "", "This change stays, because it moves the trend.")},
-        ]
-        still = "Fuel becomes expensive: move e to 3. Go back to the start, and move s to 0.3. Which change passes, and which one stays?"
-        tell = [compared(f"income after {n} years", end, old_end)]
-        if game:
-            still = "Twenty years with surprises. Can a central bank keep inflation at its target and the output gap at zero, both at the same time? Move m."  # fmt: skip
-
-            def far(source: str, **more) -> dict:
-                return tenth(calc("/", calc("sum", calc("size", d.years(n, source, first=1, **more))), n))
-
-            tell = [
-                goes(d, f"the usual distance of {what}", far(source), far(source, start=True), " points")
-                for what, source in (("inflation from its target", "π - target"), ("output from its trend", "x"))
-            ]
-            notes = [{"moved": ["m"], "text": "A strong answer to a price shock helps inflation and hurts output. After a demand shock, it helps both."}]  # fmt: skip
-        story = d.story([], d.shift, still, notes, tell=tell)
-        return d.finish(
-            words("The whole economy of ", d.place()),
-            story,
-            d.sliders(d.shift),
-            [],
-            "potential y = A k^(1/3) &nbsp; and &nbsp; y = potential y × (1 + x / 100)",
-        )
-
-
-def economy(
-    e: float = 0,
-    a: float = 0,
-    years: int = 1,
-    s: float = 0.2,
-    A: float = 2,
-    m: float = 0.5,
-    target: float = 2,
-    d: float = 0.1,
-    k: float = 8,
-    b: float = 2,
-    v: float = 0.5,
-    start: float = 2,
-    name: str = "Islandia",
-    surprises: int | None = None,
-) -> Economy:
-    """The whole economy: pm.saving and pm.shocks together.
-
-    pm.economy().plot()
-    pm.economy(e=3).plot()                a price shock
-    pm.economy().change(s=0.3).plot()     people save more
-    pm.economy(surprises=7).plot("game")  you are the central bank for 20 years, and nobody knows what comes
-
-    e, a, years: a price shock, a demand shock, and how long the demand shock lasts
-    s, A, d, k: saving rate, productivity, share of tools that wear out, and tools per person
-    m, target: how strongly the central bank answers, and its inflation target
-    b, v: how strongly spending and inflation answer
-    start: inflation in year 0
-    surprises: any whole number. The same number always brings the same 20 years, so a class can play one game.
-    """
-    from pymacro101.models.shortrun import _calm
-
-    if surprises is not None and (e, a, years) != (0, 0, 1):
-        raise ValueError("The surprises bring their own shocks, so leave out e, a, and years.")
-
-    numbers = {"e": 0, "a": 0, "years of a": years, "s": s, "A": A, "m": m, "target": target}
-    numbers |= {"d": d, "k": k, "b": b, "v": v, "past π": start}
-    return with_surprises(_calm(fast(Economy, name, numbers), e=e, a=a), surprises)
-
-
-def with_surprises(made: Economy, number: int | None) -> Economy:
-    if number is not None:
-        shock_plan(number)  # it checks the number
-        made.surprises, made.years = number, TURNS
-    return made

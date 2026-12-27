@@ -32,6 +32,25 @@ NERVOUS = pm.learn.debt("debt = 0.5, deficit = 0.01, i = 0.04, g = 0.05 \n Δdeb
 )
 
 
+ISLAND = pm.learn.economy("""
+    s = 0.2, m = 1/2, e = 0, past π = 2, K = 1077, potential Y = 700
+    loan rate = 2 + m (π - 2)
+    x = -2 (loan rate - 2)
+    π = past π + x / 2 + e
+    Y = potential Y (1 + x / 100)
+    ΔK = (s - (loan rate - 2) / 100) potential Y - 0.1 K
+    Δpotential Y = (0.02 + ΔK / (3 K)) potential Y
+""")
+PERSON = pm.learn.economy("""
+    A = 2, s = 0.2, d = 0.1, k = 8, b = 2, m = 1/2, v = 1/2, target = 2, past π = 2, a = 0, e = 0
+    potential y = A k^(1/3)
+    x = a - b m (π - target)
+    π = past π + v x + e
+    y = potential y × (1 + x / 100)
+    Δk = s y - d k
+""")
+
+
 def all_graphs() -> dict:
     one, whole = pm.production(A=2, k=8), pm.production(A=2, K=800, L=100)
     usa, mainland = pm.production(country="United States"), pm.production(A=6, k=64, name="Mainland")
@@ -89,6 +108,10 @@ def all_graphs() -> dict:
         "cycle": pm.cycle(),
         "economy": pm.economy(e=3).change(s=0.3),
         "surprises": pm.economy(surprises=7),
+        "crisis": pm.economy(a=-2, premium=4, years=3).change(m=1),
+        "typed economy": ISLAND.change(e=3),
+        "one person": PERSON.change(s=0.3),
+        "economy of a country": pm.economy(country="Sweden", since=1991, a=-3).change(e=1),
         "worker": pm.learn.trade(WORKER),
         "worker who trades": pm.learn.trade(WORKER + "\nworld price = 3").change(world_price=5),
         "bolivia": pm.accounts(country="Bolivia"),
@@ -115,6 +138,7 @@ def all_graphs() -> dict:
         for name, m in hits.items()
         if name not in ("typed", "typed coin", "debt with other equations")
         for g in m.graphs
+        if (name, g) != ("typed economy", "game")  # it has no letters for the shocks a and b
     }
     graphs |= {"other debt": hits["debt with other equations"].plot()}
     graphs |= {"typed coin": hits["typed coin"].change(P=2.5).plot()}

@@ -367,6 +367,8 @@ class Scene:
         """rises from 2 to 4, falls from 2 to 1, or stays at 2. Many things rise, fall, or stay."""
         s = "" if many else "s"
         if abs(b - a) < 0.0005 * max(1, abs(a)):
+            if said(a) != said(b):  # a very small mark is left, so tell both numbers
+                return f"hardly change{s} ({said(b)}, not {said(a)})"
             return f"stay{s} at {said(b)}"
         if self.state.named:
             return f"{'are' if many else 'is'} {said(b)} instead of {said(a)}"

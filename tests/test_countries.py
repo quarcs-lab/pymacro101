@@ -118,7 +118,7 @@ def test_a_change_without_a_slider_also_gets_its_finding():
 
 def test_a_table_over_the_years_keeps_the_main_results():
     table = pm.economy().simulate(years=3).data
-    assert {"k", "y", "potential y", "x", "π"} <= set(table.columns)
+    assert {"K", "Y", "potential Y", "x", "π"} <= set(table.columns)
     assert {"x", "π"} <= set(pm.shocks().simulate(years=3).data.columns)
 
 

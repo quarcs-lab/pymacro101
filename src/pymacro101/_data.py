@@ -24,6 +24,9 @@ FISCAL = (
     "World Bank, A Cross-Country Database of Fiscal Space (Kose, Kurlat, Ohnsorge, and Sugawara 2022), "
     "Fall 2026 version, CC BY 4.0"
 )
+CRISES = (
+    "Global Financial Development Database, September 2022, World Bank, from the list of Laeven and Valencia, CC BY 4.0"
+)
 RATES = (
     "Bank for International Settlements (BIS), central bank policy rates; for the United States, "
     "Board of Governors of the Federal Reserve System, effective federal funds rate"
@@ -180,6 +183,11 @@ def _interest_bill() -> pd.DataFrame:
     return _file("interest_2022.csv").rename(columns={"iso3": "code"}).sort_values("country").reset_index(drop=True)
 
 
+def _bank_crises() -> pd.DataFrame:
+    d = _file("bank_crises.csv").rename(columns={"iso3": "code"})
+    return d.sort_values(["country", "start"]).reset_index(drop=True)
+
+
 def _download(address: str) -> pd.DataFrame:
     with urlopen(address, timeout=20) as page:
         return pd.read_csv(page)
@@ -291,6 +299,11 @@ TABLES: dict[str, tuple[str, str, Callable[[], pd.DataFrame]]] = {
         "interest that the central government pays, in percent of its revenue in 2022, and the income group of each country",
         BANK,
         _interest_bill,
+    ),
+    "bank crises": (
+        "first and last year of 137 crises of banks in 107 countries, 1970 to 2017",
+        CRISES,
+        _bank_crises,
     ),
     "penn": ("the first database behind these tables: 185 countries, 1970 to 2023", PENN, _penn),
     "world bank": ("the second database behind these tables: 208 countries, 1980 to 2024", BANK, _bank),

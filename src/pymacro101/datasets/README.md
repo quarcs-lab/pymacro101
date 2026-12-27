@@ -121,6 +121,14 @@ The growth of GDP in money, in the graph of `pm.accounts(country="Germany").plot
 - `interest`: interest that the central government pays, in percent of its revenue. The debt in `public_debt.csv` also counts regions and towns.
 - **Changes:** this file rounds to two decimals and uses short names for some countries.
 
+## bank_crises.csv
+
+- **Source:** World Bank, Global Financial Development Database, version of September 2022, series GFDD.OI.19, "Banking crisis dummy (1=banking crisis, 0=none)", read on December 27, 2026. The World Bank takes the dates from the list of Laeven, Luc, and Fabian Valencia (2018), "Systemic Banking Crises Revisited", IMF Working Paper 18/206.
+- **License:** Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/. The page of the database in the Data Catalog of the World Bank says so: https://datacatalog.worldbank.org/search/dataset/0038648/global-financial-development
+- **What it holds:** one row for each crisis, with its first and its last year: 137 crises in 107 countries, 1970 to 2017. There is no later year in the series.
+- **What to know:** the series has no crisis for Romania and the Democratic Republic of the Congo, although its source names some. So the graph `pm.economy().plot("world")` leaves both countries out, also among the countries without a crisis.
+- **Changes:** years that follow each other are one crisis here, and the countries have the names of the Penn World Table. This file holds no data that were read from the International Monetary Fund.
+
 ## Notes
 
 In some countries the five parts of GDP come from different sources and miss 100 percent. `pm.accounts(country=...)` uses only years in which the parts add up to 100, give or take half a percent.

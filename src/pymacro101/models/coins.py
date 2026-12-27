@@ -100,14 +100,16 @@ def _points(x: object) -> dict:
     return words(size, if_positive(calc("size", calc("-", size, 1)), " points", " point"))
 
 
-def _column(d: Drawing, x: int, parts: list[tuple[object, str, str, object]], top: object, unit: str) -> None:
-    """One column of a stack. A part that is too thin for its name has it above the column."""
+def _column(
+    d: Drawing, x: int, parts: list[tuple[object, str, str, object]], top: object, unit: str, tight: bool = False
+) -> None:
+    """One column of a stack. A part that is too thin for its name has it above the column. A `tight` name has two lines."""
     under: object = 0
     thin = []
     for tall, text, color, said in parts:
-        d.data.append({"type": "bar", "x": [x], "y": [tall], "base": [under], "width": 0.8, "marker": {"color": color, "line": {"color": "white", "width": 2}}, "hovertemplate": words(f"{text}: ", said, f" {unit}<extra></extra>")})  # fmt: skip
+        d.data.append({"type": "bar", "x": [x], "y": [tall], "base": [under], "width": 0.94 if tight else 0.8, "marker": {"color": color, "line": {"color": "white", "width": 2}}, "hovertemplate": words(f"{text}: ", said, f" {unit}<extra></extra>")})  # fmt: skip
         inside = calc("-", tall, calc("*", top, 0.055))
-        d.note(x, calc("+", under, calc("/", tall, 2)), if_positive(inside, words(f"{text}: ", said), ""), "white", bgcolor="rgba(0,0,0,0)")  # fmt: skip
+        d.note(x, calc("+", under, calc("/", tall, 2)), if_positive(inside, words(text, if_positive(calc("-", inside, calc("*", top, 0.1)), "<br>", ": ") if tight else ": ", said), ""), "white", bgcolor="rgba(0,0,0,0)")  # fmt: skip
         thin.append(if_positive(inside, "", if_positive(calc("-", tall, 1e-6), words(f"{text}: ", said), "")))
         under = calc("+", under, tall)
     d.note(x, under, words(*thin), INK, yanchor="bottom", yshift=2)

@@ -979,7 +979,7 @@ def _verdict(d: Drawing, y: str, guess: float | str, year: int | None, when_: st
         up, down = calc("-", rise, small), calc("-", calc("*", rise, -1), small)
         test = {_UP: up, _DOWN: down, _SAME: calc("-", small, calc("size", rise))}[guess]
         ends = (" from ", start, " to ", now, f"{when_}.")
-        fact = if_positive(up, words(f"{y} goes up", *ends), if_positive(down, words(f"{y} goes down", *ends), words(f"{y} stays at ", now, f"{when_}.")))  # fmt: skip
+        fact = if_positive(up, words(f"{y} goes up", *ends), if_positive(down, words(f"{y} goes down", *ends), if_positive(calc("-", calc("size", rise), 0.005), words(f"{y} hardly changes (", now, ", not ", start, f"){when_}."), words(f"{y} stays at ", now, f"{when_}."))))  # fmt: skip
         return words(
             if_positive(test, "Your prediction is right: ", f"You said that {y} {guess}. In the model, "), fact, late
         )

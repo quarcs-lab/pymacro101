@@ -204,10 +204,15 @@ def game(m: Model, number: int, rates: dict[int, float] | None = None) -> tuple[
     letters = {x.name for x in m._lines if x.name and (x.name not in m._numbers or x.name in stocks)}
     new = _names(letters, "your")
     neutral = m._numbers.get("r", 2.0)
-    mine = [r for r in _rows(m, new) if r.split(" = ")[0] in new.values() and not r.startswith("your x =")]
+    loans = "loan rate" in new  # in the whole economy, spending answers to the rate of a loan
+    own = "your loan rate =" if loans else "your x ="
+    mine = [r for r in _rows(m, new) if r.split(" = ")[0] in new.values() and not r.startswith(own)]
     chosen = {f"R{t}": neutral for t in range(1, TURNS + 1)} | {f"R{t}": v for t, v in (rates or {}).items()}
     rows = [*_rows(m, {}), *mine, "R = 2", *(f"{i} = {typed(float(v))}" for i, v in chosen.items())]
-    rows += ["your x = a - b (R - r)"] + ([] if "r" in m._numbers else ["r = 2"])
+    rows += [
+        f"your loan rate = R{' + premium' if 'premium' in m._numbers else ''}" if loans else "your x = a - b (R - r)"
+    ]
+    rows += [] if "r" in m._numbers else ["r = 2"]
     made = Game("\n".join(rows), m.place)
     made.number = number
     return made, shock_plan(number) | {"R": {"letters": list(chosen), "rest": neutral}}
@@ -249,8 +254,24 @@ def draw_game(made: Game, plan: dict, year: int = 0) -> Graph:
     target = d.now("target")
     hello = words("You are the central bank for 20 years, and you choose the real interest rate R. Can you keep the output gap near 0 and inflation near its target of ", target, " percent? R = ", d.now("r"), " neither pushes nor slows the economy.")  # fmt: skip
     now = words("Year ", CLOCK, ": you chose R = ", one("R"), ", so inflation is ", one("your π"), " and the output gap ", one("your x"), ". The rule chose ", one("(a - x) / b + r"), ", with inflation ", one("π"), " and a gap of ", one("x"), ".")  # fmt: skip
-    better = calc("-", calc("+", rule_π, rule_x), calc("+", your_π, your_x))
-    end = words("After 20 years, inflation was ", tenth(your_π), " points away from the target on average, and the output gap was ", tenth(your_x), " points away from 0. The rule has ", tenth(rule_π), " and ", tenth(rule_x), ". ", if_positive(calc("-", calc("size", better), 0.05), if_positive(better, "Together, you did better than the rule. Which surprises could you cancel completely?", "Together, the rule did better. Which surprises can a central bank cancel completely, and which ones can it not?"), "You and the rule did equally well."))  # fmt: skip
+    small = 0.05  # one goal closer than the rule, or both, or none
+    wins = [if_positive(calc("-", calc("-", r, y), small), 1, 0) for r, y in ((rule_π, your_π), (rule_x, your_x))]
+    loses = [if_positive(calc("-", calc("-", y, r), small), 1, 0) for r, y in ((rule_π, your_π), (rule_x, your_x))]
+    won, lost = calc("+", *wins), calc("+", *loses)
+    verdict = if_positive(
+        won,
+        if_positive(
+            lost,
+            "You are closer to one goal, and the rule is closer to the other one. Which result do the families of the island like better?",
+            "You are closer to the goals than the rule. Which surprises could you cancel completely?",
+        ),
+        if_positive(
+            lost,
+            "The rule is closer to the goals. Which surprises can a central bank cancel completely, and which ones can it not?",
+            "You and the rule did equally well.",
+        ),
+    )
+    end = words("After 20 years, your usual distances are ", _hundredth(your_x), " percent for output and ", _hundredth(your_π), " points for inflation. The rule has ", _hundredth(rule_x), " and ", _hundredth(rule_π), ". ", verdict)  # fmt: skip
     first = if_positive(CLOCK, if_positive(calc("-", CLOCK, TURNS - 0.5), end, now), hello)
     news = pick(CLOCK, _news(made.number))
     graph = d.finish(
@@ -267,6 +288,10 @@ def draw_game(made: Game, plan: dict, year: int = 0) -> Graph:
         "letter": "R",
     }
     return graph
+
+
+def _hundredth(x: object) -> dict:
+    return calc("/", calc("round", calc("*", x, 100)), 100)
 
 
 def play(m: Model, number: int, years: int, rates: object) -> Result:

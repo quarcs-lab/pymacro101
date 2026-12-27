@@ -8,7 +8,7 @@ page-layout: full
 ---
 
 ::: {.pm-hero}
-![](images/hero.webp){fig-alt="A small digital economy with homes, a factory, a harbor, a central bank, and servers, in front of a glowing network of points. Lines of light carry its data to a floating screen, where a curve and a line meet at one bright point."}
+![](images/hero.webp){fig-alt="A laptop on a desk shows a graph: output moves in waves around a dashed line, the long-run trend. The waves above the trend are booms, and the waves below it are slumps. Around the laptop stand small homes, a factory, a harbor, a central bank, and a server, joined by lines of light, with a globe behind them."}
 
 ::: {.pm-hero__words}
 # ![](images/logo-navbar.svg) [pymacro101]{.pm-hero__name} {.unlisted .unnumbered}

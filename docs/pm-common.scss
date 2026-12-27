@@ -543,6 +543,11 @@ p code, li code, td code {
   }
 }
 @media (max-width: 700px) {
+  // a phone shows only the right part of the picture, so that the graph is larger
+  .pm-hero > p > img, .pm-hero figure img, .pm-hero > img {
+    aspect-ratio: 1.28 / 1;
+    object-position: 100% 50%;
+  }
   .pm-hero__words {
     position: static;
     padding: 1.4rem 1.3rem 1.5rem;

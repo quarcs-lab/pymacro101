@@ -1,0 +1,39 @@
+---
+title: "For AI / LLMs"
+subtitle: "Help an AI assistant to use the library well."
+description-meta: "Two text files that explain pymacro101 to ChatGPT, Claude, Gemini, and other assistants."
+---
+
+An AI assistant may not know pymacro101, or it may know an old version. Then it invents commands that do not exist. Two text files help:
+
+- [llms.txt](https://quarcs-lab.github.io/pymacro101/llms.txt) is short. It holds the rules of the library and a list of all pages.
+- [llms-full.txt](https://quarcs-lab.github.io/pymacro101/llms-full.txt) is long. It holds the help of every function, with all examples.
+
+## Give the file to your assistant
+
+Copy these lines, and write your question at the end:
+
+```text
+Read https://quarcs-lab.github.io/pymacro101/llms-full.txt first.
+It explains the Python library pymacro101. Use only commands from this file.
+My question:
+```
+
+If your assistant cannot open web pages, download the file and attach it.
+
+## Learn with an assistant, and not around it
+
+An assistant can give you an answer before you think. This is comfortable, and you learn little from it. Try these requests instead:
+
+- "Ask me what I expect before you show me the graph."
+- "I predicted that income grows forever. Do not tell me the answer. Give me one hint."
+- "Here is my equation. Which line is wrong, and why?"
+
+## Rules for an assistant
+
+- Install with `pip install git+https://github.com/quarcs-lab/pymacro101`. The library is not on PyPI.
+- Import with `import pymacro101 as pm`.
+- Interest rates, inflation, and gaps are in percent, so 2 is 2 percent. Shares are parts of one, so a saving rate of 0.2 is 20 percent. The rates of `pm.debt()` are parts of one too.
+- Put a graph on the last line of a cell. `.plot()` draws it, and `.table()` shows numbers.
+- When a name is wrong, the library says which names exist. Read this message, and do not guess again.
+- `help(pm.saving)` shows the numbers and the graphs of a model.

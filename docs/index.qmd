@@ -1,0 +1,90 @@
+---
+pagetitle: "pymacro101: macroeconomic models that you can move"
+description-meta: "Macroeconomic models for a first course, in Python. Every graph has a slider for each number of the model."
+title-block-style: none
+toc: false
+body-classes: pm-home
+page-layout: full
+---
+
+::: {.pm-hero}
+![](images/hero.webp){fig-alt="A small digital economy with homes, a factory, a harbor, a central bank, and servers. Glowing lines carry its data to a floating screen, where a curve and a line meet at one bright point."}
+
+::: {.pm-hero__words}
+# pymacro101 {.unlisted .unnumbered}
+
+Move an economy, and watch what happens.
+:::
+:::
+
+::: {.hero-cta}
+[Start here](lessons/start-here.qmd){.pm-btn .pm-btn--primary}
+[All lessons](lessons/index.qmd){.pm-btn .pm-btn--app}
+[All models](models/index.qmd){.pm-btn .pm-btn--app}
+[Open in Colab](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/start-here.ipynb){.pm-btn .pm-btn--colab data-pm-notebook="start-here" target="_blank" rel="noopener"}
+:::
+
+**pymacro101** holds the models of a first course in macroeconomics. Every graph has a slider for each number of the model. You move something, and the economy answers. You need no Python to begin.
+
+## Try it now
+
+A storm took most of the tools of the island. **Predict:** does income come back? Then press **Play**, and move **s**, the share of income that people save.
+
+{{< include _live/home.md >}}
+
+[More about this model](models/saving.qmd), or [the lesson that goes with it](lessons/try-the-model-of-saving.qmd).
+
+## Choose a question
+
+{{< include _live/topics.md >}}
+
+## Two ways to work
+
+Each model comes in two forms. Both give the same numbers and the same graphs.
+
+::: {.grid .pm-grid}
+
+::: {.g-col-12 .g-col-lg-6}
+### Learn: write the model yourself
+
+Type the equations in normal mathematics, and see each step.
+
+{{< include _live/home-steps.md >}}
+
+[How to write an equation](equations.qmd)
+:::
+
+::: {.g-col-12 .g-col-lg-6}
+### Simulate: one line
+
+Get the same results at once, as a graph or as a table.
+
+{{< include _live/home-simulate.md >}}
+
+[All models](models/index.qmd)
+:::
+
+:::
+
+## Be the central bank
+
+News arrives each year, and you choose the interest rate. Can you keep output and prices calm for 20 years?
+
+{{< include _live/game.md >}}
+
+## Install
+
+In Google Colab, you install nothing on your computer. The first cell of each lesson loads the library. On your own computer, you need Python 3.11 or newer:
+
+```bash
+pip install git+https://github.com/quarcs-lab/pymacro101
+```
+
+This is an early version, so names can still change. The [changelog](changelog.qmd) lists what is new.
+
+## The books
+
+- **Introductory Macroeconomics: An Interactive Data Science Approach**, by Carlos Mendez. This library belongs to the book, which is in preparation.
+- [**Data Science and Macroeconomic Models**](https://quarcs-lab.github.io/macro102-site/) (Macro 102), by Carlos Mendez. This is the next step, a companion to intermediate macroeconomics. The library [draws some of its model graphs](macro102.qmd) with sliders.
+
+If you use pymacro101 in your work, please [cite it](https://github.com/quarcs-lab/pymacro101/blob/main/CITATION.cff).

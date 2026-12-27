@@ -1,0 +1,49 @@
+---
+title: "How to write an equation"
+subtitle: "Type a model as you would write it on paper."
+description-meta: "The rules for equations in pm.learn, with examples."
+---
+
+`pm.learn` reads equations in normal mathematics. You write numbers and equations, one in each line. The library finds the results, and it draws a graph with a slider for each number.
+
+## A model of your own
+
+`pm.learn.model` takes any letters:
+
+{{< include _live/own-model.md >}}
+
+`economy.simulate(years=50).plot("y")` shows the same model over fifty years.
+
+## The rules
+
+- **Multiply** with a space or with ×: `A k`, `1/3 × Y / K`. The name `AK` is one letter, and `A K` is a product.
+- **Powers** use ^ with parentheses: `k^(1/3)`. The sign ⅓ works too.
+- **Greek letters** can be written in words: `pi` becomes π.
+- **Names** can have several words: `potential Y = 100`.
+- **Time:** `Δk` is the change of k until the next year, and `past π` is the inflation of last year.
+- **Several in one row:** `A = 2, k = 8` is the same as two lines.
+- **Meaning:** the words after # explain a letter.
+
+When a line can mean two things, such as `k^1/3`, the library stops and asks. It reads a fixed grammar and never runs the text as a program.
+
+## Let the library find a letter
+
+A question mark asks for a letter that no line gives directly. Here, the library finds the price:
+
+{{< include _live/unknown.md >}}
+
+When two answers are possible, `x = ? near 5` says where to look. After `x = a - b (R - r)`, the line `x = 0` says what you want, and `i = ?` finds the interest rate for it.
+
+## Change one thing
+
+A new number needs no quotation marks, and a new equation does:
+
+```python
+islandia.change(k=64)                 # a number
+islandia.change("y = A k^(1/2)")      # an equation
+islandia.change("y = A k^(1/2)").check()   # compare your equation with the library
+```
+
+## Models with a known form
+
+For these models, the library knows what to expect. It chooses the right graph, and `.check()` compares your equations with its own. The [reference](reference/index.qmd#learn-models-that-you-write) shows the equations of each one.

@@ -1,0 +1,84 @@
+# The website of pymacro101. First run `uv run python tools/build_site.py`, and then `quarto render docs`.
+project:
+  type: website
+  output-dir: _site
+  resources:
+    - robots.txt
+    - graphs/
+    - llms.txt
+    - llms-full.txt
+
+website:
+  title: "pymacro101"
+  description: "Macroeconomic models for a first course, in Python. Move an economy, and watch what happens."
+  site-url: https://quarcs-lab.github.io/pymacro101/
+  favicon: images/favicon.png
+  image: images/social-card.jpg
+  repo-url: https://github.com/quarcs-lab/pymacro101
+  repo-actions: [issue]
+  open-graph: true
+  twitter-card: true
+  page-navigation: true
+  search: true
+  navbar:
+    logo: images/logo-navbar.svg
+    logo-alt: "pymacro101"
+    left:
+      - text: "Start here"
+        file: lessons/start-here.qmd
+      - text: "Lessons"
+        file: lessons/index.qmd
+      - text: "Models"
+        file: models/index.qmd
+      - text: "Teachers"
+        file: teachers.qmd
+      - text: "Reference"
+        file: reference/index.qmd
+      - text: "More"
+        menu:
+          - text: "Data"
+            file: data.qmd
+          - text: "How to write an equation"
+            file: equations.qmd
+          - text: "Graphs of the book Macro 102"
+            file: macro102.qmd
+          - text: "For AI / LLMs"
+            file: use-with-llms.qmd
+          - text: "Changelog"
+            file: changelog.qmd
+    right:
+      - icon: github
+        href: https://github.com/quarcs-lab/pymacro101
+        aria-label: "GitHub repository"
+  page-footer:
+    left: "© 2026 Carlos Mendez. The code has the [MIT license](https://github.com/quarcs-lab/pymacro101/blob/main/LICENSE). The data keep [their own licenses](/data.qmd)."
+    right: "[QuaRCS Lab](https://quarcs-lab.org)"
+
+# The menus at the left side, written by tools/build_site.py
+metadata-files:
+  - _sidebars.yml
+
+execute:
+  enabled: false
+
+format:
+  html:
+    theme:
+      light: [cosmo, pm-common.scss, theme-light.scss]
+      dark: [darkly, pm-common.scss, theme-dark.scss]
+    toc: true
+    toc-depth: 3
+    code-copy: false
+    code-overflow: scroll
+    code-link: false
+    link-external-newwindow: true
+    html-table-processing: none
+    include-after-body:
+      - code-boxes.html
+    include-in-header:
+      text: |
+        <meta name="theme-color" content="#0a1628">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+        <link rel="alternate" type="text/markdown" href="https://quarcs-lab.github.io/pymacro101/llms.txt" title="llms.txt for LLMs">

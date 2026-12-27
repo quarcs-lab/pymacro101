@@ -1,6 +1,9 @@
 # pymacro101
 
 [![Tests](https://github.com/quarcs-lab/pymacro101/actions/workflows/tests.yml/badge.svg)](https://github.com/quarcs-lab/pymacro101/actions/workflows/tests.yml)
+[![Website](https://github.com/quarcs-lab/pymacro101/actions/workflows/docs.yml/badge.svg)](https://quarcs-lab.github.io/pymacro101/)
+
+**Website: [quarcs-lab.github.io/pymacro101](https://quarcs-lab.github.io/pymacro101/)** with all [lessons](https://quarcs-lab.github.io/pymacro101/lessons/), all [models](https://quarcs-lab.github.io/pymacro101/models/), a [reference](https://quarcs-lab.github.io/pymacro101/reference/), and a [page for teachers](https://quarcs-lab.github.io/pymacro101/teachers.html). The graphs move there too.
 
 Macroeconomic models for a first course, in Python. Every graph has a slider for each number of the model, so students move an economy and watch what happens.
 
@@ -289,6 +292,9 @@ uv sync
 uv run pytest
 uv run ruff check
 uv run python tools/build_notebook.py     # after a change to a notebook
+uv run python tools/build_reference_notebooks.py   # after a change to the help of a function
+uv run python tools/build_site.py && quarto render docs   # the website, in docs/_site
+uv run python tools/check_site.py         # tests the website
 ```
 
 ## License

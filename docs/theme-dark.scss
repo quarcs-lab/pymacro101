@@ -1,0 +1,115 @@
+/*-- scss:defaults --*/
+
+// The dark theme: navy surfaces, cyan links, and an amber accent. The colors are those of the geometrics website.
+// The graphs stay white, because the library draws them like this. The shared rules are in pm-common.scss.
+$navy-950: #081120;
+$navy-900: #0a1628;
+$navy-850: #0f2140;
+$navy-800: #16294d;
+$navy-700: #1e3a66;
+$cyan: #38bdf8;
+$cyan-light: #7dd3fc;
+$amber: #f5b453;
+$amber-light: #f7c77e;
+$slate-100: #f1f5f9;
+$slate-200: #e2e8f0;
+$slate-300: #cbd5e1;
+$slate-400: #94a3b8;
+$line: rgba(125, 179, 238, 0.15);
+
+$font-family-sans-serif: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+$font-family-monospace: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+$font-size-root: 17px;
+$primary: $cyan;
+$secondary: $navy-700;
+$success: #34d399;
+$info: $cyan;
+$warning: $amber;
+$danger: #f87171;
+$body-bg: $navy-900;
+$body-color: $slate-200;
+$body-secondary-color: $slate-400;
+$headings-color: #ffffff;
+$link-color: $cyan;
+$link-hover-color: $cyan-light;
+$navbar-bg: $navy-900;
+$navbar-fg: $slate-200;
+$navbar-hl: $cyan;
+$footer-bg: $navy-950;
+$footer-fg: $slate-400;
+$sidebar-bg: transparent;
+$sidebar-fg: $slate-400;
+$sidebar-hl: $cyan;
+$toc-color: $slate-400;
+$toc-active-border: $cyan;
+$code-color: $amber-light;
+$code-bg: rgba(125, 179, 238, 0.1);
+$border-color: $line;
+$table-color: $slate-200;
+$table-border-color: $line;
+$dropdown-bg: $navy-850;
+$dropdown-link-color: $slate-200;
+$dropdown-link-hover-bg: $navy-800;
+$dropdown-link-hover-color: #ffffff;
+$dropdown-link-active-bg: $navy-700;
+$input-bg: $navy-850;
+$input-color: $slate-200;
+$input-border-color: $navy-700;
+$callout-color-note: $cyan;
+$callout-color-tip: #34d399;
+$callout-color-warning: $amber;
+$callout-color-important: #f87171;
+$callout-color-caution: #fb923c;
+
+// Used by pm-common.scss
+$pm-answer-bg: rgba(56, 189, 248, 0.08);
+$pm-frame: transparent;
+$pm-surface: $navy-850;
+$pm-surface-2: $navy-800;
+$pm-border: $line;
+$pm-text: $slate-200;
+$pm-muted: $slate-400;
+$pm-heading: #ffffff;
+$pm-link: $cyan;
+$pm-link-hover: $cyan-light;
+$pm-accent: $amber;
+$pm-accent-text: $amber;
+$pm-accent-hover: $amber-light;
+$pm-on-accent: $navy-950;
+$pm-shadow: rgba(0, 0, 0, 0.45);
+$pm-navbar-bg: rgba(10, 22, 40, 0.88);
+$pm-navbar-line: rgba(56, 189, 248, 0.35);
+$pm-colab: $amber;
+$pm-colab-border: rgba(245, 180, 83, 0.6);
+$pm-colab-hover-bg: $amber;
+$pm-colab-hover-fg: $navy-950;
+$pm-glow: rgba(56, 189, 248, 0.18);
+$pm-selection: rgba(56, 189, 248, 0.35);
+$pm-reading-bg: rgba(15, 33, 64, 0.72);
+$pm-page-bg: radial-gradient(1100px 520px at 88% -8%, rgba(56,189,248,0.14), transparent 65%), radial-gradient(900px 480px at -5% 12%, rgba(245,180,83,0.07), transparent 60%);
+
+/*-- scss:rules --*/
+
+// Native scrollbars and form controls follow the theme.
+:root {
+  color-scheme: dark;
+}
+
+.aa-DetachedOverlay, .aa-Panel, .aa-Form, .aa-DetachedSearchButton {
+  background-color: $navy-850 !important;
+  color: $slate-200 !important;
+  border-color: $line !important;
+}
+.aa-Item[aria-selected="true"] {
+  background-color: $navy-800 !important;
+}
+.aa-SourceHeaderTitle, .search-result-title {
+  color: $cyan !important;
+}
+.callout {
+  background-color: $navy-850;
+  border-color: $line;
+}
+.callout .callout-header {
+  background-color: $navy-800 !important;
+}

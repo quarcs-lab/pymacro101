@@ -6,3 +6,17 @@ dist/
 .ruff_cache/
 .ipynb_checkpoints/
 .DS_Store
+
+# the website: tools/build_site.py and Quarto write these
+docs/_site/
+docs/.quarto/
+docs/_live/
+docs/_sidebars.yml
+docs/graphs/
+docs/lessons/
+docs/models/
+docs/reference/
+docs/changelog.qmd
+docs/macro102.qmd
+docs/llms.txt
+docs/llms-full.txt

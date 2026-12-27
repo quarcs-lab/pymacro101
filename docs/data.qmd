@@ -1,0 +1,37 @@
+---
+title: "Data"
+subtitle: "Real countries, beside the models."
+description-meta: "The tables of pymacro101, their sources, and their licenses."
+---
+
+Many models can open a real country. The numbers come from public databases, and you can also use the tables yourself. This is the list:
+
+{{< include _live/data.md >}}
+
+Each table loads as a table of pandas. It also has `.table()` and `.plot()`:
+
+{{< include _live/data-use.md >}}
+
+The source of a table is in `.attrs["source"]`.
+
+## Sources
+
+The data in the library come from five databases. All of them have the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+| Database | What it gives |
+|:---|:---|
+| [Penn World Table 11.0](https://doi.org/10.34894/FABVLR) (Feenstra, Inklaar, and Timmer 2015) | Output, capital, population, and exchange rates |
+| [Maddison Project Database 2023](https://doi.org/10.34894/INZBF2) (Bolt and van Zanden 2025) | Income per person since 1870 |
+| [World Development Indicators](https://databank.worldbank.org/source/world-development-indicators) of the World Bank | The parts of GDP, growth, prices, trade, money, interest, researchers, and jobs |
+| [A Cross-Country Database of Fiscal Space](https://datacatalog.worldbank.org/search/dataset/0065313/a-cross-country-database-of-fiscal-space) of the World Bank | Public debt |
+| [Global Financial Development Database](https://datacatalog.worldbank.org/search/dataset/0038648/global-financial-development) of the World Bank | The first and the last year of 137 crises of banks |
+
+The [notes on the data](https://github.com/quarcs-lab/pymacro101/blob/main/src/pymacro101/datasets/README.md) say what each number measures. They also list every change that the library makes.
+
+## When you show the data to others
+
+- **Name the source.** The graphs do this in their last line.
+- **Maddison Project.** When you show these data in a graph, the authors ask you to cite the original papers for each country too. The source sheet of the database lists them.
+- **Interest rates of central banks.** They come from the [Bank for International Settlements](https://data.bis.org/topics/CBPOL). For the United States, they come from the Board of Governors of the Federal Reserve System. They are **not a part of the library**. It reads them from the public files of Macro 102 when you ask for them. The Bank for International Settlements has [its own terms of use](https://www.bis.org/terms_statistics.htm): name it as the source, and do not charge more because of its numbers.
+
+The MIT license of pymacro101 covers the code. The data keep their own licenses.

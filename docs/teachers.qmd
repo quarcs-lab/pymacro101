@@ -1,0 +1,64 @@
+---
+title: "For teachers"
+subtitle: "19 lessons, 20 models, and one game for the whole class."
+description-meta: "An order for the lessons, and ideas for using the graphs of pymacro101 in class."
+---
+
+You can use one graph for five minutes, or a full lesson for one class. Students need a browser and nothing else.
+
+## How a lesson works
+
+Each lesson repeats three steps.
+
+1. **Predict.** Students read a question and say what they expect.
+2. **Try this.** They move a slider or run a line of code.
+3. **What happened?** They compare the answer with their prediction.
+
+On this website, the answers are closed until somebody clicks. In the Colab notebooks, they are open. So the website is better for a prediction in class, and the notebook is better for work with code.
+
+## An order for the lessons
+
+The lessons follow the topics of a first course. The order is a suggestion, and each lesson also works alone. *Start here* explains the first steps with Python, so it is a good first class.
+
+{{< include _live/order.md >}}
+
+*What happens if ...?* and *Money, trade, and the whole economy* are tours through many models. They work well as a preview at the start of a course, or as a review at the end. *Run the whole economy* ends with a final project in six parts.
+
+## One graph in class
+
+- **Ask first.** Show a graph, read its question aloud, and let students vote before you move the slider.
+- **Go back.** The button *Back to the start* brings the first numbers back.
+- **Put the prediction in the graph.** `pm.growth(1, 3).predict(gap=2)` draws what the class expects beside the answer.
+- **Use a country that students know.** Most models take a country, such as `pm.cycle(country="Peru").plot()`. Graphs of the world have a list of countries.
+
+Every [model page](models/index.qmd) has all graphs of one model. You can project it without any code.
+
+## A game for the class
+
+In this game, a student is the central bank for 20 years. The number after `surprises` decides which news arrives. The same number always brings the same news, so the whole class can play one game and compare the results.
+
+{{< include _live/game.md >}}
+
+After the game, `pm.economy(surprises=7).plot("players")` shows careful players, with a place for the result of a student. A new number starts a new game.
+
+## Graphs for slides, handouts, and exams
+
+```python
+graph = pm.saving(k=1).plot()
+
+pm.save(graph, "saving.html")   # a web page that keeps the sliders
+pm.save(graph, "saving.pdf")    # a picture for print, also as .svg or .png
+pm.save(pm.saving(k=1).table(), "saving.tex")   # a LaTeX table
+```
+
+A picture needs Google Chrome and two more packages:
+
+```bash
+pip install "pymacro101[print] @ git+https://github.com/quarcs-lab/pymacro101"
+```
+
+`pm.saving(k=1).python()` gives the same calculation in plain Python. This is useful for a class that also learns to program.
+
+## Tell us
+
+Do you miss a graph, or did something confuse your students? Please [write to us on GitHub](https://github.com/quarcs-lab/pymacro101/issues).

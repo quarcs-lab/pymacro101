@@ -1,7 +1,7 @@
 /*-- scss:defaults --*/
 
 // Rules shared by the dark (theme-dark.scss) and light (theme-light.scss) themes. Each theme
-// defines the $pm-* tokens used here. Code boxes are dark in both themes, and live graphs are white in both.
+// defines the $pm-* tokens used here. Code boxes are dark in both themes.
 
 /*-- scss:rules --*/
 
@@ -45,8 +45,16 @@ body::before {
   box-shadow: inset 2px 0 0 $pm-link;
   padding-left: 0.5rem;
 }
-#TOC .nav-link.active, #TOC a.active {
+#TOC .nav-link {
+  color: $pm-muted;
+  transition: none;
+}
+#TOC .nav-link:hover {
   color: $pm-link;
+}
+#TOC .nav-link.active, #TOC a.active {
+  color: $pm-link !important;
+  font-weight: 600;
   border-left-color: $pm-link;
 }
 
@@ -136,11 +144,11 @@ $pm-code-muted: #9fb2cc;
   margin: 1rem 0 1.25rem;
   overflow: hidden;
   box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.55);
-  div.sourceCode {
-    margin: 0;
-    border: 0;
-    border-radius: 0;
-  }
+}
+#quarto-document-content .pm-code div.sourceCode {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
 }
 #quarto-document-content div.sourceCode pre.sourceCode,
 .pm-code pre.sourceCode {
@@ -281,28 +289,40 @@ p code, li code, td code {
 }
 
 // --- What the code shows ---------------------------------------------------------------------------
+// The library draws graphs and tables for a white page. Here they lie on a sheet of paper, and "multiply" gives the
+// white parts the color of the paper: soft in the dark theme, white in the light theme.
+.pm-sheet, .pm-table {
+  max-width: 820px;
+  margin: 0.25rem 0 1.6rem;
+  border: 1px solid $pm-frame;
+  border-radius: 0.75rem;
+  background: $pm-paper;
+  color-scheme: light;
+  isolation: isolate;
+  box-shadow: 0 20px 44px -26px $pm-shadow;
+}
+.pm-sheet {
+  overflow: hidden;
+}
 .pm-graph {
   display: block;
   width: 100%;
-  max-width: 820px;
-  margin: 0.25rem 0 1.6rem;
-  border: 1px solid $pm-frame;
-  border-radius: 0.75rem;
+  border: 0;
   background: #ffffff;
-  color-scheme: light;
-  box-shadow: 0 16px 36px -24px rgba(15, 33, 64, 0.5);
+  mix-blend-mode: multiply;
 }
-// The tables of the library bring their own colors, for a white page
 .pm-table {
-  margin: 0.25rem 0 1.6rem;
   padding: 0.75rem 1rem;
-  max-width: 820px;
   overflow-x: auto;
-  border: 1px solid $pm-frame;
-  border-radius: 0.75rem;
-  background: #ffffff;
   color: #191919;
-  color-scheme: light;
+  > * {
+    mix-blend-mode: multiply;
+  }
+}
+@media print {
+  .pm-sheet, .pm-table {
+    background: #ffffff;
+  }
 }
 .pm-printed {
   margin: 0.25rem 0 1.6rem;
@@ -312,6 +332,7 @@ p code, li code, td code {
   background: $pm-surface-2;
   color: $pm-text;
   font-size: 0.82rem;
+  box-shadow: $pm-edge;
 }
 .pm-reading {
   margin: 0.25rem 0 1.2rem;
@@ -320,6 +341,7 @@ p code, li code, td code {
   border-left: 4px solid $pm-accent;
   border-radius: 0.6rem;
   background: $pm-reading-bg;
+  box-shadow: $pm-edge;
 }
 .math.display {
   display: block;
@@ -342,6 +364,11 @@ p code, li code, td code {
   border: 1px solid $pm-link;
   border-radius: 0.7rem;
   background: $pm-answer-bg;
+  box-shadow: $pm-edge;
+  transition: box-shadow 0.15s ease;
+  &:hover {
+    box-shadow: 0 0 26px -6px $pm-glow;
+  }
   summary {
     padding: 0.65rem 1.1rem;
     color: $pm-link;
@@ -416,7 +443,7 @@ p code, li code, td code {
   border-color: $pm-link;
   &:hover {
     background: $pm-link;
-    color: $pm-surface;
+    color: $pm-on-link;
   }
 }
 .pm-ref-actions {
@@ -442,8 +469,9 @@ p code, li code, td code {
     display: contents;
   }
 }
-// The title of the home page stands in the picture: keep the other one for screen readers and search.
+// The words of the home page are real text over the picture. They grow with the picture (cqw), not with the window.
 .pm-hero {
+  container-type: inline-size;
   position: relative;
   margin: 0.5rem 0 1.5rem;
   border-radius: 1rem;
@@ -465,25 +493,51 @@ p code, li code, td code {
 }
 .pm-hero__words {
   position: absolute;
-  inset: 0 60% 0 0;
+  inset: 0 54% 0 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 0 0 5% 5%;
+  padding: 0 0 2% 5.2%;
   color: #e2e8f0;
+  text-shadow: 0 2px 10px rgba(0, 8, 30, 0.8);
   h1 {
-    margin: 0 0 0.6rem;
-    font-size: clamp(2rem, 4.6vw, 3.7rem);
+    display: flex;
+    align-items: center;
+    gap: 0.2em;
+    margin: 0 0 1.3cqw;
+    font-size: max(2.1rem, 5.1cqw);
     font-weight: 800;
-    color: #ffffff;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    text-shadow: none;
+    filter: drop-shadow(0 4px 10px rgba(0, 8, 30, 0.65));
+  }
+  h1 img {
+    width: 1.05em;
+    aspect-ratio: 1;
+    flex-shrink: 0;
   }
   p {
-    font-size: clamp(1rem, 1.75vw, 1.4rem);
-    line-height: 1.4;
+    max-width: 17em;
+    text-wrap: balance;
+    font-size: max(1.05rem, 2.05cqw);
+    line-height: 1.38;
+  }
+  p + p {
+    max-width: none;
+    margin-top: 1.4cqw;
+    font-size: max(0.88rem, 1.35cqw);
+    color: #a9c4e6;
   }
 }
+.pm-hero__name {
+  background: linear-gradient(#ffffff 35%, #b9c8dc);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
 .pm-home {
-  .pm-graph, .pm-code, .pm-table, .pm-printed {
+  .pm-sheet, .pm-code, .pm-table, .pm-printed {
     margin-left: auto;
     margin-right: auto;
   }
@@ -492,9 +546,16 @@ p code, li code, td code {
   .pm-hero__words {
     position: static;
     padding: 1.4rem 1.3rem 1.5rem;
+    h1 {
+      margin-bottom: 0.6rem;
+    }
+    p + p {
+      margin-top: 0.6rem;
+    }
   }
 }
 .hero-cta {
+  position: relative; // above the shadow of the picture
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -512,10 +573,11 @@ p code, li code, td code {
   border-radius: 0.8rem;
   background: $pm-surface;
   color: $pm-text;
+  box-shadow: $pm-edge;
   transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
   &:hover {
     transform: translateY(-3px);
-    box-shadow: 0 12px 28px $pm-shadow;
+    box-shadow: 0 0 34px -4px $pm-glow, 0 12px 28px $pm-shadow;
     border-color: $pm-link;
   }
   h3 {

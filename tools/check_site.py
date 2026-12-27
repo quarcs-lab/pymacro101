@@ -57,6 +57,8 @@ def everything_is_there() -> list[str]:
     files = [f.stem for f in (ROOT / "notebooks").glob("*.ipynb")]
     if sorted(lessons) != sorted(files) or sorted(lessons) != sorted(LESSONS):
         bad.append("The topics do not hold every lesson exactly once.")
+    if f"{len(MODELS)} models, {len(LESSONS)} lessons" not in (DOCS / "index.qmd").read_text(encoding="utf-8"):
+        bad.append(f"index.qmd should say: {len(MODELS)} models, {len(LESSONS)} lessons")
     for name, page in MODELS.items():
         code = "\n".join(source for _, _, source in page.graphs + page.real)
         made = [getattr(pm, name)()]

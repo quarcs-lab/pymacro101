@@ -58,8 +58,8 @@ def frame(page: str, title: str, height: int, root: str) -> str:
     name = hashlib.sha1(page.encode()).hexdigest()[:14]
     (GRAPHS / f"{name}.html").write_text(page, encoding="utf-8")
     return raw(
-        f'<iframe class="pm-graph" src="{root}graphs/{name}.html" title="{html.escape(title)}" loading="lazy" '
-        f'style="height:{height}px"></iframe>'
+        f'<div class="pm-sheet"><iframe class="pm-graph" src="{root}graphs/{name}.html" title="{html.escape(title)}" '
+        f'loading="lazy" style="height:{height}px"></iframe></div>'
     )
 
 

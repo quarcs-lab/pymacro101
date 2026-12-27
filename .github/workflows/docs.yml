@@ -24,6 +24,7 @@ jobs:
         with:
           version: "1.8.27"
       - run: uv sync
+      - run: uv run python tools/build_background.py --check
       - run: uv run python tools/build_site.py
       - run: quarto render docs
       - run: uv run python tools/check_site.py

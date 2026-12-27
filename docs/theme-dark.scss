@@ -1,7 +1,8 @@
 /*-- scss:defaults --*/
 
-// The dark theme: navy surfaces, cyan links, and an amber accent. The colors are those of the geometrics website.
-// The graphs stay white, because the library draws them like this. The shared rules are in pm-common.scss.
+// The dark theme, in which the site opens: navy glass, cyan links, and an amber accent. The colors are those of the
+// geometrics website. The library draws white graphs, and $pm-paper makes them softer. The shared rules are in
+// pm-common.scss.
 $navy-950: #081120;
 $navy-900: #0a1628;
 $navy-850: #0f2140;
@@ -62,11 +63,11 @@ $callout-color-important: #f87171;
 $callout-color-caution: #fb923c;
 
 // Used by pm-common.scss
-$pm-answer-bg: rgba(56, 189, 248, 0.08);
+$pm-answer-bg: rgba(16, 45, 78, 0.8);
 $pm-frame: transparent;
-$pm-surface: $navy-850;
-$pm-surface-2: $navy-800;
-$pm-border: $line;
+$pm-surface: linear-gradient(160deg, rgba(28, 54, 97, 0.84), rgba(15, 33, 64, 0.8));
+$pm-surface-2: rgba(28, 54, 97, 0.72);
+$pm-border: rgba(125, 179, 238, 0.2);
 $pm-text: $slate-200;
 $pm-muted: $slate-400;
 $pm-heading: #ffffff;
@@ -85,8 +86,14 @@ $pm-colab-hover-bg: $amber;
 $pm-colab-hover-fg: $navy-950;
 $pm-glow: rgba(56, 189, 248, 0.18);
 $pm-selection: rgba(56, 189, 248, 0.35);
-$pm-reading-bg: rgba(15, 33, 64, 0.72);
-$pm-page-bg: radial-gradient(1100px 520px at 88% -8%, rgba(56,189,248,0.14), transparent 65%), radial-gradient(900px 480px at -5% 12%, rgba(245,180,83,0.07), transparent 60%);
+$pm-reading-bg: rgba(15, 33, 64, 0.82);
+// White graphs and tables lie on this paper. It is the darkest shade at which all their text keeps a contrast of 4.5.
+$pm-paper: #adbdd2;
+$pm-edge: inset 0 1px 0 rgba(186, 230, 253, 0.12);
+$pm-on-link: $navy-950;
+// BEGIN tools/build_background.py
+$pm-page-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='880' height='880'%3E%3Cg stroke='%237dd3fc' stroke-opacity='0.075' stroke-width='0.8'%3E%3Cpath d='M367 9l-125 2'/%3E%3Cpath d='M367 9l124 -69'/%3E%3Cpath d='M491 820l-124 69'/%3E%3Cpath d='M861 363l-96 -104'/%3E%3Cpath d='M861 363l114 18'/%3E%3Cpath d='M95 380l-114 -18'/%3E%3Cpath d='M875 810l120 107'/%3E%3Cpath d='M116 37l-120 -107'/%3E%3Cpath d='M875 810l79 -144'/%3E%3Cpath d='M74 666l-79 144'/%3E%3Cpath d='M875 810l-8 90'/%3E%3Cpath d='M867 20l8 -90'/%3E%3Cpath d='M473 457l-116 -117'/%3E%3Cpath d='M473 457l84 125'/%3E%3Cpath d='M172 547l-109 -49'/%3E%3Cpath d='M172 547l-98 119'/%3E%3Cpath d='M638 745l-116 -69'/%3E%3Cpath d='M638 745l55 153'/%3E%3Cpath d='M694 17l-55 -153'/%3E%3Cpath d='M688 144l6 -127'/%3E%3Cpath d='M688 144l77 115'/%3E%3Cpath d='M198 326l110 121'/%3E%3Cpath d='M198 326l158 15'/%3E%3Cpath d='M198 326l-103 55'/%3E%3Cpath d='M198 326l-30 -135'/%3E%3Cpath d='M791 611l163 55'/%3E%3Cpath d='M74 666l-163 -55'/%3E%3Cpath d='M791 611l8 -113'/%3E%3Cpath d='M371 619l-63 -173'/%3E%3Cpath d='M371 619l151 57'/%3E%3Cpath d='M13 141l103 -104'/%3E%3Cpath d='M13 141l-26 -121'/%3E%3Cpath d='M867 20l26 121'/%3E%3Cpath d='M236 750l6 140'/%3E%3Cpath d='M242 11l-6 -140'/%3E%3Cpath d='M236 750l-162 -85'/%3E%3Cpath d='M301 186l126 -46'/%3E%3Cpath d='M301 186l-132 4'/%3E%3Cpath d='M701 363l-57 143'/%3E%3Cpath d='M701 363l-126 -56'/%3E%3Cpath d='M701 363l64 -104'/%3E%3Cpath d='M308 446l48 -106'/%3E%3Cpath d='M560 22l-69 -82'/%3E%3Cpath d='M491 820l69 82'/%3E%3Cpath d='M560 22l134 -5'/%3E%3Cpath d='M116 37l126 -26'/%3E%3Cpath d='M116 37l-129 -17'/%3E%3Cpath d='M867 20l129 17'/%3E%3Cpath d='M644 505l-87 77'/%3E%3Cpath d='M513 204l62 103'/%3E%3Cpath d='M513 204l-86 -63'/%3E%3Cpath d='M523 676l34 -93'/%3E%3Cpath d='M62 497l-143 -0'/%3E%3Cpath d='M799 497l143 0'/%3E%3Cpath d='M62 497l33 -117'/%3E%3C/g%3E%3Cg fill='%23f5b453' fill-opacity='0.09'%3E%3Ccircle cx='560' cy='22' r='7'/%3E%3Ccircle cx='95' cy='380' r='7'/%3E%3C/g%3E%3Cg fill='%237dd3fc'%3E%3Ccircle cx='367' cy='9' r='1.5' fill-opacity='0.40'/%3E%3Ccircle cx='861' cy='363' r='1.1' fill-opacity='0.26'/%3E%3Ccircle cx='875' cy='810' r='1.6' fill-opacity='0.41'/%3E%3Ccircle cx='473' cy='457' r='1.0' fill-opacity='0.19'/%3E%3Ccircle cx='172' cy='547' r='1.3' fill-opacity='0.22'/%3E%3Ccircle cx='638' cy='745' r='1.1' fill-opacity='0.40'/%3E%3Ccircle cx='688' cy='144' r='1.4' fill-opacity='0.23'/%3E%3Ccircle cx='198' cy='326' r='1.2' fill-opacity='0.41'/%3E%3Ccircle cx='791' cy='611' r='1.5' fill-opacity='0.32'/%3E%3Ccircle cx='371' cy='619' r='1.1' fill-opacity='0.27'/%3E%3Ccircle cx='13' cy='141' r='1.6' fill-opacity='0.26'/%3E%3Ccircle cx='236' cy='750' r='1.1' fill-opacity='0.18'/%3E%3Ccircle cx='301' cy='186' r='1.1' fill-opacity='0.37'/%3E%3Ccircle cx='701' cy='363' r='1.3' fill-opacity='0.31'/%3E%3Ccircle cx='308' cy='446' r='1.2' fill-opacity='0.21'/%3E%3Ccircle cx='560' cy='22' r='1.9' fill='%23f5b453' fill-opacity='0.65'/%3E%3Ccircle cx='116' cy='37' r='1.6' fill-opacity='0.23'/%3E%3Ccircle cx='644' cy='505' r='1.3' fill-opacity='0.30'/%3E%3Ccircle cx='513' cy='204' r='1.0' fill-opacity='0.26'/%3E%3Ccircle cx='575' cy='307' r='1.4' fill-opacity='0.29'/%3E%3Ccircle cx='523' cy='676' r='1.5' fill-opacity='0.22'/%3E%3Ccircle cx='242' cy='11' r='1.3' fill-opacity='0.20'/%3E%3Ccircle cx='491' cy='820' r='1.2' fill-opacity='0.18'/%3E%3Ccircle cx='62' cy='497' r='1.1' fill-opacity='0.21'/%3E%3Ccircle cx='74' cy='666' r='1.4' fill-opacity='0.27'/%3E%3Ccircle cx='694' cy='17' r='1.6' fill-opacity='0.27'/%3E%3Ccircle cx='427' cy='141' r='1.6' fill-opacity='0.24'/%3E%3Ccircle cx='357' cy='341' r='1.3' fill-opacity='0.27'/%3E%3Ccircle cx='557' cy='583' r='1.6' fill-opacity='0.39'/%3E%3Ccircle cx='867' cy='20' r='1.2' fill-opacity='0.36'/%3E%3Ccircle cx='799' cy='497' r='1.2' fill-opacity='0.29'/%3E%3Ccircle cx='765' cy='259' r='1.4' fill-opacity='0.23'/%3E%3Ccircle cx='95' cy='380' r='1.9' fill='%23f5b453' fill-opacity='0.65'/%3E%3Ccircle cx='169' cy='191' r='1.1' fill-opacity='0.25'/%3E%3C/g%3E%3Cg fill='none' stroke='%237dd3fc' stroke-opacity='0.12'%3E%3Cpath d='M96 178V300H266'/%3E%3Cpath stroke-width='1.6' d='M96 300 97 283 99 272 104 263 110 255 118 248 127 241 138 234 152 228 166 222 183 216 201 211 221 205 243 200 266 195'/%3E%3Cpath d='M96 300L222 182'/%3E%3C/g%3E%3Ccircle cx='187' cy='215' r='9' fill='%23f5b453' fill-opacity='0.09'/%3E%3Ccircle cx='187' cy='215' r='2.4' fill='%23f5b453' fill-opacity='0.65'/%3E%3Cg fill='none' stroke='%237dd3fc' stroke-opacity='0.12'%3E%3Cpath d='M590 409V560H800'/%3E%3Cpath stroke-width='1.6' d='M590 560 591 538 594 525 600 514 607 505 617 495 629 487 642 479 659 471 677 464 697 457 720 450 744 443 771 436 800 430'/%3E%3Cpath d='M590 560L745 415'/%3E%3C/g%3E%3Ccircle cx='702' cy='455' r='9' fill='%23f5b453' fill-opacity='0.09'/%3E%3Ccircle cx='702' cy='455' r='2.4' fill='%23f5b453' fill-opacity='0.65'/%3E%3Cg fill='none' stroke='%237dd3fc' stroke-opacity='0.12'%3E%3Cpath d='M330 736V830H460'/%3E%3Cpath stroke-width='1.6' d='M330 830 331 817 333 809 336 802 341 796 347 790 354 785 362 780 372 775 384 770 396 766 410 762 426 758 442 753 460 750'/%3E%3Cpath d='M330 830L426 740'/%3E%3C/g%3E%3Ccircle cx='400' cy='765' r='9' fill='%23f5b453' fill-opacity='0.09'/%3E%3Ccircle cx='400' cy='765' r='2.4' fill='%23f5b453' fill-opacity='0.65'/%3E%3C/svg%3E") 0 0/880px 880px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='560' height='560'%3E%3Cg stroke='%237dd3fc' stroke-opacity='0.075' stroke-width='0.8'%3E%3Cpath d='M184 174l-50 115'/%3E%3Cpath d='M184 174l63 -76'/%3E%3Cpath d='M474 509l-93 -108'/%3E%3Cpath d='M474 509l-94 15'/%3E%3Cpath d='M456 238l-14 -91'/%3E%3Cpath d='M456 238l-87 74'/%3E%3Cpath d='M152 400l109 57'/%3E%3Cpath d='M152 400l-107 35'/%3E%3Cpath d='M152 400l-18 -111'/%3E%3Cpath d='M261 457l120 -57'/%3E%3Cpath d='M54 74l101 -52'/%3E%3Cpath d='M54 74l-85 60'/%3E%3Cpath d='M530 134l85 -60'/%3E%3Cpath d='M508 362l-128 38'/%3E%3Cpath d='M508 362l96 73'/%3E%3Cpath d='M45 436l-96 -73'/%3E%3Cpath d='M315 35l65 -71'/%3E%3Cpath d='M380 524l-65 71'/%3E%3Cpath d='M315 35l-68 63'/%3E%3Cpath d='M253 297l-120 -8'/%3E%3Cpath d='M253 297l115 15'/%3E%3Cpath d='M58 246l-89 -112'/%3E%3Cpath d='M530 134l89 112'/%3E%3Cpath d='M58 246l75 43'/%3E%3Cpath d='M352 162l89 -15'/%3E%3Cpath d='M352 162l-106 -63'/%3E%3Cpath d='M381 401l-0 124'/%3E%3Cpath d='M381 401l-12 -89'/%3E%3Cpath d='M156 22l91 76'/%3E%3Cpath d='M530 134l-88 13'/%3E%3C/g%3E%3Cg fill='%23f5b453' fill-opacity='0.09'%3E%3Ccircle cx='508' cy='362' r='7'/%3E%3C/g%3E%3Cg fill='%237dd3fc'%3E%3Ccircle cx='184' cy='174' r='1.1' fill-opacity='0.35'/%3E%3Ccircle cx='474' cy='509' r='1.6' fill-opacity='0.20'/%3E%3Ccircle cx='456' cy='238' r='1.0' fill-opacity='0.40'/%3E%3Ccircle cx='152' cy='400' r='1.2' fill-opacity='0.22'/%3E%3Ccircle cx='261' cy='457' r='1.2' fill-opacity='0.21'/%3E%3Ccircle cx='54' cy='74' r='1.3' fill-opacity='0.38'/%3E%3Ccircle cx='508' cy='362' r='1.9' fill='%23f5b453' fill-opacity='0.65'/%3E%3Ccircle cx='315' cy='35' r='1.6' fill-opacity='0.19'/%3E%3Ccircle cx='253' cy='297' r='1.5' fill-opacity='0.36'/%3E%3Ccircle cx='58' cy='246' r='1.3' fill-opacity='0.34'/%3E%3Ccircle cx='352' cy='162' r='1.3' fill-opacity='0.21'/%3E%3Ccircle cx='381' cy='401' r='1.4' fill-opacity='0.26'/%3E%3Ccircle cx='45' cy='436' r='1.6' fill-opacity='0.30'/%3E%3Ccircle cx='156' cy='22' r='1.4' fill-opacity='0.36'/%3E%3Ccircle cx='380' cy='524' r='1.6' fill-opacity='0.34'/%3E%3Ccircle cx='530' cy='134' r='1.4' fill-opacity='0.20'/%3E%3Ccircle cx='442' cy='147' r='1.6' fill-opacity='0.34'/%3E%3Ccircle cx='134' cy='289' r='1.1' fill-opacity='0.29'/%3E%3Ccircle cx='247' cy='98' r='1.7' fill-opacity='0.20'/%3E%3Ccircle cx='369' cy='312' r='1.2' fill-opacity='0.24'/%3E%3C/g%3E%3C/svg%3E") 211px 137px/560px 560px, radial-gradient(62rem 42rem at 100% 0%, rgba(56,189,248,0.15), transparent 70%), radial-gradient(56rem 40rem at 0% 100%, rgba(245,180,83,0.09), transparent 70%), linear-gradient(180deg, #081120 0%, #0a1628 50%, #0d1f3f 100%);
+// END tools/build_background.py
 
 /*-- scss:rules --*/
 
@@ -100,16 +107,35 @@ $pm-page-bg: radial-gradient(1100px 520px at 88% -8%, rgba(56,189,248,0.14), tra
   color: $slate-200 !important;
   border-color: $line !important;
 }
+.navbar .aa-DetachedSearchButton {
+  background-color: transparent !important;
+}
 .aa-Item[aria-selected="true"] {
   background-color: $navy-800 !important;
 }
 .aa-SourceHeaderTitle, .search-result-title {
   color: $cyan !important;
 }
-.callout {
-  background-color: $navy-850;
-  border-color: $line;
-}
 .callout .callout-header {
-  background-color: $navy-800 !important;
+  background-color: rgba(30, 58, 102, 0.6) !important;
+}
+// Menus that open over the page are glass too
+.navbar .dropdown-menu {
+  background: rgba(15, 33, 64, 0.86);
+  border: 1px solid $pm-border;
+  border-radius: 0.7rem;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: $pm-edge, 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+}
+// The menus beside the page
+.sidebar-item a:hover .sidebar-item-text, .sidebar-item a:hover {
+  color: $slate-100;
+}
+.sidebar-item a.active, .sidebar-item a.active .sidebar-item-text {
+  color: $cyan;
+}
+.sidebar-item a.active {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.14), transparent);
+  border-radius: 0 0.4rem 0.4rem 0;
 }

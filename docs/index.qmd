@@ -8,12 +8,14 @@ page-layout: full
 ---
 
 ::: {.pm-hero}
-![](images/hero.webp){fig-alt="A small digital economy with homes, a factory, a harbor, a central bank, and servers. Glowing lines carry its data to a floating screen, where a curve and a line meet at one bright point."}
+![](images/hero.webp){fig-alt="A small digital economy with homes, a factory, a harbor, a central bank, and servers, in front of a glowing network of points. Lines of light carry its data to a floating screen, where a curve and a line meet at one bright point."}
 
 ::: {.pm-hero__words}
-# pymacro101 {.unlisted .unnumbered}
+# ![](images/logo-navbar.svg) [pymacro101]{.pm-hero__name} {.unlisted .unnumbered}
 
 Move an economy, and watch what happens.
+
+20 models, 19 lessons, and real data, in Python.
 :::
 :::
 

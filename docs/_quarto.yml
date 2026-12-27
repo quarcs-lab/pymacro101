@@ -63,9 +63,10 @@ execute:
 
 format:
   html:
+    # The site opens in the first theme of this list
     theme:
-      light: [cosmo, pm-common.scss, theme-light.scss]
       dark: [darkly, pm-common.scss, theme-dark.scss]
+      light: [cosmo, pm-common.scss, theme-light.scss]
     toc: true
     toc-depth: 3
     code-copy: false

@@ -297,6 +297,7 @@ uv run python tools/build_notebook.py     # after a change to a notebook
 uv run python tools/build_reference_notebooks.py   # after a change to the help of a function
 uv run python tools/build_site.py && quarto render docs   # the website, in docs/_site
 uv run python tools/check_site.py         # tests the website
+uv run python tools/build_background.py   # after a change to the background of the website
 ```
 
 ## License

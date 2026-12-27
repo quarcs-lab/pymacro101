@@ -164,10 +164,35 @@
       new frame.contentWindow.ResizeObserver(set).observe(page.body);
     } catch (e) { /* a page from the disk: the height of the library stays */ }
   }
+  // The dark theme shows the black lines of a graph in white. So the words of the graph say "white" there.
+  function words(frame) {
+    try {
+      var page = frame.contentDocument;
+      if (!page || !page.getElementById("chart") || page.pmWords) return;
+      var set = page.pmWords = function () {
+        var dark = document.body.classList.contains("quarto-dark");
+        ["story", "source"].forEach(function (id) {
+          var place = page.getElementById(id);
+          if (!place) return;
+          var now = place.textContent;
+          var text = dark ? now.replace(/\bblack\b/g, "white") : now.replace(/\bwhite\b/g, "black");
+          if (text !== now) place.textContent = text;
+        });
+      };
+      set();
+      var watch = new frame.contentWindow.MutationObserver(set);
+      ["story", "source"].forEach(function (id) {
+        var place = page.getElementById(id);
+        if (place) watch.observe(place, { childList: true });
+      });
+      new MutationObserver(set).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    } catch (e) { /* a page from the disk: the words of the library stay */ }
+  }
   function start() {
     Array.prototype.forEach.call(document.querySelectorAll("iframe.pm-graph"), function (frame) {
-      frame.addEventListener("load", function () { fit(frame); });
+      frame.addEventListener("load", function () { fit(frame); words(frame); });
       fit(frame);
+      words(frame);
     });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);

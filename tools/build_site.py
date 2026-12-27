@@ -541,13 +541,23 @@ def live(name: str) -> str:
     return cell(LIVE[name], {"pm": pm}, "")
 
 
+def ink(text: str) -> str:
+    """The dark theme shows black lines in white. So the word "black" in the words of a page follows the theme too.
+
+    The code of the page, its front matter, and the notebooks keep their "black".
+    """
+    parts = re.split(r"(\A---\n.*?\n---\n|^```.*?^```$|`[^`\n]+`)", text, flags=re.M | re.S)
+    parts[::2] = [re.sub(r"\bblack\b", "[[black]{.pm-ink__word}]{.pm-ink}", words) for words in parts[::2]]
+    return "".join(parts)
+
+
 def write(job: tuple[str, str, str]) -> str:
     """One page. The pages do not depend on each other, so several of them can run at the same time."""
     file, kind, name = job
     makers = {"lesson": lesson_page, "model": model_page, "reference": reference_page, "live": live}
     makers |= {"commands": lambda _: commands_page(), "macro102": lambda _: macro102_page()}
     with tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder):  # pm.save writes files
-        text = makers[kind](name)
+        text = ink(makers[kind](name))
     (DOCS / file).write_text(text, encoding="utf-8")
     return file
 

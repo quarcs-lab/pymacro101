@@ -1,7 +1,7 @@
 /*-- scss:defaults --*/
 
 // The dark theme, in which the site opens: navy glass, cyan links, and an amber accent. The colors are those of the
-// geometrics website. The library draws white graphs, and $pm-paper makes them softer. The shared rules are in
+// geometrics website. The library draws white graphs, and the $pm-paper settings show them as a dark screen. The shared rules are in
 // pm-common.scss.
 $navy-950: #081120;
 $navy-900: #0a1628;
@@ -87,8 +87,14 @@ $pm-colab-hover-fg: $navy-950;
 $pm-glow: rgba(56, 189, 248, 0.18);
 $pm-selection: rgba(56, 189, 248, 0.35);
 $pm-reading-bg: rgba(15, 33, 64, 0.82);
-// White graphs and tables lie on this paper. It is the darkest shade at which all their text keeps a contrast of 4.5.
-$pm-paper: #adbdd2;
+// The library draws white graphs and tables. Here the page shows them as a dark screen, and their files do not change:
+// "invert" swaps light and dark, "hue-rotate" gives each line its own color back, and "screen" lets the paper shine
+// through where the graph was white. All text has a contrast of more than 4.5.
+$pm-paper: linear-gradient(160deg, #13233f, #0b172b 60%);
+$pm-paper-filter: invert(1) hue-rotate(180deg);
+$pm-paper-blend: screen;
+$pm-paper-frame: rgba(56, 189, 248, 0.6);
+$pm-paper-glow: 0 0 34px -4px rgba(56, 189, 248, 0.28);
 $pm-edge: inset 0 1px 0 rgba(186, 230, 253, 0.12);
 $pm-on-link: $navy-950;
 // BEGIN tools/build_background.py
@@ -96,6 +102,16 @@ $pm-page-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 // END tools/build_background.py
 
 /*-- scss:rules --*/
+
+// The black lines of a graph are white here, so the words of a page say "white" (tools/build_site.py marks them).
+@media screen {
+  .pm-ink__word {
+    display: none;
+  }
+  .pm-ink::before {
+    content: "white";
+  }
+}
 
 // Native scrollbars and form controls follow the theme.
 :root {

@@ -68,6 +68,10 @@ $pm-glow: rgba(3, 105, 161, 0.12);
 $pm-selection: rgba(3, 105, 161, 0.2);
 $pm-reading-bg: #f8fafc;
 $pm-paper: #ffffff;
+$pm-paper-filter: none;
+$pm-paper-blend: multiply;
+$pm-paper-frame: $pm-frame;
+$pm-paper-glow: 0 20px 44px -26px $pm-shadow;
 $pm-edge: none;
 $pm-on-link: #ffffff;
 // BEGIN tools/build_background.py

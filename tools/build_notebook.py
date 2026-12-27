@@ -431,7 +431,7 @@ IDEAS = [
 
 {badge("try-the-model-of-ideas")}
 
-New tools make an island richer, but this growth ends one day, because in the end all new tools only replace worn ones. An idea is different: everybody can use it at the same time. You will find out what this changes, first on an island with 100 people, and then with data for 79 countries.
+New tools make an island richer, but this growth ends one day, because in the end all new tools only replace worn ones. An idea is different: everybody can use it at the same time. You will find out what this changes, first on an island with 100 people, and then with data for 80 countries.
 
 {HOW}""",
     ("python", INSTALL),

@@ -1,5 +1,12 @@
 # Changes
 
+## 0.24.0
+
+- **Changed:** all numbers from the World Development Indicators now come from one update of the World Bank, the one of December 16, 2026. Before, spending, trade, prices, money, income at two prices, and researchers came from older updates. Between 1980 and 2024, the World Bank revised the spending and trade of more than 80 countries, so a graph can show another number than before.
+- Most differences are small. They are large in Guinea, Lebanon, the Central African Republic, Benin, Cyprus, Iraq, Senegal, and Uzbekistan.
+- New: the inflation of Venezuela from 2017 to 2024, and the researchers of the Philippines
+- Gone at the source: the spending and trade of Tanzania before 2016, and the inflation of Nepal after 2016. Graphs that need every year now leave these countries out. So `pm.trade().plot("world")` has 143 countries, `pm.money().plot("world")` 90, `pm.currency().plot("world")` 128, and `pm.inflation(country="Egypt").plot()` 152 in its list. `pm.spending().plot("world")` has Oman as a new country and shows 81, and `pm.ideas().plot("world")` shows 80.
+
 ## 0.23.0
 
 - A new notebook, "Run the whole economy", is the last lesson. Students follow one shock through the whole island, write all its lines in one model, live through a crisis of banks, steer the island for 20 years, choose a plan for the government, compare the island with 114 real crises, and do a project of their own in six parts.

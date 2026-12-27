@@ -54,7 +54,8 @@ def test_the_parts_of_gdp_add_up():
         (lambda: pm.inflation(country="Egpt"), "Did you mean 'Egypt'"),
         (lambda: pm.inflation(country="Egypt", x=2), "come alone"),
         (lambda: pm.inflation(country="Egypt", since=1960), "from 1980 to 2014"),
-        (lambda: pm.inflation(country="Venezuela"), "Choose another country"),
+        (lambda: pm.inflation(country="Nepal"), "Choose another country"),
+        (lambda: pm.inflation(country="Venezuela"), "complete with since=2008"),
         (lambda: pm.inflation(country="Egypt").simulate(years=3), "only the steady inflation can change"),
         (lambda: pm.cycle().plot("world", country="Malta"), "less than one million people"),
         (lambda: pm.growth(country="Japan", first=3), "come alone"),
@@ -96,16 +97,16 @@ def test_an_average_is_a_steady_rate():
 def test_the_link_between_money_and_prices_is_stronger_over_many_years():
     """The notebook says so, and this is the evidence."""
     money, prices = full_years("money", ("money_growth", "inflation"), 1994, 2023)
-    assert money.shape == (30, 91)
+    assert money.shape == (30, 90)
     rank = [average_growth(money, n).corr(average_growth(prices, n), method="spearman") for n in (1, 5, 30)]
-    assert rank == pytest.approx([0.46, 0.70, 0.88], abs=0.01)
-    assert "6 points away" in pm.money().plot("world").text
+    assert rank == pytest.approx([0.45, 0.70, 0.88], abs=0.01)
+    assert "6.1 points away" in pm.money().plot("world").text
 
 
 def test_the_dollar_follows_the_difference_of_inflation():
     text = pm.currency().plot("world", country="Mexico").text
     assert "Mexico: inflation was" in text
-    assert "5.5 points away" in text
+    assert "5.6 points away" in text
 
 
 def test_a_change_without_a_slider_also_gets_its_finding():
@@ -138,8 +139,8 @@ def test_in_a_single_year_the_link_between_money_and_prices_is_usually_weak():
     money, prices = full_years("money", ("money_growth", "inflation"), 1994, 2023)
     link = [money.loc[t].rank().corr(prices.loc[t].rank()) for t in money.index]
     assert np.median(link) < 0.4
-    assert max(link) == pytest.approx(0.81, abs=0.01)
-    assert min(link) == pytest.approx(0.22, abs=0.01)
+    assert max(link) == pytest.approx(0.82, abs=0.01)
+    assert min(link) == pytest.approx(0.20, abs=0.01)
 
 
 def test_steady_growth_finds_the_average_of_a_country():
@@ -218,7 +219,7 @@ def test_the_price_of_a_basket():
     last = egypt._prices().loc[2024]
     names = ["France", "South Korea", "United States", "Bolivia", "India", "Kenya", "Türkiye"]
     assert [round(last[i]) for i in names] == [152, 185, 188, 276, 436, 743, 9952]
-    assert (len(last), last.min() > 100) == (153, True)
+    assert (len(last), last.min() > 100) == (152, True)
     assert "in 2010 cost" in pm.inflation(country="Japan", since=2010).plot().text
 
 
@@ -290,7 +291,7 @@ def test_a_country_whose_complete_years_are_unusual():
     only = pm.accounts(country="Tajikistan").plot().text
     assert only.startswith("In 2024 (the only year in which the parts add up to 100 percent), people in Tajikistan buy")
     below = pm.accounts(country="Djibouti").plot().text
-    assert below.startswith("In 2019 (the newest year until 2023 in which no part is below zero), people in Djibouti")
+    assert below.startswith("In 2020 (the newest year until 2023 in which no part is below zero), people in Djibouti")
     with pytest.raises(ValueError, match="In 2023, I of Djibouti is below zero in the data.* Try year=2024"):
         pm.accounts(country="Djibouti", year=2023)
     with pytest.raises(ValueError, match="has no numbers for Nigeria"):

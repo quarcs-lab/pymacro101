@@ -128,7 +128,7 @@ LESSONS = {
     "try-the-model-of-ideas": Lesson(
         "An idea can be used by everybody at the same time. What does this change for growth?",
         ["ideas", "saving", "growth"],
-        "79 countries",
+        "80 countries",
     ),
     "try-the-model-of-jobs": Lesson(
         "A market for labor, and people who lose and find jobs month after month.", ["labor", "jobs"], "144 countries"
@@ -136,13 +136,13 @@ LESSONS = {
     "try-the-model-of-money": Lesson(
         "Money, prices, loans, and very high inflation. Who wins and who loses when prices rise?",
         ["money", "loan", "budget"],
-        "91 countries",
+        "90 countries",
     ),
     "good-and-bad-years": Lesson(
         "Output, its trend, and jobs. Learn to see a bad year before output falls.", ["cycle"], "127 countries"
     ),
     "interest-rates-and-spending": Lesson(
-        "Choose projects, count the rounds of spending, and find out what fear can do.", ["spending"], "80 countries"
+        "Choose projects, count the rounds of spending, and find out what fear can do.", ["spending"], "81 countries"
     ),
     "run-the-central-bank": Lesson(
         "Close a gap, arrive too late, and see what happens when your rate cannot go any lower.",
@@ -161,7 +161,7 @@ LESSONS = {
         "Interest against growth, nervous lenders, and the question who pays.", ["debt"], "191 countries"
     ),
     "what-can-an-island-sell": Lesson(
-        "What to sell, who wins and who loses, and what a trade deficit means.", ["trade", "balance"], "144 countries"
+        "What to sell, who wins and who loses, and what a trade deficit means.", ["trade", "balance"], "143 countries"
     ),
     "what-is-a-coin-worth": Lesson(
         "Exchange rates, fixed and flexible currencies, and currency crises.", ["currency"], "178 countries"
@@ -934,7 +934,7 @@ The answer is the cost at home. For one pair of shoes, Islandia gives up more fi
             ),
             (
                 "Who sells more than it buys?",
-                "Exports and imports of 144 countries, in percent of GDP.",
+                "Exports and imports of 143 countries, in percent of GDP.",
                 'pm.trade().plot("world", country="Kenya")',
             ),
         ],
@@ -975,7 +975,7 @@ A deficit means that the country uses more goods than it makes. This can be a ne
             ),
             (
                 "Who saves more than it invests?",
-                "The same two numbers for 144 countries.",
+                "The same two numbers for 143 countries.",
                 'pm.balance().plot("world", country="India")',
             ),
         ],

@@ -309,7 +309,7 @@ def spending(
     pm.spending().plot("saving")                   saving and new tools
     pm.spending(R=[2, 3, 1], a=[0, 0, -4]).plot()  several years, and what their data hide
     pm.spending(country="Spain").plot()            investment and consumption in a real country
-    pm.spending().plot("world", country="Spain")   the same in 80 countries
+    pm.spending().plot("world", country="Spain")   the same in 81 countries
     pm.spending().plot("rates", country="Kenya")   interest rates and investment in 11 countries
 
     R: the real interest rate, in percent

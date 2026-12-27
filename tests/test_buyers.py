@@ -138,7 +138,7 @@ def test_every_country_with_numbers():
     from pymacro101.models.countries import _buying
 
     names = list(_buying()[0].columns)
-    assert len(names) == 80
+    assert len(names) == 81
     graph = pm.spending(country=names[0]).plot()
     for n, name in enumerate(names):
         text = move(graph, me=float(n)).text

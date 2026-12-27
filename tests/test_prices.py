@@ -173,10 +173,10 @@ def test_the_line_moves_one_year_later():
 
 def test_the_wave_of_2022():
     rates = _wave(2015)
-    assert rates.shape == (10, 117) and (rates.loc[2022] > rates.loc[2021]).sum() == 110
-    assert rates.median(axis=1).loc[[2019, 2022, 2024]].round(1).tolist() == [2.2, 7.8, 3.2]
+    assert rates.shape == (10, 117) and (rates.loc[2022] > rates.loc[2021]).sum() == 108
+    assert rates.median(axis=1).loc[[2019, 2022, 2024]].round(1).tolist() == [2.2, 7.9, 3.2]
     text = pm.inflation(country="Peru").plot("wave").text
-    assert "8.3 percent in Peru and by 7.8" in text and "110 of 117" in text
+    assert "8.3 percent in Peru and by 7.9" in text and "108 of 117" in text
     assert pm.inflation().plot("wave", country="Peru").text == text
     assert "of 117 countries" not in move(pm.inflation(country="Peru").plot("wave"), year=0).text
     assert "in Ghana, by 33.9 percent in Egypt" in move(pm.inflation(country="Ghana", other="Egypt").plot("wave"), year=8).text  # fmt: skip

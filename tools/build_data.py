@@ -3,8 +3,9 @@
     git clone https://github.com/quarcs-lab/macro102-site
     python tools/build_data.py path/to/macro102-site/data
 
-The files there come from the Penn World Table 11.0, from the World Development Indicators of the World Bank, and from
-the Maddison Project Database 2023. The file researchers.csv comes from the World Bank, and datasets/README.md describes it.
+This script makes the files of the Penn World Table 11.0 and of the Maddison Project Database 2023. The files of the
+World Bank come from its own interface, and they all hold the same update. datasets/README.md names the update and the
+series, and it lists the rules for gaps. When you change one of these files, change all of them.
 """
 
 import sys
@@ -34,25 +35,6 @@ def penn(source: Path) -> pd.DataFrame:
     return new
 
 
-def world_bank(source: Path, names: pd.Series) -> pd.DataFrame:
-    """Spending, trade, money, and prices, 1980 to 2024."""
-    at = ["iso3", "year"]
-    spending = pd.read_csv(source / "ch02" / "expenditure_world.csv").drop(columns="net_exports")
-    trade = pd.read_csv(source / "ch19" / "wdi_trade.csv").drop(columns="trade_balance")
-    prices = pd.read_csv(source / "ch20" / "inflation_wdi.csv")
-    money = pd.read_csv(source / "ch14" / "money_world.csv").drop(columns="region")
-    money = money[money.iso3 != "EMU"].rename(columns={"broad_money_growth": "money_growth"})  # another source
-    parts = [spending, trade, prices, money]
-    known = pd.concat([p[["iso3", "country"]] for p in parts]).drop_duplicates("iso3").set_index("iso3").country
-    table = None
-    for p in parts:
-        p = p.drop(columns="country")
-        table = p if table is None else table.merge(p, how="outer", on=at)
-    table = table[table.year.between(1980, 2024)]
-    table.insert(1, "country", table.iso3.map(names).fillna(table.iso3.map(known)))
-    return table.sort_values(at).round(2)
-
-
 def maddison(source: Path, names: pd.Series) -> pd.DataFrame:
     """Income per person since 1870. Former states stay out, because their parts are in the table."""
     d = pd.read_csv(source / "ch03" / "maddison_world.csv")
@@ -66,10 +48,7 @@ if __name__ == "__main__":
     first = penn(source)
     first.to_csv(HERE / "penn_110.csv", index=False)
     names = first.drop_duplicates("iso3").set_index("iso3").country
-    second = world_bank(source, names)
-    second.to_csv(HERE / "world_bank.csv", index=False)
     print(len(first), first.isna().sum().to_dict())
+    second = maddison(source, names)
+    second.to_csv(HERE / "maddison_2023.csv", index=False)
     print(len(second), second.iso3.nunique(), second.isna().sum().to_dict())
-    third = maddison(source, names)
-    third.to_csv(HERE / "maddison_2023.csv", index=False)
-    print(len(third), third.iso3.nunique(), third.isna().sum().to_dict())

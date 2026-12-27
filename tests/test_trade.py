@@ -120,7 +120,7 @@ def test_real_countries():
     assert "NX = S − I = 15.4" in norway.plot().text and norway.data.index[0] == "1970"
     assert pm.balance(country="Kenya").data.index[0] == "1980"
     for graph in (pm.trade(country="Kenya").plot("world"), pm.balance(country="Kenya").plot("world")):
-        assert "80 of 144 countries" in graph.text
+        assert "79 of 143 countries" in graph.text
     for wrong in (lambda: pm.trade(country="Kenya", p=3), lambda: pm.balance(other="Kenya"), lambda: norway.change(I=3)):  # fmt: skip
         with pytest.raises(ValueError):
             wrong()
@@ -137,7 +137,7 @@ def test_the_numbers_of_the_lesson():
     """The notebook "What can a small island sell?" names these results."""
     d = pm.data("trade").set_index(["country", "year"])
     nx = d.exports - d.imports
-    assert round(d.exports["Ireland", 2023]) == 137 and d.imports["Ireland", 2023] > 100
+    assert round(d.exports["Ireland", 2023]) == 138 and d.imports["Ireland", 2023] > 100
     assert round(nx["Philippines", 2023]) == -14
     assert (d.investment["South Korea", 1980], d.saving["South Korea", 1980]) == pytest.approx((34.5, 25.7), abs=0.05)
     assert (nx["South Korea"].loc[1998:] < 0).sum() <= 2

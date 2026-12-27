@@ -224,11 +224,11 @@ def test_the_numbers_of_ideas():
 def test_researchers_in_real_countries():
     t = pm.data("researchers").set_index("country")
     top = t.nlargest(20, "researchers")
-    assert (len(t), t.researchers.idxmax()) == (79, "South Korea")
+    assert (len(t), t.researchers.idxmax()) == (80, "South Korea")
     assert [round(x.growth.mean(), 1) for x in (top, t.drop(top.index))] == [1.5, 3.1]
     assert [round(t.growth[c], 1) for c in ("Viet Nam", "China", "South Korea", "Bolivia")] == [5.0, 6.6, 2.7, 2.0]
     graph = pm.ideas().plot("world")
-    assert graph.title == "Researchers, income, and growth in 79 countries"
+    assert graph.title == "Researchers, income, and growth in 80 countries"
     assert "South Korea had 9.1 researchers for each 1,000 people" in graph.text
     assert "the United States had 4.9 researchers" in pm.ideas().plot("world", country="USA").text
 
@@ -434,8 +434,8 @@ def test_money_and_interest_in_real_countries():
     assert {c: round(pm.money(country=c).data.inflation.max()) for c in peaks} == peaks
     money, prices = full_years("money", ("money_growth", "inflation"), 1994, 2023)
     long = [average_growth(t, 30).rank() for t in (money, prices)]
-    assert (len(long[0]), round(long[0].corr(long[1]), 2)) == (91, 0.88)
-    assert round(money.loc[2023].rank().corr(prices.loc[2023].rank()), 2) == 0.46
+    assert (len(long[0]), round(long[0].corr(long[1]), 2)) == (90, 0.88)
+    assert round(money.loc[2023].rank().corr(prices.loc[2023].rank()), 2) == 0.45
     turkey = pm.loan(country="Türkiye").data
     assert turkey.loc["2022"].round().tolist() == [27, 72, -26] and (turkey["savings can buy"] < 0).sum() == 6
     d = pm.data("interest")
@@ -498,7 +498,7 @@ def test_the_numbers_of_the_lesson_about_gdp():
     assert "$2,442" in world and "$9,886" in world and "33.8 times" in world and "8.4 times" in world
     d = pm.data("dollars")
     level = d.at_exchange_rate / d.at_common_prices
-    assert (level[d.year == 2023] > 1).sum() == 6 and level[(d.country == "Japan") & (d.year == 2000)].item() > 1.4
+    assert (level[d.year == 2023] > 1).sum() == 7 and level[(d.country == "Japan") & (d.year == 2000)].item() > 1.4
 
 
 def test_what_counts():
@@ -661,9 +661,9 @@ def test_the_numbers_of_interest_rates_and_spending():
 
     output, eaten, built = _buying()
     fell, worse = output < 0, built < eaten
-    assert output.shape[1] == 80 and (built.std() > eaten.std()).all()
-    assert [(int(fell.loc[y].sum()), int((fell & worse).loc[y].sum())) for y in (2009, 2020)] == [(37, 35), (64, 38)]
-    assert (int(fell.sum().sum()), int((fell & worse).sum().sum())) == (480, 366)
+    assert output.shape[1] == 81 and (built.std() > eaten.std()).all()
+    assert [(int(fell.loc[y].sum()), int((fell & worse).loc[y].sum())) for y in (2009, 2020)] == [(37, 35), (65, 39)]
+    assert (int(fell.sum().sum()), int((fell & worse).sum().sum())) == (485, 369)
     assert pm.spending(R=0)["x"] == 4 and pm.spending(first=-1, share=0.75)["multiplier"] == 4
     assert pm.spending(first=1.5, share=0.5)["x"] == 3 and pm.spending(first=-0.5, share=0.5)["x"] == -1
     rounds = {share: next(n for n in range(99) if 1 - share**n >= 0.99) for share in (0.5, 0.9)}

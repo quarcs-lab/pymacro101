@@ -550,7 +550,7 @@ Each point is a real country. The horizontal axis counts the researchers for eac
 
 **Predict:** does the line on the left side go up, go down, or stay flat? And the line on the right side?""",
     ("python", 'pm.ideas().plot("world", country="South Korea")'),
-    """**What happened?** Countries with more researchers are much richer, but they did not grow faster. The 20 countries with the most researchers grew by 1.5 percent a year since 2000, and the other 59 countries by 3.1 percent.
+    """**What happened?** Countries with more researchers are much richer, but they did not grow faster. The 20 countries with the most researchers grew by 1.5 percent a year since 2000, and the other 60 countries by 3.1 percent.
 
 This fits the model, but it is not a proof:
 
@@ -891,7 +891,7 @@ Now look at 1987. The amount of money almost doubled, and inflation was only 15 
 **Your task:** find Israel, Peru, or Ukraine in the list. Did very high inflation end there too?""",
     """## 6. Do prices follow money in normal countries?
 
-You see 91 countries, and each one is a point. The black line is the model: inflation is the growth of money minus the growth of output.
+You see 90 countries, and each one is a point. The black line is the model: inflation is the growth of money minus the growth of output.
 
 **Predict:** in which data is the link closer, in one year or in the average of 30 years?
 
@@ -1433,7 +1433,7 @@ Here all numbers are in percent of GDP.
 
 **Try this:** read the sentence under the title. Then go to China with the list, and to your own country.""",
     ("python", 'pm.accounts(country="Ghana").plot()'),
-    """**What happened?** Families in Ghana buy 85 percent of GDP, and families in China 40 percent. In the middle of 129 countries, it is 61 percent, close to Islandia.
+    """**What happened?** Families in Ghana buy 85 percent of GDP, and families in China 40 percent. In the middle of 132 countries, it is 62 percent, close to Islandia.
 
 Some countries open with an older year. The parts come from different offices, and in 2023 they do not always add up to 100. The sentence tells you when this happens.""",
     """## 6. Is the rule of the model true?
@@ -1897,15 +1897,15 @@ On the island, a bad year takes 1 of 20 from new tools and 1 of 60 from families
 
 **Try this:** read the picture of 2009, and point at a few countries. Then move the year to 2020.""",
     ("python", 'pm.spending().plot("world", country="Spain")'),
-    """**What happened?** In 2009, output fell in 37 of these 80 countries, and investment did worse than consumption in 35 of them. In 2020, it was 38 of 64. In a pandemic, families stay at home and shops are closed, so consumption fell as well.
+    """**What happened?** In 2009, output fell in 37 of these 81 countries, and investment did worse than consumption in 35 of them. In 2020, it was 39 of 65. In a pandemic, families stay at home and shops are closed, so consumption fell as well.
 
-Since 1981, output fell 480 times in these countries. Investment did worse than consumption in 366 of these cases, about three of four.
+Since 1981, output fell 485 times in these countries. Investment did worse than consumption in 369 of these cases, about three of four.
 
 Now look at one country over the years.
 
 **Try this:** find a country that you know. How often is the blue line far away from the other one?""",
     ("python", 'pm.spending(country="Mexico").plot()'),
-    """**What happened?** In all 80 countries, investment moves more from year to year than consumption. Families eat every day, but a new factory can wait for a better year.""",
+    """**What happened?** In all 81 countries, investment moves more from year to year than consumption. Families eat every day, but a new factory can wait for a better year.""",
     """## 11. Can we see what interest rates do?
 
 The model says that a high rate stops projects. Then years with high real rates should be years with little investment. The library has data for 11 countries.
@@ -2486,11 +2486,11 @@ Now real countries. After the pandemic, prices sped up almost everywhere. Put al
 
 **Predict:** the graph has 117 countries. How many of them had more inflation in 2022 than one year earlier?""",
     ("python", 'pm.inflation(country="Chile").plot("wave")'),
-    """**What happened?** In 110 of 117. When almost all countries have the same problem in the same year, it makes little sense to blame a single central bank. Food, energy, and many goods became scarce in the whole world at once.
+    """**What happened?** In 108 of 117. When almost all countries have the same problem in the same year, it makes little sense to blame a single central bank. Food, energy, and many goods became scarce in the whole world at once.
 
-**Try this:** move the year to 2024. The country in the middle is at 3.2 percent, after 7.8 in 2022. In Chile, inflation went from 11.6 to 4.3 percent.
+**Try this:** move the year to 2024. The country in the middle is at 3.2 percent, after 7.9 in 2022. In Chile, inflation went from 11.6 to 4.3 percent.
 
-Does this look like memory? With memory alone and v = 1/2, a fall of about two points in one year needs a gap of −4. In 2023, the gap of the country in the middle was only about −0.8. So something else helped. Two parts of our model can do it:
+Does this look like memory? With memory alone and v = 1/2, a fall of about two points in one year needs a gap of −4. In 2023, the gap of the country in the middle was only about −0.7. So something else helped. Two parts of our model can do it:
 
 - **Trust:** people expected that inflation would come back.
 - **A shock below zero:** some food and energy became cheaper again. Then e is negative, and inflation falls even with memory.
@@ -3307,7 +3307,7 @@ loan.predict(assets=0, after=3)""",
 
 Now real numbers from the World Bank. Exports and imports are in percent of GDP.
 
-**Predict:** in 2023, Ireland exported goods and services for 137 percent of its GDP. How can a country sell more than it makes?""",
+**Predict:** in 2023, Ireland exported goods and services for 138 percent of its GDP. How can a country sell more than it makes?""",
     ("python", 'pm.trade(country="Ireland", other="Bolivia").plot()'),
     """**What happened?** GDP counts only what is added in the country. Exports count the whole box, also the parts that came from abroad a week before. Look at the imports of Ireland: they are above 100 percent too.
 
@@ -3315,9 +3315,9 @@ In Bolivia, the two lines cross several times. Compare them with the years in wh
 
 Now all countries together.
 
-**Predict:** how many of 144 countries buy more than they sell? A few, half of them, or most of them?""",
+**Predict:** how many of 143 countries buy more than they sell? A few, half of them, or most of them?""",
     ("python", 'pm.trade().plot("world", country="Philippines")'),
-    """**What happened?** In 2023, it was 80 of 144, so a trade deficit is nothing special. The Philippines are one of them, with a deficit of 14 percent of GDP. Many of their people work abroad and send money home, and this pays for a part of the foreign goods. Our small model does not know this money. So a deficit is not always a loan.
+    """**What happened?** In 2023, it was 79 of 143, so a trade deficit is nothing special. The Philippines are one of them, with a deficit of 14 percent of GDP. Many of their people work abroad and send money home, and this pays for a part of the foreign goods. Our small model does not know this money. So a deficit is not always a loan.
 
 **Try this:** choose Singapore. The picture has to become larger for it.
 
@@ -3559,7 +3559,7 @@ Next, are prices the reason? Each point is a country. From left to right, you se
 
 Press **Play**.""",
     ("python", 'pm.currency().plot("world", country="Mexico")'),
-    """**What happened?** In one year, the countries are 5.5 points away from the line on average. Over 30 years, it is 1.2. In Mexico, prices rose 5.3 points a year faster than those of the United States, and each year a dollar cost 6 percent more. So Section 1 is a good guide for 30 years and a bad guide for your next holiday. The graph shows a link, and not what caused what: a weak currency also makes foreign goods expensive.
+    """**What happened?** In one year, the countries are 5.6 points away from the line on average. Over 30 years, it is 1.2. In Mexico, prices rose 5.3 points a year faster than those of the United States, and each year a dollar cost 6 percent more. So Section 1 is a good guide for 30 years and a bad guide for your next holiday. The graph shows a link, and not what caused what: a weak currency also makes foreign goods expensive.
 
 One last question. Is life in a country expensive or cheap for a visitor?
 
@@ -3673,7 +3673,7 @@ Here is the classroom in one picture, for one year. Each box needs a number from
 Only potential output stays, because the island has the same people, tools, and ideas as before. But look at the box of the new tools: 137 and not 144. What does this mean for *next* year?""",
     """## 3. The mark that stays
 
-Seven units of tools are missing. They are the bridge between a bad year and the years after it: fewer new tools today are a slightly lower path tomorrow.
+Seven units of tools are missing. They are the bridge between a bad year and the years after it: fewer new tools today mean a slightly lower path tomorrow.
 
 **Predict:** how large is this mark after 40 years? Is output 100 units lower, 10 units, or less than 1?""",
     ("python", "pm.economy().change(e=3).plot()"),

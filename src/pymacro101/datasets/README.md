@@ -1,6 +1,6 @@
 # Data
 
-The first three files were made with `tools/build_data.py` from the public data files of https://github.com/quarcs-lab/macro102-site, which come from the three databases below. The other files come from the World Bank. The MIT license of pymacro101 covers the code. The data keep their own licenses.
+The files of the Penn World Table and of the Maddison Project were made with `tools/build_data.py` from the public data files of https://github.com/quarcs-lab/macro102-site, which come from the two databases. All files of the World Development Indicators hold the update of December 16, 2026. The MIT license of pymacro101 covers the code. The data keep their own licenses.
 
 ## penn_110.csv
 
@@ -19,13 +19,14 @@ The first three files were made with `tools/build_data.py` from the public data 
 
 ## world_bank.csv
 
-- **Source:** World Bank, World Development Indicators, https://databank.worldbank.org/source/world-development-indicators
+- **Source:** World Bank, World Development Indicators, https://databank.worldbank.org/source/world-development-indicators. All seven series come from one update, the one of December 16, 2026, read on December 27, 2026.
 - **License:** Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
 - **What it holds:** 208 countries, 1980 to 2024. An empty cell is a missing value.
 - `consumption` (NE.CON.PRVT.ZS), `investment` (NE.GDI.TOTL.ZS), `government` (NE.CON.GOVT.ZS), `exports` (NE.EXP.GNFS.ZS), and `imports` (NE.IMP.GNFS.ZS): percent of GDP, at the prices of each country. Government investment is a part of investment.
 - `inflation` (FP.CPI.TOTL.ZG): change of consumer prices, percent a year
 - `money_growth` (FM.LBL.BMNY.ZG): change of broad money, percent a year. The World Bank takes it, and inflation, from the International Monetary Fund.
-- **Changes:** this file keeps seven series, rounds them to two decimals, and uses short names for some countries.
+- **Changes:** this file keeps seven series, gives them two decimals (three for some numbers of 2023 and 2024), and uses short names for some countries. The numbers that changed in this update are cut after the second decimal, so they can be up to 0.01 too low. Differences of 0.02 or less from the update before can be missing. A zero for a whole part of spending or for all trade is a missing value here. The three parts of spending are kept only in years with all three, and exports and imports only together. Money growth begins in 1990.
+- **Countries with short series:** the spending and trade of Tanzania now begin in 2016, and the inflation of Nepal ends in 2016. Venezuela has inflation from 2008 to 2024. Some graphs need every year, so they leave these countries out.
 
 `pm.data("prices")` is the inflation of this file. `pm.inflation(country="Egypt")` turns it into the price of a basket: it costs 100 at the average prices of the first year, and then it rises by the inflation of each year. The baskets of two countries do not hold the same goods, because statistical offices follow what the people of each country buy.
 
@@ -40,14 +41,14 @@ The first three files were made with `tools/build_data.py` from the public data 
 
 ## researchers.csv
 
-- **Source:** World Bank, World Development Indicators, series SP.POP.SCIE.RD.P6, "Researchers in R&D (per million people)", https://data.worldbank.org/indicator/SP.POP.SCIE.RD.P6. The World Bank takes it from the UNESCO Institute for Statistics. Update of November 11, 2026, read on December 26, 2026.
+- **Source:** World Bank, World Development Indicators, series SP.POP.SCIE.RD.P6, "Researchers in R&D (per million people)", https://data.worldbank.org/indicator/SP.POP.SCIE.RD.P6. The World Bank takes it from the UNESCO Institute for Statistics. Update of December 16, 2026, read on December 27, 2026.
 - **License:** Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/. The page of the series says so.
-- **What it holds:** 83 countries with a number for 2021. Many poor countries have none, so these countries are not a picture of the whole world.
+- **What it holds:** 84 countries with a number for 2021. Many poor countries have none, so these countries are not a picture of the whole world.
 - `per_million`: researchers for each million people. A person who does research for half of the time counts as half a researcher.
 - `pop_millions`: population in 2022, from the Maddison Project Database 2023 (see above)
 - **Changes:** this file rounds the numbers to one decimal and uses short names for some countries.
 
-`pm.data("researchers")` joins this file with the income of the Maddison Project Database. It keeps the 79 countries with at least one million people, and it counts researchers for each 1,000 people.
+`pm.data("researchers")` joins this file with the income of the Maddison Project Database. It keeps the 80 countries with at least one million people, and it counts researchers for each 1,000 people.
 
 ## jobs_2023.csv and unemployment.csv
 
@@ -86,14 +87,14 @@ The growth of GDP in money, in the graph of `pm.accounts(country="Germany").plot
 
 ## income_prices.csv
 
-- **Source:** World Bank, World Development Indicators, series NY.GDP.MKTP.CD, "GDP (current US$)", https://data.worldbank.org/indicator/NY.GDP.MKTP.CD, NY.GDP.MKTP.PP.CD, "GDP, PPP (current international $)", https://data.worldbank.org/indicator/NY.GDP.MKTP.PP.CD, and SP.POP.TOTL, "Population, total", https://data.worldbank.org/indicator/SP.POP.TOTL. Most numbers come from the public data files of https://github.com/quarcs-lab/macro102-site. The numbers of Argentina, Germany, and India, and the year 2023 of eight more countries, come from the update of December 16, 2026.
+- **Source:** World Bank, World Development Indicators, series NY.GDP.PCAP.CD, "GDP per capita (current US$)", https://data.worldbank.org/indicator/NY.GDP.PCAP.CD, and NY.GDP.PCAP.PP.CD, "GDP per capita, PPP (current international $)", https://data.worldbank.org/indicator/NY.GDP.PCAP.PP.CD, update of December 16, 2026, read on December 27, 2026.
 - **License:** Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/. The page of each series says so.
 - **What it holds:** 203 countries, 2000 to 2024
 - `at_exchange_rate`: GDP per person in US dollars of the same year, with the exchange rate of that year
 - `at_common_prices`: GDP per person in the same year, with the prices of the United States for all goods
 - **Common prices are careful estimates.** They come from surveys of many goods, and most countries take part only every few years.
 - **Do not use this file for growth over the years.** Each year has its own prices.
-- **Changes:** this file divides GDP by the population, rounds to whole dollars, leaves out the euro area as a group, and uses short names for some countries.
+- **Changes:** this file keeps the years with both numbers, rounds to whole dollars, leaves out the euro area as a group, and uses short names for some countries.
 
 ## norway_1970s.csv
 

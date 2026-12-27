@@ -1,6 +1,10 @@
 # Data
 
-The files of the Penn World Table and of the Maddison Project were made with `tools/build_data.py` from the public data files of https://github.com/quarcs-lab/macro102-site, which come from the two databases. All files of the World Development Indicators hold the update of December 16, 2026. The MIT license of pymacro101 covers the code. The data keep their own licenses.
+The files of the Penn World Table and of the Maddison Project were made with `tools/build_data.py` from the public data files of https://github.com/quarcs-lab/macro102-site, which come from the two databases. All files of the World Development Indicators hold the update of December 16, 2026.
+
+**How the numbers of the World Bank were read:** page by page from the site of the World Bank, in the update of December 16, 2026, and not from one original file. So some percentages can differ from the original by up to 0.02, and incomes by one dollar. For work that needs every digit, take the file from the World Bank.
+
+The MIT license of pymacro101 covers the code. The data keep their own licenses.
 
 ## penn_110.csv
 
@@ -25,7 +29,7 @@ The files of the Penn World Table and of the Maddison Project were made with `to
 - `consumption` (NE.CON.PRVT.ZS), `investment` (NE.GDI.TOTL.ZS), `government` (NE.CON.GOVT.ZS), `exports` (NE.EXP.GNFS.ZS), and `imports` (NE.IMP.GNFS.ZS): percent of GDP, at the prices of each country. Government investment is a part of investment.
 - `inflation` (FP.CPI.TOTL.ZG): change of consumer prices, percent a year
 - `money_growth` (FM.LBL.BMNY.ZG): change of broad money, percent a year. The World Bank takes it, and inflation, from the International Monetary Fund.
-- **Changes:** this file keeps seven series, gives them two decimals (three for some numbers of 2023 and 2024), and uses short names for some countries. The numbers that changed in this update are cut after the second decimal, so they can be up to 0.01 too low. Differences of 0.02 or less from the update before can be missing. A zero for a whole part of spending or for all trade is a missing value here. The three parts of spending are kept only in years with all three, and exports and imports only together. Money growth begins in 1990.
+- **Changes:** this file keeps seven series, gives them two decimals (three for some numbers of 2023 and 2024), and uses short names for some countries. Numbers that changed in this update are cut after the second decimal, so they can be up to 0.01 too low. An older number stays when the new one is less than 0.02 away. A zero for a whole part of spending or for all trade is a missing value here. The three parts of spending are kept only in years with all three, and exports and imports only together. Money growth begins in 1990.
 - **Countries with short series:** the spending and trade of Tanzania now begin in 2016, and the inflation of Nepal ends in 2016. Venezuela has inflation from 2008 to 2024. Some graphs need every year, so they leave these countries out.
 
 `pm.data("prices")` is the inflation of this file. `pm.inflation(country="Egypt")` turns it into the price of a basket: it costs 100 at the average prices of the first year, and then it rises by the inflation of each year. The baskets of two countries do not hold the same goods, because statistical offices follow what the people of each country buy.

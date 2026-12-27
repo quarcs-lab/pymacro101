@@ -269,6 +269,8 @@ These commands draw model graphs of the book [Data Science and Macroeconomic Mod
 - [Global Financial Development Database](https://datacatalog.worldbank.org/search/dataset/0038648/global-financial-development) of the World Bank: the first and the last year of 137 crises of banks
 - Interest rates of central banks, in `pm.data("central banks")`: [Bank for International Settlements](https://data.bis.org/topics/CBPOL), and for the United States the effective federal funds rate of the Board of Governors of the Federal Reserve System. These rates are **not a part of the library**. It reads them from the public files of Macro 102 when you ask for them, so this table needs the internet. The Bank for International Settlements has [its own terms of use](https://www.bis.org/terms_statistics.htm): name it as the source, and do not charge more because of its numbers.
 
+The numbers of the World Development Indicators were read page by page from the site of the World Bank, in its update of December 16, 2026. So some percentages can differ from the original file by up to 0.02, and incomes by one dollar.
+
 The [notes on the data](src/pymacro101/datasets/README.md) say what each number measures and list the changes.
 
 ## Save a graph or a table

@@ -3,8 +3,7 @@
 The notebooks do not follow the newest version, so that a graph shows the same numbers next year. README.md tells how to
 move them to another version.
 
-For now there are two versions. The reference notebooks and the lesson "Which gift lasts" load the new one. The older
-lessons, in KEPT, still load the one before. README.md, "Two versions for now", says how to end this.
+A lesson in KEPT still loads the version before this one. Today, the list is empty.
 """
 
 import subprocess
@@ -15,27 +14,7 @@ COMMIT = "937e85b4fb4bc487aab3302684615af1aca708c4"  # the full name of the comm
 
 BEFORE = "0.24.0"
 BEFORE_COMMIT = "e2e29b58f002ceda820690929f2d6f55cb8f2bc4"
-KEPT = [
-    "start-here",
-    "count-an-economy",
-    "try-the-production-model",
-    "try-the-model-of-saving",
-    "try-the-model-of-ideas",
-    "try-the-model-of-jobs",
-    "try-the-model-of-money",
-    "good-and-bad-years",
-    "interest-rates-and-spending",
-    "run-the-central-bank",
-    "when-prices-speed-up",
-    "when-a-shock-hits",
-    "can-a-government-borrow-forever",
-    "what-can-an-island-sell",
-    "what-is-a-coin-worth",
-    "run-the-whole-economy",
-    "move-an-economy",
-    "money-trade-and-the-world",
-    "models-and-real-countries",
-]
+KEPT = []
 
 HOME = "git+https://github.com/quarcs-lab/pymacro101@"
 SOURCE = HOME + COMMIT

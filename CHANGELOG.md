@@ -60,7 +60,7 @@ These points were choices of a simple model, and not errors. Most of them add on
 - **Fixed:** some axes cut the line of before, or the point of now, after a large change: the graphs of central banks, inflation from new coins, the debt in units, two coins, and the comparison of countries. The graph of good and bad years no longer jumps to another scale.
 - `pm.save` makes a picture of four linked graphs 5.6 inches high when you write no height. All other pictures stay 3.6 inches high.
 - **Changed:** people **consume** a part of their income, and they no longer "use" it. The graphs and the website say so now.
-- The 19 older lessons still load version 0.24.0 for now. The lesson about the two gifts and all notebooks of the reference load version 0.25.0.
+- All notebooks load version 0.25.0. The words of the older lessons fit its graphs.
 - **Fixed:** words about GDP, money, loans, and good and bad years after a review of the economics. In a real country, trade is told in percent of GDP, and moved sliders are no longer told as facts of a year. A government that gets more than it spends takes coins out of use, and the graph shows them. A surprise is told as more or less than both sides agreed on. In `pm.money(country="Bolivia")`, a change of V is only a possibility in years of very fast inflation, because money is counted in December.
 - **Fixed:** `pm.budget().plot(x="V", y="π")` ends at the limit of new coins, and no longer shows inflation below −100 percent. `pm.cycle().plot(x="x", y="Y")` shows output of year 1, the first year with a gap. When a slider changes only later years, the words say that the curve stays.
 

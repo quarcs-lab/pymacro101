@@ -84,7 +84,7 @@ pip install git+https://github.com/quarcs-lab/pymacro101@937e85b4fb4bc487aab3302
 
 This is version 0.25.0. For the newest version, leave out the `@` and everything after it.
 
-A notebook always loads the same version, so its graphs keep their numbers. The notebooks of the reference and the lesson [Which gift lasts](lessons/boats-or-ideas.qmd) load version 0.25.0. For now, the 19 older lessons still load the version before, 0.24.0. So a few lines in their graphs have another look, and they have no button **Step by step**. Later, they will move to the new version too.
+A notebook always loads the same version, so its graphs keep their numbers. All of them load version 0.25.0.
 
 This is an early version, so names can still change. The [changelog](changelog.qmd) lists what is new.
 

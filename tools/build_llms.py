@@ -37,8 +37,7 @@ Rules:
 - Named graphs are words, such as pm.saving().plot("rest"). Use only the names in the help of a model.
 - .plot() takes graph, x, y, sliders, country, steps, and guide. A name, or x and y, but not both.
 - .table() takes letters, years, every, and one letter with several values: .table("y", years=50, every=10).
-- New in version 0.25.0: steps=True, and guide=True for the story pm.saving().plot("gifts"). The notebooks of the
-  reference load it. Most lessons still load version 0.24.0. There, do not use steps or guide.
+- New in version 0.25.0: steps=True, and guide=True for the story pm.saving().plot("gifts"). All notebooks load it.
 - pm.saving().change(s=0.3).plot(steps=True) explains the change of a graph in small steps. .steps() is another command:
   it shows each equation with its numbers.
 - An experiment is a copy: pm.saving().change(s=0.3).plot() keeps the start in the graph.

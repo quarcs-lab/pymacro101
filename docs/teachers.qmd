@@ -67,7 +67,7 @@ pip install "pymacro101[print] @ git+https://github.com/quarcs-lab/pymacro101@93
 
 ## Your course keeps its numbers
 
-Every notebook loads a fixed version of the library, and not the newest one. So a graph shows the same numbers in each class, also after we change the library. The notebooks of the reference and the lesson [Which gift lasts](lessons/boats-or-ideas.qmd) load version 0.25.0. For now, the 19 older lessons still load the version before, 0.24.0. So a few lines in their graphs have another look, and they have no button **Step by step**. Later, they will move to the new version too.
+Every notebook loads a fixed version of the library, and not the newest one. So a graph shows the same numbers in each class, also after we change the library. All of them load version 0.25.0.
 
 Do not mix versions: in your own notebook, copy the first cell of the lesson that you use.
 

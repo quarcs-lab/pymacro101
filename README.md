@@ -105,7 +105,7 @@ pip install git+https://github.com/quarcs-lab/pymacro101@937e85b4fb4bc487aab3302
 
 For the newest version, leave out the `@` and everything after it. In Google Colab, put `%pip install -q` in the place of `pip install`.
 
-A notebook always loads the same version, so its graphs show the same numbers next year. The notebooks of the reference and the lesson "Which gift lasts: boats or ideas?" load version 0.25.0. For now, the 19 older lessons still load the version before, 0.24.0. So a few lines in their graphs have another look, and they have no button **Step by step**. Later, they will move to the new version too.
+A notebook always loads the same version, so its graphs show the same numbers next year. All notebooks load version 0.25.0.
 
 ## What a graph shows
 
@@ -323,16 +323,6 @@ A change of the library does not reach the notebooks by itself. This is on purpo
 6. Open some notebooks in Google Colab, and run them from the first cell to the last.
 
 A notebook can only use functions of the version that it loads. So move them to the new version before a lesson uses a new function. The small notebooks in `notebooks/reference` show the help of the library, so finish all steps soon after a change of this help.
-
-### Two versions for now
-
-The notebooks of the reference and the lesson `boats-or-ideas` load version 0.25.0. The 19 older lessons still load version 0.24.0, and `tools/build_notebook.py` leaves their files as they are. The list `KEPT` in `tools/edition.py` names them. The website draws its graphs with the new version, so its pages already have the new words.
-
-To move the older lessons too:
-
-1. Empty the list: `KEPT = []`.
-2. Run `tools/build_notebook.py`. It writes the lessons with the new version and the new words.
-3. Take the sentences about two versions out of `README.md`, `docs/index.qmd`, `docs/teachers.qmd`, `docs/use-with-llms.qmd`, and `tools/build_llms.py`, and this part too. Then run the tests, and push.
 
 ## License
 

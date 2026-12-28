@@ -125,7 +125,7 @@ def test_the_program_of_saving():
     code = pm.saving(k=1).python(years=50)
     names: dict = {}
     exec(str(code), names)  # the program that a student copies
-    assert "for year in range(50):" in str(code)
+    assert "for year in range(51):" in str(code)
     assert names["k"] == pytest.approx(pm.saving(k=1).simulate(years=50).data["k"].iloc[-1])
 
 
@@ -302,7 +302,7 @@ def test_the_months_of_unemployment():
     law = short.change(s=0.005, f=0.095)
     assert (law["u*"], round(law.search, 1), round(short.search, 1)) == (5, 10.5, 5.3)
     assert round(law.simulate(months=12).data["u"][12], 1) == 6.4
-    assert "for month in range(9)" in repr(short.python(months=9)) and "for month in range(50)" in repr(short.python())
+    assert "for month in range(10)" in repr(short.python(months=9)) and "for month in range(51)" in repr(short.python())
     for wrong in (lambda: pm.saving().simulate(months=3), lambda: short.simulate(years=3, months=3)):
         with pytest.raises(ValueError, match="years"):
             wrong()

@@ -1,10 +1,17 @@
-# Publishes to PyPI when a version tag such as v0.1.0 arrives. PyPI has to know this repository first
-# (Trusted Publishing): owner quarcs-lab, repository pymacro101, workflow release.yml, environment pypi.
+# Version tags build release artifacts. PyPI publication is a separate manual action and requires
+# Trusted Publishing: owner quarcs-lab, repository pymacro101, workflow release.yml, environment pypi.
 name: Release
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      publish_to_pypi:
+        description: Publish the selected version tag to PyPI
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: read
@@ -24,6 +31,7 @@ jobs:
           path: dist/
 
   publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_to_pypi && startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
     environment:

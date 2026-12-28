@@ -62,7 +62,7 @@ def test_year_0_is_always_calm(target, start):
     assert list(same.simulate(years=6).data["π"]) == near(prices)
     code = {}
     exec(str(pm.shocks(target=target, start=start).python(years=3)), code)
-    assert code["pi"] == near(prices[2])
+    assert code["pi"] == near(prices[3])
 
 
 def test_a_bank_that_never_answers():

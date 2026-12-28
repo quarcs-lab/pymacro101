@@ -476,6 +476,88 @@
     }
   }
 
+  const plain = (text) => String(text ?? "").replace(/<br\s*\/?\s*>/gi, "; ").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
+  function numberProblem(raw, rule) {
+    const x = Number(raw.replace(/\u2212/g, "-").replace(/,/g, ""));
+    if (!raw.trim() || !Number.isFinite(x)) return "Enter a finite number.";
+    if (rule.positive && x <= 0) return "Enter a number greater than zero.";
+    if (rule.fraction && Math.abs(x) >= 1) return "Use a fraction between −1 and 1, excluding the ends: 0.2 means 20 percent.";
+    if (rule.least != null && x < rule.least) return "Enter a number of at least " + show(rule.least) + ".";
+    if (rule.most != null && x > rule.most) return "Enter a number no greater than " + show(rule.most) + ".";
+    if (rule.whole && !Number.isInteger(x)) return "Enter a whole number.";
+    return "";
+  }
+  // The same resolved points that Plotly receives, including comparisons and the current teaching step.
+  // Hidden traces and future years of a game never enter this table. Work is deferred until it is opened.
+  class Values {
+    constructor(box, fit) {
+      this.box = box; this.fit = fit; this.offset = 0; this.data = []; this.layout = {};
+      const add = (tag, more, parent) => { const e = Object.assign(document.createElement(tag), more); parent.appendChild(e); return e; };
+      this.add = add;
+      add("summary", { textContent: "View values" }, box);
+      const label = add("label", { textContent: "Series: ", htmlFor: "values-series" }, box);
+      this.select = add("select", { id: "values-series" }, label);
+      this.select.addEventListener("change", () => { this.offset = 0; this.render(); });
+      const scroll = add("div", { className: "scroll" }, box);
+      this.table = add("table", {}, scroll);
+      const nav = add("div", { className: "nav" }, box);
+      this.previous = add("button", { type: "button", textContent: "Previous values" }, nav);
+      this.next = add("button", { type: "button", textContent: "Next values" }, nav);
+      this.status = add("span", {}, nav); this.status.setAttribute("aria-live", "polite");
+      this.previous.addEventListener("click", () => { this.offset = Math.max(0, this.offset - 80); this.render(); if (this.previous.disabled) this.next.focus(); });
+      this.next.addEventListener("click", () => { this.offset += 80; this.render(); if (this.next.disabled) this.previous.focus(); });
+      box.addEventListener("toggle", () => { if (box.open) this.render(); this.fit(); });
+    }
+    update(data, layout, title, hidden, legend) {
+      this.data = data; this.layout = layout; this.title = title; this.box.hidden = hidden; this.legend = legend;
+      if (this.box.open && !hidden) this.render();
+    }
+    render() {
+      const add = this.add, layout = this.layout;
+      const series = this.data.map((t, n) => ({ t, n })).filter(({ t }) => t.visible !== false && t.visible !== "legendonly" && Array.isArray(t.x) && Array.isArray(t.y));
+      const names = series.map(({ t, n }) => plain(t.name) || plain((this.legend || []).find((l) => (l.traces || []).includes(n))?.text) || "Series " + (n + 1));
+      const key = series.map(({ n }, i) => n + ":" + names[i]).join("|");
+      if (key !== this.key) {
+        const chosen = this.select.value;
+        this.select.replaceChildren(); add("option", { value: "", textContent: "All visible series" }, this.select);
+        series.forEach(({ n }, i) => add("option", { value: String(n), textContent: names[i] }, this.select));
+        this.select.value = series.some(({ n }) => String(n) === chosen) ? chosen : "";
+        this.key = key;
+      }
+      const rows = [];
+      series.forEach(({ t, n }, k) => {
+        if (this.select.value && String(n) !== this.select.value) return;
+        const axis = (a, fallback) => plain((layout[a[0] + "axis" + a.slice(1)] || {}).title?.text || fallback);
+        const label = (what, i) => Array.isArray(what) ? what[i] : what;
+        for (let i = 0; i < Math.min(t.x.length, t.y.length); i++) {
+          const x = t.x[i], y = t.y[i];
+          if (x == null || y == null || (typeof x === "number" && !Number.isFinite(x)) || (typeof y === "number" && !Number.isFinite(y))) continue;
+          const showValue = (v) => typeof v === "number" ? show(v) : plain(v);
+          const custom = label(t.customdata, i);
+          const info = plain(label(t.hovertemplate, i) || "%{text}").replace(/%\{(x|y|text|customdata(?:\[\d+\])?)(?::[^}]*)?\}/g, (_, v) => {
+            const value = v === "x" ? x : v === "y" ? y : v === "text" ? label(t.text, i) : /\[/.test(v) ? (custom || [])[+v.match(/\d+/)[0]] : custom;
+            return Array.isArray(value) ? value.map(showValue).join(", ") : showValue(value ?? "");
+          }).replace(/%\{[^}]+\}/g, "").trim();
+          const coordinate = (v, a) => {
+            const spec = layout[a[0] + "axis" + a.slice(1)] || {}, at = (spec.tickvals || []).indexOf(v);
+            return spec.ticktext ? at >= 0 ? plain(spec.ticktext[at]) : showValue(v) + " (plot coordinate; see Details for original units)" : showValue(v);
+          };
+          rows.push([names[k], String(i + 1), axis(t.xaxis || "x", "x") + ": " + coordinate(x, t.xaxis || "x"), axis(t.yaxis || "y", "y") + ": " + coordinate(y, t.yaxis || "y"), info]);
+        }
+      });
+      this.offset = Math.min(this.offset, Math.max(0, Math.floor((rows.length - 1) / 80) * 80));
+      this.table.replaceChildren();
+      add("caption", { textContent: this.title + ". Values of the visible graph." }, this.table);
+      const head = add("tr", {}, add("thead", {}, this.table));
+      ["Series", "Point", "Horizontal axis", "Vertical axis", "Details"].forEach((s) => add("th", { scope: "col", textContent: s }, head));
+      const body = add("tbody", {}, this.table);
+      rows.slice(this.offset, this.offset + 80).forEach((cells) => { const row = add("tr", {}, body); cells.forEach((s, i) => add(i === 0 ? "th" : "td", { ...(i === 0 ? { scope: "row" } : {}), textContent: s }, row)); });
+      this.previous.disabled = this.offset === 0; this.next.disabled = this.offset + 80 >= rows.length;
+      this.status.textContent = rows.length ? "Values " + (this.offset + 1) + "–" + Math.min(this.offset + 80, rows.length) + " of " + rows.length + "." : "No points are visible in this step.";
+      this.fit();
+    }
+  }
+
   // The page ---------------------------------------------------------------------------------
   function start(page, P) {
     const byId = (id) => document.getElementById(id), chart = byId("chart");
@@ -490,6 +572,8 @@
     let told = page.steps && page.steps.open ? 0 : null;     // the number of the step that is told, or null for the usual graph
     let step = guide ? 0 : null, chosen = null, large = 0, links = null;   // step 0 is the question, 1 to 4 open the pictures, 5 is the answer, null has no guide
     const brief = !!guide && guide.steps.length === 1;      // a second question opens all four pictures at once
+    const focus = {}, values = new Values(byId("values"), fit);
+    let focusNext = null, tellUI = null;
     if (page.ratio) {
       const row = make("label", { className: "scale" }, byId("scales"));
       scales = make("input", { type: "checkbox", checked: page.ratio === "on" }, row);
@@ -499,6 +583,8 @@
 
     function draw() {
       waiting = false;
+      const focused = focusNext || (document.activeElement && document.activeElement.dataset.focus);
+      focusNext = null;
       byId("title").textContent = guide && step !== null ? guide.question : scene.resolve(page.title);
       byId("story").textContent = scene.story(page.story);
       if (guide) lead();
@@ -558,11 +644,20 @@
       if (narrow !== null && narrow !== small) P.purge(chart);
       narrow = small;
       if (step !== 0) P.react(chart, data, layout, { responsive: true, displayModeBar: false, scrollZoom: false });
+      const axes = [...new Set(data.filter((t) => t.visible !== false && t.visible !== "legendonly").map((t) => {
+        const name = (a, fallback) => plain((layout[a[0] + "axis" + a.slice(1)] || {}).title?.text || fallback);
+        return name(t.xaxis || "x", "horizontal value") + " on the horizontal axis and " + name(t.yaxis || "y", "vertical value") + " on the vertical axis";
+      }))];
+      byId("chart-description").textContent = axes.join("; ") + ". Open View values to read the points with a keyboard.";
+      byId("chart-description").hidden = step === 0;
+      chart.setAttribute("aria-label", byId("title").textContent);
+      values.update(data, layout, byId("title").textContent + (page.clock ? ", " + page.clock.unit + " " + (state.year + (page.clock.zero || 0)) : ""), step === 0, legend);
       for (const row of rows) row.update();
       byId("story").hidden = !!one; if (one) byId("moves").hidden = true;
       byId("reset").disabled = !timer && state.year === first.year && state.name === first.name && (!scales || scales.checked === (page.ratio === "on"))
         && Object.keys(first.now).every((i) => first.now[i] === state.now[i]);
       fit();
+      if (focused && focus[focused] && !focus[focused].hidden && !focus[focused].disabled) focus[focused].focus();
     }
     // How to read the lines: every mark of the pictures, and what each line did
     function lines(shown) {
@@ -603,6 +698,7 @@
       box.replaceChildren();
       if (step === null) {
         const again = make("button", { type: "button", className: "plain", textContent: brief ? "Ask me again" : "Tell the story again" }, box);
+        remember(again, "guide-again");
         again.addEventListener("click", () => { home(); chosen = null; go(0); });
         return;
       }
@@ -622,8 +718,10 @@
       if (!(step === 4 && playing)) make("p", { className: "ask", textContent: now.ask }, box);
       if (step < 4) {
         const next = make("button", { type: "button", className: "go", textContent: "Show graph " + (step + 1) }, box);
+        remember(next, "guide-next");
         next.addEventListener("click", () => go(step + 1));
         const skip = make("button", { type: "button", className: "plain", textContent: "Show all" }, box);
+        remember(skip, "guide-skip");
         skip.addEventListener("click", () => go(null));
       }
     }
@@ -633,17 +731,30 @@
       box.hidden = !page.steps;
       if (!page.steps) return null;
       if (told !== null && !way.length) told = null;     // these numbers have no honest steps
-      box.replaceChildren();
-      const button = (text, act, more, parent) => { const b = make("button", { type: "button", textContent: text, ...more }, parent); b.addEventListener("click", act); return b; };
+      if (!tellUI) {
+        const button = (text, act, more, parent, key) => { const b = make("button", { type: "button", textContent: text, ...more }, parent); b.addEventListener("click", act); remember(b, key); return b; };
+        const offer = make("div", { className: "offer" }, box);
+        const start = button("Step by step", () => { stop(); told = 0; focusNext = "tell-next"; later(); }, { className: "go" }, offer, "tell-start");
+        const hint = make("span", {}, offer), texts = make("div", { className: "texts" }, box);
+        texts.setAttribute("aria-live", "polite"); texts.setAttribute("aria-atomic", "true");
+        const nav = make("div", { className: "nav" }, box);
+        const back = button("Back", () => { told -= 1; if (told === 0) focusNext = "tell-next"; later(); }, {}, nav, "tell-back");
+        const next = button("Next", () => { told = told === tellUI.last ? 0 : told + 1; later(); }, { className: "go" }, nav, "tell-next");
+        const count = make("span", {}, nav);
+        button("Whole graph", () => { told = null; focusNext = "tell-start"; later(); }, { className: "plain" }, nav, "tell-whole");
+        tellUI = { offer, start, hint, texts, nav, back, next, count, last: 0 };
+      }
+      const ui = tellUI;
+      ui.offer.hidden = told !== null; ui.texts.hidden = ui.nav.hidden = told === null;
       if (told === null) {
-        const row = make("div", { className: "offer" }, box), ready = way.length > 1;
-        button("Step by step", () => { stop(); told = 0; later(); }, { className: "go", disabled: !ready }, row);
-        make("span", { textContent: ready ? "See why the graph changed, one step after the other." : way.length || !page.steps.why ? "Move a slider first." : scene.resolve(page.steps.why) }, row);
+        const ready = way.length > 1;
+        ui.start.disabled = !ready;
+        ui.hint.textContent = ready ? "See why the graph changed, one step after the other." : way.length || !page.steps.why ? "Move a slider first." : scene.resolve(page.steps.why);
         return null;
       }
       told = Math.min(told, way.length - 1);
-      const texts = make("div", { className: "texts" }, box);
-      texts.setAttribute("aria-live", "polite");
+      const texts = ui.texts;
+      texts.replaceChildren();
       way.forEach(({ step: s, name, text }, i) => {
         const part = make("div", { className: "one" + (i === told ? " on" : "") }, texts);
         make("span", { className: "tag " + s.kind, textContent: name }, part);
@@ -651,17 +762,17 @@
         if (s.rule) make("p", { className: "rule", textContent: s.rule }, part);
       });
       if (way.length === 1) make("p", { className: "rule", textContent: "Now move a slider, and then press Next." }, texts.children[0]);
-      const nav = make("div", { className: "nav" }, box), end = told === way.length - 1;
-      button("Back", () => { told -= 1; later(); }, { disabled: told === 0 }, nav);
-      if (end && way.length > 1) button("Again", () => { told = 0; later(); }, {}, nav);
-      else button("Next", () => { told += 1; later(); }, { className: "go", disabled: end }, nav);
-      make("span", { textContent: told + 1 + " of " + way.length }, nav);
-      button("Whole graph", () => { told = null; later(); }, { className: "plain" }, nav);
+      const end = told === way.length - 1;
+      ui.last = way.length - 1; ui.back.disabled = told === 0;
+      ui.next.textContent = end && way.length > 1 ? "Again" : "Next";
+      ui.next.disabled = end && way.length === 1;
+      ui.count.textContent = told + 1 + " of " + way.length;
       return way[told];
     }
     function go(n) {
       const from = step;
       step = n;
+      focusNext = n === 0 ? "guide-choice" : n !== null && n < 4 ? "guide-next" : n === 4 ? "play" : n === null ? "guide-again" : "story";
       later();
       if (n !== null && n > 0 && n < 5 && from !== n && byId("title").scrollIntoView) byId("title").scrollIntoView({ block: "nearest" });
     }
@@ -669,6 +780,7 @@
       const cards = byId("cards"), pick_ = (i) => { chosen = i; go(brief ? 4 : 1); };
       guide.choices.forEach((c, i) => {
         const card = make("button", { type: "button" }, cards);
+        if (i === 0) remember(card, "guide-choice");
         make("b", { textContent: i + 1 + ". " + c.name[0].toUpperCase() + c.name.slice(1) }, card);
         if (c.watch) make("span", { textContent: c.watch }, card);
         card.addEventListener("click", () => pick_(i));
@@ -721,6 +833,8 @@
       } catch (e) { /* a page of another address */ }
     }
     function make(tag, more, parent) { const e = Object.assign(document.createElement(tag), more); parent.appendChild(e); return e; }
+    function remember(element, key) { element.dataset.focus = key; focus[key] = element; }
+    byId("story").tabIndex = -1; remember(byId("story"), "story");
 
     for (const c of page.sliders) {
       const row = make("div", { className: "row " + (c.kind || "") }, byId("sliders"));
@@ -739,19 +853,26 @@
       const range = make("input", { type: "range", id: "s-" + c.letter, min: 0, max: c.values.length - 1, step: 1 }, row);
       const box = make("input", { type: "text", inputMode: "decimal", className: "box" }, row);
       box.setAttribute("aria-label", (c.words || c.letter) + ", type a number");
+      const hint = make("p", { className: "hint", id: "hint-" + rows.length }, row);
+      const error = make("p", { className: "error", id: "error-" + rows.length, hidden: true }, row);
+      error.setAttribute("aria-live", "polite"); box.setAttribute("aria-describedby", hint.id + " " + error.id);
+      const clear = () => { box.invalid = false; box.setAttribute("aria-invalid", "false"); error.hidden = true; error.textContent = ""; };
       const near = (x) => c.values.reduce((best, v, i) => (Math.abs(v - x) < Math.abs(c.values[best] - x) ? i : best), 0);
-      range.addEventListener("input", () => { state.now[c.letter] = c.values[+range.value]; pick(); later(); });
+      range.addEventListener("input", () => { clear(); state.now[c.letter] = c.values[+range.value]; pick(); later(); });
       box.addEventListener("change", () => {
+        const problem = numberProblem(box.value, c);
+        if (problem) { box.invalid = true; box.setAttribute("aria-invalid", "true"); error.textContent = problem + " The graph keeps its last valid value."; error.hidden = false; fit(); return; }
         const x = Number(box.value.replace(/\u2212/g, "-").replace(/,/g, ""));
-        if (Number.isFinite(x) && box.value.trim() && (!c.positive || x > 0)) state.now[c.letter] = Math.min(c.most ?? Infinity, Math.max(c.least ?? -Infinity, c.whole ? Math.round(x) : x));
+        clear(); state.now[c.letter] = x;
         pick(); later();
       });
-      rows.push({ update() {
+      rows.push({ clear, update() {
         const x = state.now[c.letter];
         const seen = c.date ? String(x) : show(x);
-        range.value = near(x); range.setAttribute("aria-valuetext", seen); box.value = seen;
+        range.value = near(x); range.setAttribute("aria-valuetext", seen); if (!box.invalid) box.value = seen;
         row.classList.toggle("moved", scene.moved([c.letter]).length > 0);
-        row.classList.toggle("asleep", !!c.needs && state.now[c.needs] === 0);   // "years of the shock" waits for a shock
+        hint.textContent = [c.fraction || c.share ? "Use a fraction: 0.2 means 20 percent." : c.whole ? "Use a whole number." : "", c.needs && state.now[c.needs] === 0 ? "Set " + c.needs + " first; this value takes effect when it is nonzero." : ""].filter(Boolean).join(" ");
+        hint.hidden = !hint.textContent;
       } });
     }
     let list = null;
@@ -778,6 +899,7 @@
       const row = make("div", { className: "row clock" }, byId("sliders"));
       if (four) byId("sliders").prepend(row);
       const play = make("button", { type: "button", textContent: "\u25b6 Play" }, row);
+      remember(play, "play");
       const range = make("input", { type: "range", min: page.clock.first || 0, max: page.clock.last, step: 1 }, row);
       const word = make("span", { className: "box" }, row);
       range.setAttribute("aria-label", page.clock.unit);
@@ -799,33 +921,39 @@
       const word = make("span", {}, label);
       const range = make("input", { type: "range", id: "decision", min: 0, max: g.values.length - 1, step: 1 }, row);
       const box = make("input", { type: "text", inputMode: "decimal", className: "box" }, row);
+      const error = make("p", { className: "error", id: "decision-error", hidden: true }, row);
+      error.setAttribute("aria-live", "polite"); box.setAttribute("aria-describedby", error.id);
+      const clear = () => { box.invalid = false; box.setAttribute("aria-invalid", "false"); error.hidden = true; error.textContent = ""; };
       const go = make("button", { type: "button", id: "go" }, byId("sliders"));
       box.setAttribute("aria-label", g.words + ", type a number");
       const least = g.values[0], most = g.values[g.values.length - 1];
       const near = (x) => g.values.reduce((best, v, i) => (Math.abs(v - x) < Math.abs(g.values[best] - x) ? i : best), 0);
       const set = (x) => { state.now[g.letters[state.year]] = x; range.value = near(x); box.value = show(x); };
       const typed = () => {
-        if (state.year >= g.letters.length) return;
+        if (state.year >= g.letters.length) return false;
+        const problem = numberProblem(box.value, { least, most });
+        if (problem) { box.invalid = true; box.setAttribute("aria-invalid", "true"); error.textContent = problem; error.hidden = false; fit(); return false; }
         const x = Number(box.value.replace(/\u2212/g, "-").replace(/,/g, ""));
-        set(box.value.trim() && Number.isFinite(x) ? Math.min(most, Math.max(least, x)) : state.now[g.letters[state.year]]);
+        clear(); set(x); return true;
       };
-      range.addEventListener("input", () => set(g.values[+range.value]));
+      range.addEventListener("input", () => { clear(); set(g.values[+range.value]); });
       box.addEventListener("change", typed);
-      box.addEventListener("keydown", (e) => { if (e.key === "Enter") { typed(); go.click(); } });
+      box.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); go.click(); } });
       go.addEventListener("click", () => {
+        if (!typed()) return;
         const last = state.now[g.letters[state.year]];
         state.year += 1;
         if (state.year < g.letters.length) state.now[g.letters[state.year]] = last;   // the next year begins with the rate of this year
         later();
       });
       byId("reset").textContent = "Play again";
-      rows.push({ update() {
+      rows.push({ clear, update() {
         const over = state.year >= g.letters.length;
         row.hidden = go.hidden = over;
         if (over) return;
         word.textContent = " " + g.words;
         go.textContent = "Decide for year " + (state.year + 1);
-        set(state.now[g.letters[state.year]]);
+        if (!box.invalid) set(state.now[g.letters[state.year]]);
       } });
     }
     function home() {                              // the picture that the graph opened with, also when it opened with a change
@@ -833,6 +961,7 @@
       Object.assign(state, first, { now: { ...first.now } });
       if (list) list.value = "";
       if (scales) scales.checked = page.ratio === "on";
+      rows.forEach((r) => { if (r.clear) r.clear(); });
       if (told !== null) told = 0;
       later();
     }

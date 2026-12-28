@@ -456,7 +456,7 @@ class Drawing:
                     "letter": i,
                     "words": self.meaning.get(i, ""),
                     "values": values,
-                    "positive": bool(values[0] > 0),
+                    "positive": self.model.only_positive or i in self.model.positive,
                     "kind": "" if not along else "along" if i in along else "shift",
                 }
                 | self._ends_of(i)
@@ -465,7 +465,7 @@ class Drawing:
 
     def _ends_of(self, i: str) -> dict:
         """What a student can type beside a slider, and the shock that the slider waits for."""
-        low, high = (-0.999, 0.999) if i in self.model.parts else (None, None)
+        low, high = (None, None)
         if limit := self.model.share_limit(i):
             low, high = 0, limit
         if i in self.model.limits:
@@ -477,6 +477,8 @@ class Drawing:
             "least": low,
             "most": high,
             "needs": self.model.waits.get(i),
+            "fraction": i in self.model.parts,
+            "share": bool(self.model.share_limit(i)),
         }
         return {k: v for k, v in ends.items() if v is not None}
 

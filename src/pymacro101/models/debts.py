@@ -350,7 +350,7 @@ class Lender(Model):
         "gift": (0, 100, "It is a number of units."),
         "G": (0, 700, "It is a number of units."),
         "T": (0, 700, "It is a number of units."),
-        "B": (0, 7000, "It is a number of units."),
+        "B": (-3500, 7000, "It is net debt in units; a negative number is government savings."),
     }
     meaning = Debt.meaning | {
         "first": "debt of the blue government today",

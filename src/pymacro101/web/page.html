@@ -53,7 +53,9 @@
   .row { display: grid; grid-template-columns: minmax(150px, 240px) 1fr 78px; gap: 12px; align-items: center; min-height: 36px; }
   .row label span { color: #595959; } .row.moved label b { color: #1d5fb4; }
   .four .row.moved label b { color: #0b6e57; } .row.along.moved label b, #equations b.along { color: #b34a00; } .row.shift.moved label b, #equations b.shift { color: #0b6e57; }
-  .row.asleep { opacity: 0.4; } .row.switch { grid-template-columns: auto 1fr; justify-content: start; } .row.switch input { width: 18px; height: 18px; margin: 0; }
+  .row .hint, .row .error { grid-column: 1 / -1; margin: 0; font-size: 13px; color: #595959; }
+  .row .error { color: #a12622; } input[aria-invalid=true] { border-color: #a12622; }
+  .row.switch { grid-template-columns: auto 1fr; justify-content: start; } .row.switch input { width: 18px; height: 18px; margin: 0; }
   .row.place select { grid-column: 2 / -1; }
   input[type=range] { width: 100%; height: 28px; margin: 0; accent-color: #1d5fb4; }
   .box { width: 100%; font: inherit; text-align: right; padding: 3px 6px; border: 1px solid #c9c9c9; border-radius: 5px; color: inherit; background: #fff; }
@@ -77,6 +79,14 @@
   #tell .texts { display: grid; margin-bottom: 8px; } #tell .one { grid-area: 1 / 1; visibility: hidden; } #tell .one.on { visibility: visible; } #tell p { margin: 6px 0 0; } #tell .rule { color: #595959; font-size: 14px; }
   .tag { display: inline-block; padding: 2px 12px; border-radius: 12px; font-weight: 600; background: #eef0f3; } .tag.shift, .tag.turn { background: #dff2ec; color: #0b6e57; } .tag.along { background: #fdebdd; color: #a84200; } .tag.gap { background: #f6efd6; color: #6b5400; }
   :focus-visible { outline: 2px solid #1d5fb4; outline-offset: 2px; }
+  #chart-description { margin: 4px 0; color: #595959; font-size: 13px; }
+  #values { margin: 8px 0; } #values summary { cursor: pointer; color: #1d5fb4; }
+  #values label { display: block; margin: 6px 0; } #values select { max-width: 100%; }
+  #values .scroll { overflow-x: auto; max-height: 360px; }
+  #values table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+  #values caption { text-align: left; margin: 6px 0; font-weight: 600; }
+  #values th, #values td { border: 1px solid #c9c9c9; padding: 5px 8px; text-align: left; }
+  #values .nav { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
   @media (max-width: 559px) {
     body { padding: 10px; } #story { min-height: 66px; }
     .row { grid-template-columns: 1fr 78px; gap: 0 10px; margin-bottom: 4px; }
@@ -92,7 +102,9 @@
 <div id="chain" hidden></div>
 <div id="legend" hidden></div>
 <div id="moves" hidden></div>
-<div id="chart"></div>
+<p id="chart-description"></p>
+<div id="chart" role="img" aria-describedby="chart-description"></div>
+<details id="values"></details>
 <div id="tell" hidden></div>
 <div id="guide" hidden></div>
 <div id="closer" hidden></div>

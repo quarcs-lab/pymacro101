@@ -44,6 +44,12 @@ island.change(s=0.3).plot(steps=True)           # a change, told step by step
 - `country` needs the name of its graph.
 - A mistake gives a message that names the right words. Read it, and try again.
 
+### Reading and entering values
+
+In the updated graphs, **View values** opens the visible points as a table. It follows your current sliders, country, year, and teaching step. Choose one series or all of them; **Previous values** and **Next values** move through long lists. Hidden graphs and future game shocks stay hidden. A description above the graph names its axes.
+
+Tab moves between controls. Arrow keys move a focused slider, and Enter activates a focused button. The number box beside a slider accepts precise values. A fraction such as `0.2` means 20 percent where the input is a share. An invalid entry stays visible with an explanation, and the graph keeps its last valid value until you correct it or move its slider. A conditional input explains which other number must be nonzero before it has an effect.
+
 These calls are refused, and this is why:
 
 | Refused | Why |

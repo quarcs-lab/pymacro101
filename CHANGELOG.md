@@ -1,5 +1,16 @@
 # Changes
 
+## 0.25.1
+
+- Parameter constraints now apply to constructors, typed assignments, keyword changes, sweeps, and scheduled simulation values. Invalid inputs get the same explanation through each interface.
+- Exported Python starts at the model's selected equilibrium, checks solver convergence and equation residuals, and leaves stocks and outputs at the same final date as `simulate()`.
+- Teaching-step buttons keep keyboard focus. Graphs provide a live **View values** table for visible series and points, with keyboard navigation through longer lists.
+- Invalid numbers in graph controls produce an accessible explanation and preserve the last valid experiment. Conditional controls explain their dependency at full text contrast.
+- Four-panel print exports keep both rows of the legend inside the image.
+- All 20 lessons keep explanations closed in Colab, provide spaces for predictions and reasons, and end with a transfer question and instructor discussion notes.
+- Added mathematical, lesson, export, and real-browser regression checks; browser checks run in CI.
+- All Colab notebooks are updated to the immutable commit for this release after the library is published.
+
 ## 0.25.0
 
 - **New:** the button **Step by step** in the graphs of the main models, or `.plot(steps=True)`. Move one slider and press **Next**. The graph explains the change in small steps: a line shift (green), the gap at the old point, a movement along a line (orange), and the new equilibrium. A turn of a line has its own name. When a model has years, the steps go on year by year. When a movement along a line would not be true, the step is left out.

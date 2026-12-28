@@ -113,7 +113,7 @@ def pages_are_good() -> list[str]:
             elif parts.fragment and goal in pages and unquote(parts.fragment) not in pages[goal].names:
                 bad.append(f"{short}: {link} has no such place")
     for lesson in LESSONS:
-        answers = sum(c.count("**What happened?**") for c in NOTEBOOKS[lesson] if isinstance(c, str))
+        answers = sum(c.count('<details class="pm-answer">') for c in NOTEBOOKS[lesson] if isinstance(c, str))
         page = pages.get(SITE_FOLDER / "lessons" / f"{lesson}.html")
         if page and page.answers != answers:
             bad.append(f"lessons/{lesson} has {page.answers} closed answers and not {answers}")

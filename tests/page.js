@@ -15,6 +15,7 @@ class Part {                                       // the few abilities of a pag
   addEventListener(what, act) { (this.heard[what] ||= []).push(act); }
   tell(what) { if (!this.disabled) for (const act of this.heard[what] || []) act({}); }
   click() { this.tell("click"); }
+  focus() { document.activeElement = this; }
 }
 let parts, waiting;
 global.document = {

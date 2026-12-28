@@ -29,6 +29,7 @@ import build_llms
 import plotly.graph_objects as go
 from build_notebook import AGAIN, INSTALL, NOTEBOOKS
 from edition import BEFORE, KEPT, VERSION
+from lesson_text import answer_boxes
 from reference_content import COMMANDS as COMMAND_WORDS
 from reference_content import TOOLS as TOOL_WORDS
 from site_content import COLAB, EXAMPLES, LESSONS, LIVE, MACRO102, MODELS, REPO, TOPICS
@@ -252,14 +253,6 @@ def icon(name: str) -> str:
 # The pages -----------------------------------------------------------------------------------------
 
 DROP = ("[![Open In Colab]", "You need no Python for this.", "Google may say", "This is a **notebook**")
-# A paragraph after an answer can lead on to the next graph. Then it has to stay visible.
-LEADS = re.compile(
-    r"^(And )?[Hh]ere (is|are) |^Now (see|put|the trouble|look at one)\b|^On a second|^At last|^And a surprise|"
-    r"[Tt]he next (graph|cell)|the next graph is"
-)
-LAST = re.compile(
-    r"^(The graph of your|Every table|Test it|The library agrees|The same way of|The same change|You can also)"
-)
 NOTE = """::: {.pm-note}
 **How to use this page.** Read the question, say your answer aloud, and then move a slider. After that, open the box *What happened?*. A wrong prediction is useful, because it shows you where the model surprises you. To change the code, open the lesson in Google Colab. You need nothing on your computer.{more}
 :::
@@ -269,25 +262,8 @@ NOTE = """::: {.pm-note}
 
 def hide_answers(text: str, code_follows: bool) -> str:
     """Put each answer into a box that opens with a click, so that students predict first."""
-    parts = text.split("\n\n")
-    out: list[str] = []
-    inside = False
-    for i, part in enumerate(parts):
-        if part.startswith("**What happened?**"):
-            if inside:
-                out.append(raw("</div></details>"))
-            out.append(raw('<details class="pm-answer"><summary>What happened?</summary><div>'))
-            part, inside = part.removeprefix("**What happened?**").strip(), True
-        elif inside:
-            last = i == len(parts) - 1 and code_follows
-            leads_on = LEADS.search(part) or (last and (LAST.match(part) or part.endswith(":")))
-            if part.startswith(("**", "#")) or leads_on:
-                out.append(raw("</div></details>"))
-                inside = False
-        out.append(part)
-    if inside:
-        out.append(raw("</div></details>"))
-    return "\n\n".join(out)
+    text = answer_boxes(text, code_follows)
+    return re.sub(r'^<details class="pm-(?:answer|instructor)"><summary>.*?</summary>$|^</details>$', lambda m: raw(m[0]).strip(), text, flags=re.M)
 
 
 def lesson_page(name: str) -> str:

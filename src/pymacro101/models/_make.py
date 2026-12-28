@@ -13,12 +13,11 @@ def fast(kind, name: str, numbers: dict[str, float], equations: list[str] | None
 
     class Rules:
         meaning, parts, limits, switches = kind.meaning, kind.parts, kind.limits, kind.switches
+        positive = kind.positive
+        whole = kind.whole
         only_positive = False
 
     checked = {i: kind._number(Rules, i, v) for i, v in numbers.items()}
-    for i in kind.positive:
-        if i in checked and checked[i] <= 0:
-            raise ValueError(f"{i} ({kind.meaning[i]}) has to be larger than zero, not {checked[i]:g}.")
     return kind(write(checked, equations or kind.rows), name)
 
 

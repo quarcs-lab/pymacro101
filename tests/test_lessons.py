@@ -1,0 +1,48 @@
+"""The student can predict before opening an explanation, in both notebook and site sources."""
+
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from build_notebook import NOTEBOOKS  # noqa: E402
+from build_site import hide_answers  # noqa: E402
+from lesson_text import OPEN, TRANSFER, answer_boxes  # noqa: E402
+
+
+@pytest.mark.parametrize("name", NOTEBOOKS)
+def test_answers_are_closed_and_predictions_stay_outside_them(name):
+    assert name in TRANSFER
+    words = [c for c in NOTEBOOKS[name] if isinstance(c, str)]
+    assert any(OPEN in c for c in words)
+    for cell in words:
+        assert cell.count("<details") == cell.count("</details>"), name
+        assert not re.search(r"<details[^>]*\bopen\b", cell)
+        for answer in re.findall(r'<details class="pm-answer">(.*?)</details>', cell, re.S):
+            assert "**Predict" not in answer
+            assert "My prediction" not in answer
+            assert not re.search(r"^## ", answer, re.M)
+        visible = re.sub(r"<details.*?</details>", "", cell, flags=re.S)
+        if "**Predict:" in visible:
+            assert "My prediction" in visible
+    assert "Explain a new case" in words[-1]
+    assert 'class="pm-instructor"' in words[-1]
+
+
+def test_next_question_and_code_introduction_are_not_hidden_with_the_answer():
+    text = "**What happened?** First answer.\n\nMore explanation.\n\n**Predict:** A new case.\n\nThe next graph is below:"
+    made = answer_boxes(text, code_follows=True, record=True)
+    answer, after = made.split("</details>")
+    assert "More explanation." in answer
+    assert "Predict" in after and "My prediction" in after and "The next graph" in after
+    assert made.count("<details") == 1
+
+
+def test_site_keeps_markdown_inside_a_single_disclosure():
+    notebook = answer_boxes("**What happened?** Some **important** words.\n\n**Predict:** Next?", True)
+    page = hide_answers(notebook, True)
+    assert page.count('<details class="pm-answer">') == 1
+    assert "```{=html}\n</details>\n```" in page
+    assert "Some **important** words." in page

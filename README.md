@@ -304,6 +304,9 @@ pip install "pymacro101[print] @ git+https://github.com/quarcs-lab/pymacro101@93
 uv sync
 uv run pytest
 uv run ruff check
+uv sync --group browser                 # real-browser regression tests
+uv run playwright install chromium
+uv run pytest tests/test_browser.py
 uv run python tools/build_notebook.py     # after a change to a notebook
 uv run python tools/build_reference_notebooks.py   # after a change to the help of a function
 uv run python tools/build_site.py && quarto render docs   # the website, in docs/_site
@@ -323,6 +326,10 @@ A change of the library does not reach the notebooks by itself. This is on purpo
 6. Open some notebooks in Google Colab, and run them from the first cell to the last.
 
 A notebook can only use functions of the version that it loads. So move them to the new version before a lesson uses a new function. The small notebooks in `notebooks/reference` show the help of the library, so finish all steps soon after a change of this help.
+
+To validate a future release in Colab before publishing, build a wheel with `uv build`, upload it to a temporary Colab runtime, and install that wheel before importing the library. Replace the lesson's pinned installation cell with this wheel installation for the development check. Verify the public notebook links again after publishing and repinning.
+
+Version tags build release artifacts in GitHub Actions. PyPI publishing is a separate manual run of the **Release** workflow: choose a version tag and enable `publish_to_pypi` after configuring Trusted Publishing. A GitHub release does not require PyPI publishing.
 
 ## License
 

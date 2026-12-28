@@ -141,7 +141,7 @@ def test_the_python_program_gives_the_numbers_of_the_graph():
         (pm.jobs(), {"u_star": "u*"}),
     ):
         space = {}
-        exec(repr(model.python(years=6)), space)
+        exec(repr(model.python(years=5)), space)
         table = model.simulate(years=5).data
         for name, letter in letters.items():
             wanted = table[letter].iloc[-1] if letter in table else model[letter]

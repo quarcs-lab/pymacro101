@@ -13,13 +13,14 @@ from pathlib import Path
 
 import edition
 import nbformat
+from lesson_text import prepare
 from nbclient import NotebookClient
 from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
 
 FOLDER = Path(__file__).resolve().parents[1] / "notebooks"
 INSTALL = f"# Version {edition.VERSION} of the library, always the same one\n%pip install -q {edition.SOURCE}\n\nimport pymacro101 as pm"
 
-HOW = "You need no Python for this. Press the ▶ button at the left of each gray cell, from top to bottom. Read the question first, say your answer aloud, and then move a slider. A wrong prediction is useful, because it shows you where the model surprises you. At the end of a line, `.plot()` opens a graph, and `.table()` shows numbers."
+HOW = "You need no Python for this. Press the ▶ button at the left of each gray cell, from top to bottom. Read the question first, record your prediction and reason on paper or in the My prediction space (double-click the text to edit it), and then move a slider. Only after trying it, open What happened? to discuss the explanation. A wrong prediction is useful, because it shows you where the model surprises you. At the end of a line, `.plot()` opens a graph, and `.table()` shows numbers. Where a graph offers View values, open it to read the plotted numbers without hovering."
 
 AGAIN = f"This cell always loads version {edition.VERSION} of the library, so the graphs keep their numbers. Do you see an error? Then choose **Runtime** and **Restart session and run all**."
 
@@ -4030,6 +4031,7 @@ NOTEBOOKS = {
     "money-trade-and-the-world": WORLD,
     "models-and-real-countries": REAL,
 }
+NOTEBOOKS = {name: prepare(rows, name) for name, rows in NOTEBOOKS.items()}
 
 
 def build(rows: list) -> nbformat.NotebookNode:

@@ -218,6 +218,7 @@ class Model:
         self._numbers = {i: clean(v) for i, v in eq.numbers_of(self._lines).items()}
         # the words that a student types after # come first
         self.meaning = {x.name: x.meaning or type(self).meaning.get(x.name, "") for x in self._lines if x.name}
+        self._numbers = {i: self._number(i, v) for i, v in self._numbers.items()}
         self._solve()
 
     def _solve(self) -> None:
@@ -297,7 +298,7 @@ class Model:
             raise ValueError(f"{what} has to be a number, not {value!r}.") from None
         if not abs(number) < float("inf"):
             raise ValueError(f"{what} has to be a normal number, not {number}.")
-        if self.only_positive and number <= 0:
+        if (self.only_positive or letter in getattr(self, "positive", ())) and number <= 0:
             raise ValueError(f"{what} has to be larger than zero, not {show(number)}.")
         if letter in self.parts and not abs(number) < 1:
             raise ValueError(
@@ -309,6 +310,8 @@ class Model:
             raise ValueError(f"{what} is a part of a whole, so it goes from 0 to {show(limit)}.{why}")
         if letter in self.switches and number not in (0, 1):
             raise ValueError(f"{what} is a switch, so it is True or False.")
+        if letter in getattr(self, "whole", ()) and not number.is_integer():
+            raise ValueError(f"{what} has to be a whole number, not {show(number)}.")
         if letter in self.limits:
             low, high, why = self.limits[letter]
             if (low is not None and number < low) or (high is not None and number > high):
@@ -415,11 +418,16 @@ class Model:
         return Maths(rows)
 
     def python(self, years: int | None = None, **months) -> Code:
-        """The Python program that does the same calculation, without this library."""
+        """The Python program that does the same calculation, without this library.
+
+        years: the final year, as in simulate(years=5). A model that counts months also takes months.
+        The final stocks and outputs all belong to that period. Simultaneous equations need SciPy as well as NumPy;
+        both are available in Google Colab. The program checks that the equations were solved successfully.
+        """
         years = self._how_long(years, months)
         if months:
             raise TypeError(f"python() needs only the number of {self.time}s, such as python({self.time}s=50).")
-        years = 50 if years is None else int(years)
+        years = 50 if years is None else whole_number(years, self.time)
         lines = eq.read(self._text())
         numbers = eq.numbers_of(lines)
         plan = {i: p | {"rest": numbers.get(p.get("rest"), p.get("rest"))} for i, p in self._plan().items()}
@@ -824,7 +832,7 @@ class Model:
                 raise ValueError(
                     f"Write a shock with its years, for example {self._keyword(self.inputs[0])}={{1: 2}}. You can use: {self._keywords_said()}."
                 )
-            plan[letter] = {"years": {str(int(t)): float(v) for t, v in when_and_how.items()}, "rest": None if letter in eq.moves(self._lines) else self[letter]}
+            plan[letter] = {"years": {str(int(t)): self._number(letter, v) for t, v in when_and_how.items()}, "rest": None if letter in eq.moves(self._lines) else self[letter]}
         stocks = [i for i in eq.moves(self._lines) if not i.startswith("past ")]
         path = Engine(self._lines, self._numbers, plan).path(self._numbers, years)
         main = {y for _, y in self.axes if not y.endswith("*")} | set(self.columns)
@@ -1099,6 +1107,8 @@ def _neighbors(m: Model, letters: tuple[str, ...]) -> list[Model]:
             new[letter] = clean(v * factor) if v else (0.5, -0.4, 0.9)[(n + i) % 3]
             if letter in m.parts and not abs(new[letter]) < 1:
                 new[letter] = v / 2
+            if letter in m.whole:
+                new[letter] = float(round(new[letter]))
             if letter in m.limits:
                 low, high, _ = m.limits[letter]
                 new[letter] = min(

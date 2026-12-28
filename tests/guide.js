@@ -16,6 +16,7 @@ class Part {
   after() {}
   addEventListener(what, act) { (this.heard[what] ||= []).push(act); }
   tell(what) { for (const act of this.heard[what] || []) act({}); }
+  focus() { document.activeElement = this; }
 }
 const parts = {}, waiting = [];
 const inside = (e) => [e, ...e.children.filter((c) => c instanceof Part).flatMap(inside)];

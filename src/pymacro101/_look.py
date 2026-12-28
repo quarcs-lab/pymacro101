@@ -79,7 +79,7 @@ def save(graph, file: str | Path, height: float | None = None) -> Path:
         width=PRINT_WIDTH,
         height=(height or (5.6 if four else 3.6)) * 96,
         font_size=small,
-        margin={"l": 40, "r": 26, "t": 62, "b": 44} if four else {"l": 52, "r": 76, "t": max(key) + 18 if key else 14, "b": 44},
+        margin={"l": 40, "r": 26, "t": max(62, max(key) + 18) if key else 62, "b": 44} if four else {"l": 52, "r": 76, "t": max(key) + 18 if key else 14, "b": 44},
     )  # fmt: skip
     for trace in fig.data:
         if trace.type == "scatter" and trace.line.width:

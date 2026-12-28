@@ -14,7 +14,7 @@ Each lesson repeats three steps.
 2. **Try this.** They move a slider or run a line of code.
 3. **What happened?** They compare the answer with their prediction.
 
-On this website, the answers are closed until somebody clicks. In the Colab notebooks, they are open. So the website is better for a prediction in class, and the notebook is better for work with code.
+On this website and in the Colab notebooks, explanations stay inside **What happened?** until somebody opens them. Have students record a prediction and a reason before trying the graph, then compare both with the explanation. They can use paper or double-click the notebook's **My prediction** space to edit the text. Each lesson ends with **Explain a new case**, followed by closed instructor discussion notes. Use it to check whether students can transfer the idea to a new situation.
 
 ## An order for the lessons
 
@@ -32,6 +32,7 @@ The lessons follow the topics of a first course. The order is a suggestion, and 
 - **Go through a change step by step.** Move one slider, press **Step by step**, and ask before each **Next**: which line shifts, and where is the new equilibrium? `pm.shocks().change(e=3).plot(steps=True)` opens a graph in this way. [This table](graphs-and-tables.qmd#steps) explains the words and the colors.
 - **Keep only the sliders that you need.** `pm.saving().plot("rest", sliders=["s"])` leaves one.
 - **Use a country that students know.** Most models take a country, such as `pm.cycle(country="Peru").plot()`. Graphs of the world have a list of countries.
+- **Read values with a keyboard.** In the updated graphs, **View values** opens a table of visible points. Choose a series and use **Next values** for longer lists. It follows the sliders, country, year, comparisons, and teaching steps. Students do not need to hover. Conditional controls explain which other input activates them, and an invalid typed value gives a message while the graph keeps its last valid value.
 
 Every [model page](models/index.qmd) has all graphs of one model. You can project it without any code.
 
@@ -59,7 +60,7 @@ A picture needs Google Chrome and two more packages:
 pip install "pymacro101[print] @ git+https://github.com/quarcs-lab/pymacro101@937e85b4fb4bc487aab3302684615af1aca708c4"
 ```
 
-`pm.saving(k=1).python()` gives the same calculation in plain Python. This is useful for a class that also learns to program.
+`pm.saving(k=1).python()` gives the same calculation in plain Python. This is useful for a class that also learns to program. In the updated export, `python(years=5)` ends with every variable at year 5, matching `simulate(years=5)`. Programs with simultaneous equations import NumPy and SciPy, which Colab supplies. They start at the equilibrium selected by the model and report a failed or inaccurate solve.
 
 ## The trend of real countries
 

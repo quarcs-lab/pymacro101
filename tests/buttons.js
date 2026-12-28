@@ -8,6 +8,7 @@ class Part {
   appendChild(e) { this.children.push(e); return e; } append(...all) { this.children.push(...all); } prepend(...all) { this.children = [...all, ...this.children]; }
   replaceChildren() { this.children = []; this.own = ""; } after() {}
   addEventListener(what, act) { (this.heard[what] ||= []).push(act); } tell(what) { for (const act of this.heard[what] || []) act({}); }
+  focus() { document.activeElement = this; }
 }
 const parts = {}, waiting = [], inside = (e) => [e, ...e.children.filter((c) => c instanceof Part).flatMap(inside)];
 global.document = { body: { clientWidth: 800, scrollHeight: 600 }, createElement: (t) => new Part(t), getElementById: (id) => (parts[id] ||= new Part("div")) };
@@ -19,7 +20,8 @@ start(page, { react: (chart, data, layout) => { picture = { data, layout }; }, p
 const seen = [];
 function look(what) {
   while (waiting.length) waiting.shift()();
-  const on = inside(get("tell")).find((e) => e.className === "one on"), buttons = inside(get("tell")).filter((e) => e.tag === "button");
+  const shown = (e) => e.hidden ? [] : [e, ...e.children.filter((c) => c instanceof Part).flatMap(shown)];
+  const on = shown(get("tell")).find((e) => e.className === "one on"), buttons = shown(get("tell")).filter((e) => e.tag === "button");
   seen.push({ what, name: on ? on.children[0].textContent : null, buttons: buttons.map((b) => b.textContent + (b.disabled ? " (off)" : "")), story: !get("story").hidden, equations: get("equations").innerHTML, panels: [...new Set(picture.data.filter((t) => t.visible !== false).map((t) => t.xaxis))].sort() });
 }
 const press = (words) => { inside(get("tell")).find((e) => e.tag === "button" && e.textContent === words).tell("click"); look(words); };

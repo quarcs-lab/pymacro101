@@ -49,6 +49,7 @@ TYPED = str.maketrans(
 TAKEN = {
     "np",
     "year",
+    "month",
     "range",
     "print",
     "min",
@@ -56,6 +57,8 @@ TAKEN = {
     "guess",
     "distance",
     "fsolve",
+    "root",
+    "solution",
 }  # words that the Python program uses
 FRACTIONS = {"½": "(1/2)", "⅓": "(1/3)", "⅔": "(2/3)", "¼": "(1/4)", "¾": "(3/4)", "⅕": "(1/5)", "⅖": "(2/5)"}
 SMALL = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
@@ -768,7 +771,7 @@ def python(
     unit: str = "year",
 ) -> str:
     """The Python program that does the same calculation. A plan names the years in which a shock comes."""
-    _, order = solve([x for x in lines if not (x.name or "").startswith("next ")], numbers)
+    found, order = solve([x for x in lines if not (x.name or "").startswith("next ")], numbers)
     later = [x for x in lines if (x.name or "").startswith("next ")]
     code: list[tuple[str, str]] = []
     needs_solver = False
@@ -779,11 +782,11 @@ def python(
             last = shock["last"]
             until = _write_name(last, "python") if isinstance(last, str) else str(last)
             when = (
-                f"year == {last}"
+                f"{unit} == {last}"
                 if last == shock["first"]
-                else f"year >= {shock['first']}"
+                else f"{unit} >= {shock['first']}"
                 if last == ALWAYS
-                else f"{shock['first']} <= year <= {until}"
+                else f"{shock['first']} <= {unit} <= {until}"
             )
             size = show(numbers[x.name])
             timed.append((f"{_write_name(x.name, 'python')} = {size} if {when} else {show(shock['rest'])}", x.meaning))
@@ -817,22 +820,24 @@ def python(
                     "",
                 )
             )
-            body.append(
-                (
-                    f"{words}{',' if len(names) == 1 else ''} = root(distance, {[1] * len(names)}).x",
-                    "solve them together",
-                )
-            )
+            seed = "[" + ", ".join(show(found[n]) for n in names) + "]"
+            body += [
+                (f"solution = root(distance, {seed}, method='lm')", "start near the answer selected by the model"),
+                ("if not solution.success or not np.isfinite(solution.x).all() or not np.allclose(distance(solution.x), 0, rtol=0, atol=1e-8 * max(1, np.max(np.abs(solution.x)))):", ""),
+                (f"    raise ValueError('Could not solve for {words}. Check the equations and the starting values.')", ""),
+                (f"{words}{',' if len(names) == 1 else ''} = solution.x", "solve them together"),
+            ]
     needs_numpy = any("np." in c for c, _ in body)
     steps = moves(lines)
     if steps:
         body = [("    " + c, m) for c, m in [*timed, *body]]
-        code.append((f"for {unit} in range({years}):", ""))
+        code.append((f"for {unit} in range({years + 1}):", f"from {unit} 0 through {unit} {years}"))
         code += body
+        code.append((f"    if {unit} < {years}:", "advance only before the final period"))
         for letter, (how, through) in steps.items():
             now, then = _write_name(letter, "python"), _write_name(through, "python")
             code.append(
-                (f"    {now} = {now} + {then}" if how == "add" else f"    {now} = {then}", f"go to the next {unit}")
+                (f"        {now} = {now} + {then}" if how == "add" else f"        {now} = {then}", f"go to the next {unit}")
             )
     else:
         code += body

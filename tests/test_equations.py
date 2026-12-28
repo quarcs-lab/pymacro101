@@ -92,7 +92,8 @@ def test_python_gives_the_same_result(text, letter, value):
     made = pm.learn.model(text)
     space: dict = {}
     exec(repr(made.python(years=1)), space)  # the program of the library, not the text of a student
-    assert space[eq._write_name(letter, "python")] == pytest.approx(value)
+    expected = made.simulate(years=1).data[letter].iloc[-1] if eq.moves(made._lines) else value
+    assert space[eq._write_name(letter, "python")] == pytest.approx(expected)
 
 
 @pytest.mark.parametrize("text, words", MISTAKES)

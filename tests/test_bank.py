@@ -97,10 +97,11 @@ def test_a_high_rate_is_not_always_a_strict_bank():
     for (i, inflation), words in text.items():
         assert words in pm.policy(i=i, inflation=inflation).plot("strict").text
     four = pm.policy(i=[4, 3, 5, 9], inflation=[2, 2, 2, 7]).plot()
-    expected, real = four.figure.data[:2]
+    expected, real = [t for t in four.figure.data if t.type == "bar" and t.hoverinfo != "skip"]
     assert list(real.y) == [2, 1, 3, 2] and list(expected.base) == [2, 1, 3, 2] and list(expected.y) == [2, 2, 2, 7]
     assert four.text.endswith("?") and "this bank is strict" in move(four, i=12).text
-    assert list(pm.policy(i=[8, 2], inflation=[6, -1]).plot().figure.data[1].y) == [2, 3]
+    two = [t for t in pm.policy(i=[8, 2], inflation=[6, -1]).plot().figure.data if t.type == "bar" and t.hoverinfo != "skip"]
+    assert list(two[1].y) == [2, 3]
     for wrong in ({"i": [4]}, {"i": [4, 3], "inflation": [2]}, {"i": [4, -1]}, {"i": [4, 3], "a": -2}):
         with pytest.raises(ValueError):
             pm.policy(**wrong)
@@ -116,13 +117,13 @@ def test_new_tools_fill_the_hole():
     assert "Families buy 59 percent" in same and "new tools for 21 percent" in same
 
 
-@pytest.mark.parametrize(("delay", "gaps", "total"), [(0, [0, 0, 0, 0, 0, 0], "0"), (1, [0, -2, 2, 0, 0, 0], "4"), (2, [0, -2, 0, 2, 0, 0], "4")])  # fmt: skip
+@pytest.mark.parametrize(("delay", "gaps", "total"), [(0, [0, 0, 0, 0, 0, 0, 0, 0], "0"), (1, [0, -2, 2, 0, 0, 0, 0, 0], "4"), (2, [0, -2, 0, 2, 0, 0, 0, 0], "4")])  # fmt: skip
 def test_late_help(delay, gaps, total):
     graph = move(pm.policy(a=-2).plot("late"), delay=delay)
-    alone, helped, rate = (t for t in graph.figure.data)
-    assert list(helped.y) == near(gaps) and list(alone.y) == [0, -2, 0, 0, 0, 0]
-    assert [round(v, 9) for v in rate.y] == [3 if t == 1 + delay else 4 for t in range(6)]
-    assert f"All gaps together are {total} percent. Without any help, they are 2." in graph.text
+    alone, helped, rate = (t for t in graph.figure.data if t.line.dash != "dash")  # dashed: without the change
+    assert list(helped.y) == near(gaps) and list(alone.y) == [0, -2, 0, 0, 0, 0, 0, 0]
+    assert [round(v, 9) for v in rate.y] == [3 if t == 1 + delay else 4 for t in range(8)]
+    assert f"Without their signs, all gaps together are {total} percent, and 2 percent without any help." in graph.text
 
 
 @pytest.mark.parametrize(("a", "expected", "best", "room"), [(-10, 2, -2, 8), (-8, 2, 0, 8), (-2, 2, 0, 8), (3, 2, 0, 8), (-10, 0, -6, 4), (-10, 3, 0, 10)])  # fmt: skip
@@ -192,3 +193,31 @@ def test_the_rates_are_not_in_the_library(monkeypatch):
     monkeypatch.setattr(_data, "_download", broken)
     with pytest.raises(ConnectionError, match="run this cell again"):
         _data._monthly_rates.__wrapped__()
+
+
+def test_the_question_fits_the_numbers():
+    """Each question can be answered with the sliders of its graph."""
+    ends = {"Who fills the hole?": {"a": -2}, "How much of the hole is left?": {"a": -12}, "which bars change?": {"a": -2, "b": 0}, "Who buys less then?": {"a": 2}}  # fmt: skip
+    for question, numbers in ends.items():
+        assert pm.policy(**numbers).plot("parts").text.endswith(question)
+    assert "no rate closes the gap" in move(pm.policy(a=-2).plot(), b=0.0).text
+    assert "people pay 5 percent" in pm.policy(premium=3).plot().text
+    late = pm.policy(a=-2).plot("late")
+    for a, i, wrong in ((4, 3, True), (4, 6, False), (-2, 6, True), (-2, 3, False)):
+        assert ("wrong way" in move(late, a=float(a), i=float(i), delay=0.0).text) == wrong
+    assert "no help comes" in move(late, i=4.0).text
+
+
+@pytest.mark.parametrize("r", [0.0, 2.0, 5.0])
+def test_a_calm_year_has_the_normal_rate(r):
+    graph = move(pm.policy().plot("strict"), r=r)
+    real = [t for t in graph.figure.data if t.type == "bar" and t.hoverinfo != "skip"][-1]
+    assert real.y[0] == near(r)
+
+
+def test_the_steps_tell_the_shock_before_the_answer():
+    steps = move(pm.policy().plot(), a=-2.0, i=3.0).steps
+    names = [s["name"] for s in steps]
+    assert names.index("Shift of the spending line") < names.index("Shift of the central bank line")
+    ends = [s["text"] for s in steps if s["name"] == "New equilibrium"]
+    assert "would be" in ends[0] and "arrives" not in ends[0] and "arrives" in ends[1] and "output gap of 0 percent" in ends[1]  # fmt: skip

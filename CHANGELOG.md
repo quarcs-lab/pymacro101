@@ -1,5 +1,69 @@
 # Changes
 
+## 0.25.0
+
+- **New:** the button **Step by step** in the graphs of the main models, or `.plot(steps=True)`. Move one slider and press **Next**. The graph explains the change in small steps: a line shift (green), the gap at the old point, a movement along a line (orange), and the new equilibrium. A turn of a line has its own name. When a model has years, the steps go on year by year. When a movement along a line would not be true, the step is left out.
+- **New:** a story in four linked graphs, `pm.saving().plot("gifts", guide=True)`: which gift lasts, boats or ideas? It asks a question first, and the student chooses an answer. Then it opens one graph after the other, and at the end it answers the choice. A strip under the title shows one number for each graph, because each result enters the next graph. Green shows what changed, and orange shows the year, as in **Step by step**. Without `guide=True`, all four graphs stand there at once. On a phone, one graph at a time gets the whole width.
+- Below the four graphs, right before the sliders, one card for each graph shows its equations. Every letter has its number of the year below it, so the numbers move with the sliders and with **Play**.
+- A new notebook, "Which gift lasts: boats or ideas?", is a lesson with this story. It comes after the lessons on saving and on ideas.
+- **New:** every function has its own notebook, and every page of the reference has the button **Open in Colab**. The notebooks show the function alone: the question, the graph, the equations, a change, and all arguments. Now the ten commands of every model, such as `.plot()`, `.table()`, and `.compare()`, have a page and a notebook too.
+- **New page:** [Graphs and tables](https://quarcs-lab.github.io/pymacro101/graphs-and-tables.html) explains every argument of `.plot()` and `.table()`, says what cannot go together, and lists all graphs. The help of each model names all its graphs.
+- **Changed:** `.plot("rest", x="k", y="y")` is refused, because a graph with a name has its own axes. Before, the library left out `x` and `y` without a word. `.simulate(...).plot("k", steps=True)`, `.compare(...).plot("y")`, and a wrong letter in `.table(yeers=5)` get an answer in words.
+- **Fixed:** `pm.data("jobs").table(every=10)` shows every tenth row. Before, each number after `every=` showed all rows.
+
+### Economics corrected after a review of every model
+
+These lines were wrong in version 0.24.0. The number of the chapter comes first.
+
+- **Chapter 1:** `pm.growth()` with two islands shows the income of the second island in year 0, and not in year 30, when the mouse is on its line
+- **Chapter 2:** `pm.accounts()` says "sells less than it buys, and the difference is 4.8 percent of GDP", and no longer "sells 4.8 percent less". A GDP below zero gets a warning. GDP counts final goods.
+- **Chapter 3:** the rent of a tool falls when each person has more tools, and the words now say so also when tools and people change together. `.plot("extra")` asks about the first ten tools, because the last of 800 tools adds only 0.167. With other powers, the shares and the equations are those of the student. After a new equation, the words name it as a cause.
+- **Chapter 4 and all models with years:** a change of saving or wear leaves the curve of income as it is, and works only through the next years. Before, the words said that the whole curve moves. Income "with y = A k" has no resting point.
+- **Chapters 4 and 6:** in graphs of the long run, such as `pm.saving().plot(x="s", y="k*")` and `pm.jobs().plot(x="s", y="u*")`, no arrow follows the curve, because the way to the new resting point takes many years or months and is not on this curve. `pm.saving().change("y = A k^(1/2)")` says that k* and y* still come from the old equation.
+- **Chapter 4 and all models with years:** `.simulate(years=6, k={3: 4})` keeps the tools that are left after the storm. Before, the old number of tools came back in the next year. In `pm.economy()`, tools can be lost only in year 0, with `.change(K=800)`.
+- **Chapter 5:** `pm.ideas().plot("share")` has no slider for the growth of the population, because the picture compares islands and not years. With a share of zero, income stays, and does not fall by 100 percent. Beside a saving island, income takes another path after a change of research, but in the very long run it grows as fast as before. The axis shows fast growth in full.
+- **Chapter 6:** at a lower wage, some people stop working. The number of people with a job and the wage cannot fall below zero in `.check()`. The year with the lowest unemployment is the latest of equal years.
+- **Chapter 7:** In `pm.budget()`, the government takes coins out of use when taxes and new loans bring in more than it spends. An inflation below −100 percent has no answer. `pm.loan()` compares with what was agreed. The real rate of a country uses the exact rule. More money growth leaves the curve of prices as it is. `pm.budget()` says that prices fall because output grows faster than money, even when there are new coins. `pm.loan(expected=7)` asks for π = 12, and not for the 7 that everybody expects.
+- **Chapter 8:** `pm.cycle().plot(x="x", y="Y")` shows output of year 1, so 690.43 and not 670.32 at a gap of −2. `x=[4, 4]` has one year in which output falls. An unemployment rate below zero gets a warning. At a rate of zero, `.plot("map")` says that the bank cannot lower it.
+- **Chapters 8 to 10, and 16:** bars of three or more islands (`.compare().plot()`) keep a shock in its own year. Before, a shock of one year came back in each year.
+- **Chapter 9:** `.plot("projects")` answers only for the numbers of its table: b = 2, r = 2, and R from 0 to 5
+- **Chapter 10:** in `.plot("strict")`, a new normal rate moves the calm year too. `.plot("late")` adds the gaps without their signs and says when a rate goes the wrong way. The rate that people pay includes the premium. Without a shock, or with b = 0, or when people expect falling prices, the questions and the words are others, because no rate closes a gap then. `.plot("parts")` asks who buys less when the rate is too high, and says when firms would buy less than nothing.
+- **Chapter 11:** a rate of −6 is told as a fall of prices. Gaps of 100 percent get a warning. The lesson on the website says 165 of 180 countries, and not 167, and 7.9, and not 7.8. The bank first lowers its rate from 4 to 3, and raises it later.
+- **Chapter 12:** the trap at a rate of zero begins at an inflation of −2 percent. A price shock costs e / v of output in total. `.plot("banks")` says 6 percent and more than 60 years for a very weak bank. With m or v at zero, or with a new target, the island does not walk back to the old point, and the words say so. `.plot("rate")` looks at all ten years before it says that a rate of zero changes nothing. `pm.shocks(m=-1)` is refused, because demand and supply find no balance.
+- **Chapter 13:** the debt comes closer and closer to its rest. Its future depends on the primary surplus and on (i − g) × debt. Savings and a debt of zero have their own words: the interest on savings is money that comes in, also in the picture of `.plot("budget")`.
+- **Chapter 14:** with other wages or prices, `.plot("winners")` no longer says that everybody can buy the old basket when this is false. When the world price is at the limit, a trip brings no gain, and `.plot("prices")` says so.
+- **Chapter 15:** `pm.currency()` has a new number, `promise`: the value at which a bank fixes its coin. A fixed coin stays at 100 when prices double, and "normal E" is the value that prices ask for, now 50. Tables and equations have one more row. `c` goes from 0 to 10. `.plot("jump")` starts at the value of the prices. `.plot("choice")` never shows an announced rate below zero. `.plot("bill")` needs a trade larger than zero. Countries whose numbers begin in 1990 are not told as if they began in 1970.
+- **Chapter 15:** `pm.balance().plot("tariff")` never shows imports below zero. When families use more than their income, `.plot("uses")` says so, and no longer "save −39 units".
+- **Chapter 16:** in `pm.economy(e=3)`, output of one year is 13.2 percent of a year lower in total, and not 6. `.change(s=0.3)` gives 721 in year 1, and not 736.2. `.change(K=800)` lowers output, and it comes back slowly. `.table()` shows year 1, the year of the shock, also for `pm.economy(start=5)`. `island["Y"]` gives the same number as `.table()`, so 706.58 with e = 3, and not 686. A number that you gave, such as K, stays as you gave it. Curves of one year say that they use the tools of year 0.
+- `.check()` of a coin, `pm.learn.currency(...)`, answers a wrong equation. Before, it stopped with an error.
+
+### Assumptions that the graphs now name
+
+These points were choices of a simple model, and not errors. Most of them add one sentence.
+
+- **Changed:** `pm.debt().plot("gift")` starts with i = 0.06 and g = 0.05, because the government could wait with the tax forever when the interest rate is not above growth. The tax after one year is 7.42 units, and not 7.28. When you write i or g, it uses your numbers, also 0.04. All other graphs of `pm.debt()` keep i = 0.04 and g = 0.05.
+- **New:** `pm.policy(a=-2).plot("late")` has a slider **years of a**: the shock lasts one to four years. Help that comes late also ends late. After a shock of three years, help one year late is better than no help.
+- **Changed:** in the steps of `pm.saving()`, a storm is a jump from one point to another one, without an arrow, because no year passes.
+- `pm.accounts().plot("counts")` has an eleventh thing, a pension. In `pm.budget()`, G is all that the government pays, also pensions.
+- A line below the graph, the line below the title, or the help says what a model leaves out: all rounds of spending in one year, the rule of `pm.policy(country=...).plot("rule")`, equal bills only with memory and a fixed v, a new interest rate for all of the debt at once, a weaker coin that makes foreign goods more expensive, a coin that becomes stronger after a tariff, builders who look only at the interest rate, and the central bank of each graph of `pm.economy()`.
+- `pm.economy().plot("crisis")` says when a gap is as deep as it rarely is in real countries, and the game says that its rate has no lower limit.
+- The page for teachers explains the trend of `pm.cycle(country=...)`: `bend = 2` is a Hodrick-Prescott filter with λ = 200.
+
+### Before and after, and other changes
+
+- **Fixed:** the button "Back to the start" brings back the picture that the graph opened with. Before, a graph that opened with a change, a shock, or a prediction lost it, so many lines became flat. The button now also stops **Play** and brings back the first scale.
+- **Changed:** every graph shows before and after in the same way. A solid line is now. A dashed line is the same line before, in a lighter tone of its own color, and a dashed line has no other meaning. An open circle is the old point, an open square the old resting point, and a gray frame the old bar. A key above the graph says so as soon as something moved, and it explains only what is there. In graphs over the years, the word is "without the change", because the dashed line shows the same years.
+- **Changed:** in graphs with several lines, a few words tell what each line did: it moved with the same slope, it turned, or it stayed. A dashed line that would hide behind its solid line is not drawn.
+- **Changed:** other lines are dotted or solid now, and they have a name: a target, a limit, steady growth, a level that you choose, or the island beside a real country.
+- **Fixed:** when the lowest wage was very high, the market for labor counted fewer than zero people with a job. Now it stops at zero.
+- **Fixed:** in the graph of `.check()`, the line of the library uses the numbers of the sliders, as the words already did.
+- **Fixed:** some axes cut the line of before, or the point of now, after a large change: the graphs of central banks, inflation from new coins, the debt in units, two coins, and the comparison of countries. The graph of good and bad years no longer jumps to another scale.
+- `pm.save` makes a picture of four linked graphs 5.6 inches high when you write no height. All other pictures stay 3.6 inches high.
+- **Changed:** people **consume** a part of their income, and they no longer "use" it. The graphs and the website say so now.
+- The 19 older lessons still load version 0.24.0 for now. The lesson about the two gifts and all notebooks of the reference load version 0.25.0.
+- **Fixed:** words about GDP, money, loans, and good and bad years after a review of the economics. In a real country, trade is told in percent of GDP, and moved sliders are no longer told as facts of a year. A government that gets more than it spends takes coins out of use, and the graph shows them. A surprise is told as more or less than both sides agreed on. In `pm.money(country="Bolivia")`, a change of V is only a possibility in years of very fast inflation, because money is counted in December.
+- **Fixed:** `pm.budget().plot(x="V", y="π")` ends at the limit of new coins, and no longer shows inflation below −100 percent. `pm.cycle().plot(x="x", y="Y")` shows output of year 1, the first year with a gap. When a slider changes only later years, the words say that the curve stays.
+
 ## 0.24.0
 
 - **Changed:** every notebook now loads this version, always the same one, and no longer the newest. So its graphs show the same numbers next year. The README tells how to move the notebooks to a later version.
@@ -303,7 +367,7 @@ A revision with one question: can a student find the main idea of each graph in 
 - Every graph opens with a question or a finding, and each sentence says what a change means for the island
 - `check` compares two equations over many numbers and not at one point
 - The interest rate of the central bank stops at zero, and `pm.policy(premium=2)` adds a risk premium
-- `pm.saving().plot("rest")` shows the income that people can use for every saving rate
+- `pm.saving().plot("rest")` shows the income that people can consume for every saving rate
 - `pm.labor()` shows the lowest wage as a line, and the people who find no job
 - `pm.growth()`: the slider for the first income of the second island works now
 - A slider that waits for a shock is pale, and the graph says what to move first

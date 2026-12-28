@@ -43,7 +43,7 @@ def test_ideas():
 
 def test_debt():
     assert end(pm.debt(), "debt", 1900) == near(1)
-    assert "goes to 100 percent of output" in pm.debt().plot().text
+    assert "closer to a rest, 100 percent of output" in pm.debt().plot().text
     assert "never rests" in pm.debt(i=0.05, g=0.03).plot().text
 
 
@@ -470,7 +470,7 @@ def test_two_equal_islands_and_their_names():
     assert names == {"first": -9, "second": 9}  # the names of two equal lines do not cover each other
     moved = pm.growth(1, 1).change(second=3).plot()
     assert "3.24 times the income of the first one" in moved.text
-    assert {a.yshift for a in moved.figure.layout.annotations} == {0}
+    assert {a.yshift for a in moved.figure.layout.annotations if a.name != "key"} == {0}
     named = pm.growth(1, 3, names=["Islandia", "Mainland"])
     assert "Mainland has 3.24 times the income of Islandia" in named.plot().text
     assert named.plot().title == "Islandia and Mainland, two growth rates"

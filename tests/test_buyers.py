@@ -49,7 +49,7 @@ def test_rounds_typed_as_equations():
     assert typed["x"] == -2 and "✓ x" in str(typed.check()) and "Rounds" in typed.plot().title
     wrong = pm.learn.spending("first = -1, share = 1/2 \n multiplier = 1/share \n x = multiplier × first + 1")
     assert "only for these numbers" in str(wrong.check())
-    with pytest.raises(ValueError, match="rounds never end"):
+    with pytest.raises(ValueError, match="their sum has no end"):
         pm.spending(first=-1, share=1)
 
 

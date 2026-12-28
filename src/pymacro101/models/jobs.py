@@ -5,12 +5,14 @@ from __future__ import annotations
 from pymacro101 import _equations as eq
 from pymacro101._draw import Drawing, Side, diamond
 from pymacro101._live import CLOCK, Graph, calc, if_positive, level, when, words
-from pymacro101._look import BLUE, GAP, GRAY, INK, QUIET, axis
+from pymacro101._look import BLUE, GAP, INK, axis
 from pymacro101._model import Check, Model, Result
 from pymacro101._say import goes, tenth
 from pymacro101._words import clean, show
 from pymacro101.models._make import fast, plus_and_minus
 from pymacro101.models.countries import RealJobs, jobs_world, real_jobs
+from pymacro101.models.crosssteps import jobs_steps, labor_steps
+from pymacro101.models.pathsteps import jobs_path_steps
 
 
 class Jobs(Model):
@@ -26,7 +28,7 @@ class Jobs(Model):
         "u": "unemployment rate",
         "Δu": "change in the unemployment rate",
         "u*": "unemployment rate at rest",
-        "search": "months until an unemployed person finds a job",
+        "search": "average number of months until an unemployed person finds a job",
     }
     rows = ["Δu = s (100 − u) − f u", "u* = 100 s / (s + f)", "search = 1 / f"]
     axes = (("s", "u*"), ("f", "u*"))
@@ -46,14 +48,16 @@ class Jobs(Model):
         old = d.start("u*") if "u*" in d.names else d.start("u", year=1500)
         first = when("any", "", words("The unemployment rate goes to ", tenth(rest), " percent and not to zero."))
         still = words(
-            "An unemployed person searches for ",
+            "On average, an unemployed person searches for ",
             tenth(d.now("1 / f")),
             " months. Make s and f half as large. What changes for the island, and what changes for this person?",
         )
         tell = [
             goes(d, "the unemployment rate at rest", tenth(rest), tenth(old), " percent"),
-            goes(d, "the length of a search", tenth(d.now("1 / f")), tenth(d.start("1 / f")), " months"),
+            goes(d, "the average length of a search", tenth(d.now("1 / f")), tenth(d.start("1 / f")), " months"),
         ]
+        if self._as_taught():
+            jobs_path_steps(d, rest, old, self.years)
         graph = d.path(
             "u",
             self.years,
@@ -78,36 +82,36 @@ class Jobs(Model):
         high = level(
             1.2 * max(d.value_of(old_rest), d.start_numbers["u"], 1), calc("*", calc("most", rest, d.now("u")), 1.12)
         )
-        olds, news = [], []
+        d.timed = d.brief = True
+        height, pairs = d.range([d.sweep("u", 0, high, i, start=True) for i in (lost, found)], [d.sweep("u", 0, high, i) for i in (lost, found)], 1.1), []  # fmt: skip
         for source, color, name in ((lost, INK, "jobs lost"), (found, BLUE, "jobs found")):
-            mine = [i for i in d.needs(source) if i != "u"] + ["equation"]
-            old, new = d.sweep("u", 0, high, source, start=True), d.sweep("u", 0, high, source)
-            d.line(d.sweep("u", 0, high, "u"), old, GRAY, dash="dash", width=2, visible=when(mine, True, False))
-            d.line(d.sweep("u", 0, high, "u"), new, color, f"u = %{{x:.3~g}} percent<br>{name}: %{{y:.3~g}}")
-            olds.append(old)
-            news.append(new)
+            hover = f"u = %{{x:.3~g}} percent<br>{name}: %{{y:.3~g}}"
+            pairs.append(d.pair("", source, source, "u", (0, high), height[1], color, name, hover, rides=False))
         steeper = calc("-", d.now(found, at={"u": high}), d.now(lost, at={"u": high}))
-        for source, at, color, name, above in (
-            (lost, 0.99, INK, f"jobs lost, {lost}", False),
-            (found, 0.86, BLUE, f"jobs found, {found}", True),
-        ):
-            x = calc("*", high, at)
-            up = steeper if above else calc("-", 0, steeper)
-            d.note(x, d.now(source, at={"u": x}), name, color, xanchor="right", yanchor=if_positive(up, "bottom", "top"), yshift=if_positive(up, 4, -4), xshift=-4)  # fmt: skip
+        d.beside(pairs[0], calc("*", high, 0.02), None, 1, "left")
+        d.beside(pairs[1], calc("*", high, 0.72), None, steeper)
         level_of = d.now(lost, at={"u": rest})
-        d.line([rest] * 2, [0, level_of], INK, width=1.4, dash="dot")
-        d.dot(rest, level_of, hover=words("resting point<br>u = ", tenth(rest), " percent"), hollow=True)
+        with d.part("rest"):
+            d.line([rest] * 2, [0, level_of], INK, width=1.4, dash="dot")
+        with d.part("was"):
+            d.old_dot(old_rest, d.start(lost, at={"u": old_rest}), (rest, level_of), symbol="square", hover=words("resting point<br>u = ", tenth(old_rest), " percent"))  # fmt: skip
         left = calc("-", rest, calc("*", high, 0.5))
-        d.note(rest, 0, words("rest: u = ", tenth(rest)), yanchor="bottom", yshift=3, xanchor=if_positive(left, "right", "left"), xshift=if_positive(left, -4, 4))  # fmt: skip
+        with d.part("rest"):
+            d.mark(rest, level_of, hover=words("resting point<br>u = ", tenth(rest), " percent"))
+            d.note(rest, 0, words("rest: u = ", tenth(rest)), yanchor="bottom", yshift=3, xanchor=if_positive(left, "right", "left"), xshift=if_positive(left, -4, 4))  # fmt: skip
         at = {"year": CLOCK}
         here, gain, loss = d.now("u", **at), d.now(lost, **at), d.now(found, **at)
-        d.line([here] * 2, [loss, gain], GAP, words("Δu = ", calc("-", gain, loss)), width=6)
-        d.dot(here, loss, color=INK, hover=words("month ", CLOCK, "<br>u = ", tenth(here), " percent"))
+        with d.part("gap"):
+            d.line([here] * 2, [loss, gain], GAP, words("Δu = ", calc("-", gain, loss)), width=6)
+        with d.part("point"):
+            d.dot(here, loss, color=INK, hover=words("month ", CLOCK, "<br>u = ", tenth(here), " percent"))
         d.layout["xaxis"] = axis("Unemployment rate, u (percent)", range=[0, high])
-        d.layout["yaxis"] = axis("Percent of the labor force, each month", range=d.range(olds, news, 1.1))
+        d.layout["yaxis"] = axis("Percent of the labor force, each month", range=height)
         d.time(["u"], self.years, "month", panel="2", clock=True, rest=rest, label="Unemployment rate, u (percent)")
         d.two_panels()
         d.layout["margin"] = d.layout["margin"] | {"r": 20}
+        if self._as_taught():
+            jobs_steps(d, lost, found, rest, old_rest)
         near = calc("-", calc("*", loss, 0.01), calc("size", calc("-", gain, loss)))
         first = words(
             "Month ", CLOCK, ": of 100 people in the labor force, ", hundredth(gain), " lose a job and ", hundredth(loss), " find one, ",
@@ -179,7 +183,7 @@ class Labor(Model):
     rows = [
         "market wage = (demand − supply) / (c + h)",
         "w = max(market wage, floor)",
-        "L = demand − c w",
+        "L = max(0, demand − c w)",
         "without a job = supply + h w − L",
     ]
     axes = (("demand", "w"),)
@@ -191,17 +195,19 @@ class Labor(Model):
         """Demand and supply for work, with the wage on the vertical axis. It returns the people without a job."""
         gap = d.now("without a job")
         some = calc("-", gap, 0.01)  # positive when people find no job
-        for mine, source, color, name in (
-            (["demand", "c"], "demand − c × height", BLUE, "demand"),
-            (["supply", "h"], "supply + h × height", INK, "supply"),
+        for source, color, name in (
+            ("demand − c × height", BLUE, "demand"),
+            ("supply + h × height", INK, "supply"),
         ):
-            y = d.sweep("height", 0, top, "height", even=True)
-            old, new = (d.sweep("height", 0, top, source, even=True, **more) for more in ({"start": True}, {}))
-            d.line(old, y, GRAY, dash="dash", width=2, visible=when(mine, True, False))
-            d.line(new, y, color, f"{name}<br>people: %{{x:.4~g}}<br>wage: %{{y:.3~g}}")
+            hover = f"{name}<br>people: %{{x:.4~g}}<br>wage: %{{y:.3~g}}"
+            # the point is not on both lines when the lowest wage stops the market, so the words speak of the line only
+            pair = d.pair(source, source, "height", (0, top), wide, color, name, hover, turned=True, rides=False)
             at = calc("*", top, 0.12 if name == "demand" else 0.93)
-            d.note(d.now(source, at={"height": at}), at, name, color, xanchor="left", xshift=12)
+            d.beside(pair, at)
         low = d.now("floor")
+        there = when(["floor"], if_positive(d.start("floor"), True, False), False)
+        old = d.old([0, wide], [d.start("floor")] * 2, [low] * 2, GAP, words("lowest wage: ", d.start("floor")), width=1.8, visible=there)  # fmt: skip
+        d.old_name(old, calc("*", wide, 0.99), d.start("floor"), words("lowest wage ", d.word), GAP, xanchor="right", yanchor="bottom")  # fmt: skip
         d.line(
             [0, wide],
             [low, low],
@@ -220,45 +226,42 @@ class Labor(Model):
             yanchor="top",
             yshift=-2,
         )
-        d.line(
-            [d.now("L"), calc("+", d.now("L"), gap)],
-            [d.now("w")] * 2,
-            GAP,
-            words("without a job: ", gap),
-            width=7,
-            visible=if_positive(some, True, False),
-        )
-        d.note(
-            calc("+", d.now("L"), calc("*", gap, 0.5)),
-            d.now("w"),
-            if_positive(some, words("without a job: ", gap), ""),
-            GAP,
-            yanchor="bottom",
-            yshift=8,
-        )
-        d.dot(
-            d.start("L"),
-            d.start("w"),
-            color=QUIET,
-            hollow=True,
-            hover=words("<b>start</b><br>w = ", d.start("w"), "<br>L = ", d.start("L")),
-        )
-        d.dot(
-            d.now("L"),
-            d.now("w"),
-            hover=words("w = ", d.now("w"), "<br>L = ", d.now("L")),
-        )
-        # between the two lines on the right, or below the lowest wage when people find no job
-        d.note(
-            d.now("L"),
-            d.now("w"),
-            words("w = ", d.now("w")),
-            INK,
-            xanchor=if_positive(some, "right", "left"),
-            xshift=if_positive(some, -8, 13),
-            yanchor=if_positive(some, "top", "middle"),
-            yshift=if_positive(some, -6, 0),
-        )
+        with d.part("gap"):
+            d.line(
+                [d.now("L"), calc("+", d.now("L"), gap)],
+                [d.now("w")] * 2,
+                GAP,
+                words("without a job: ", gap),
+                width=7,
+                visible=if_positive(some, True, False),
+            )
+            d.note(
+                calc("+", d.now("L"), calc("*", gap, 0.5)),
+                d.now("w"),
+                if_positive(some, words("without a job: ", gap), ""),
+                GAP,
+                yanchor="bottom",
+                yshift=8,
+            )
+        with d.part("was"):
+            d.was((d.start("L"), d.start("w")), (d.now("L"), d.now("w")), (wide, top), color=INK)
+        with d.part("point"):
+            d.dot(
+                d.now("L"),
+                d.now("w"),
+                hover=words("w = ", d.now("w"), "<br>L = ", d.now("L")),
+            )
+            # between the two lines on the right, or below the lowest wage when people find no job
+            d.note(
+                d.now("L"),
+                d.now("w"),
+                words("w = ", d.now("w")),
+                INK,
+                xanchor=if_positive(some, "right", "left"),
+                xshift=if_positive(some, -8, 13),
+                yanchor=if_positive(some, "top", "middle"),
+                yshift=if_positive(some, -6, 0),
+            )
         return gap
 
     def _draw_market(self) -> Graph:
@@ -266,7 +269,8 @@ class Labor(Model):
         d = Drawing(self)
         d.shift = ["demand", "supply", "floor"]
         top, wide = _room([d])
-        gap = self._market(d, top, wide)
+        gap = self._market(Side(d, "", {}), top, wide)
+        labor_steps(d)
         some = calc("-", gap, 0.01)
         d.layout["xaxis"] = axis("People, L", range=[0, wide])
         d.layout["yaxis"] = axis("Wage, w", range=[0, top])
@@ -322,7 +326,7 @@ class Labor(Model):
             told.append(words(f"{m.place}: the wage is ", side.now("w"), ", and ", calc("round", side.now("L")), " people have a job", if_positive(some, words(". ", calc("round", gap), " more want a job at this wage and find none."), ".")))  # fmt: skip
         d.two_panels()
         d.layout["margin"] |= {"r": 20, "t": 30}
-        still = "Move demand further to the left. On which side do people lose their job, and on which side do all of them lose a part of their pay?"
+        still = "Move demand further to the left. On which side do more people lose their job, and on which side does everybody with a job earn less?"
         story = d.story([], d.shift, still if "demand" in d.shift else "", [], words(told[0], " ", told[1]))
         return d.finish("Two markets for labor", story, d.sliders(d.shift), [], "")
 
@@ -468,6 +472,13 @@ class TypedLabor(Model):
         """Do the two lines describe a market, and does your wage fit both of them?"""
         made = self._library()
         w, people = made["w"], made["L"]
+        if self["w"] < -1e-9:
+            crosses = "" if "w" in self._numbers else f" Both lines cross at a wage of {show(self['w'])}, so this market has no equilibrium. Even at a wage of 0, more people want to work than firms need."  # fmt: skip
+            return Check(f"≠ A wage cannot be below zero.{crosses}", False, made.plot())
+        if self["L"] < -1e-9:
+            left = made["without a job"]
+            nobody = f"nobody has a job, and {show(left)} people want one and find none" if left > 1e-9 else "nobody has a job, and nobody wants one"  # fmt: skip
+            return Check(f"≠ At a wage of {show(self['w'])}, your line gives L = {show(self['L'])}. A number of people cannot be below zero. No firm pays this wage, so {nobody}.", False, made.plot())  # fmt: skip
         if abs(self["w"] - w) > 1e-7 * max(1, w):
             return Check(f"≠ At a wage of {show(self['w'])}, firms want more people than they can find, so the wage rises to {show(w)}.", False, made.plot())  # fmt: skip
         rows = [

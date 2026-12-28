@@ -18,7 +18,7 @@ Every model comes in two forms that give the same numbers and the same graphs:
 - **Learn:** write the numbers and the equations in normal mathematics, and see each step.
 - **Simulate:** get the results in one line.
 
-Nineteen notebooks open in Google Colab, with nothing to install on your computer:
+Twenty lessons open in Google Colab, with nothing to install on your computer:
 
 - [Start here: four big questions](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/start-here.ipynb) The first lesson, for students who have never used Python: growth, bad years, prices, and trade.
 - [What does a whole country make?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/count-an-economy.ipynb) One lesson about GDP, prices, and a first model of your own, with data for 191 countries.
@@ -28,6 +28,7 @@ Nineteen notebooks open in Google Colab, with nothing to install on your compute
 - [Why are some countries richer than others?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-production-model.ipynb) One lesson about the production model, with data for 148 countries.
 - [Can a poor island catch up?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-model-of-saving.ipynb) One lesson about the model of saving, with data for 149 countries.
 - [Can growth go on forever?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-model-of-ideas.ipynb) One lesson about the model of ideas, with data for 80 countries.
+- [Which gift lasts: boats or ideas?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/boats-or-ideas.ipynb) One story in four linked graphs: a gift of tools, a gift of ideas, and the 40 years after them.
 - [Why is somebody always looking for a job?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-model-of-jobs.ipynb) One lesson about wages and unemployment, with data for 144 countries.
 - [Who makes prices rise?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-model-of-money.ipynb) One lesson about money, prices, loans, and very high inflation, with data for 90 countries.
 - [Good years and bad years](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/good-and-bad-years.ipynb) One lesson about output, its trend, and jobs, with data for 127 countries.
@@ -40,13 +41,15 @@ Nineteen notebooks open in Google Colab, with nothing to install on your compute
 - [What is a coin worth?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/what-is-a-coin-worth.ipynb) One lesson about exchange rates, fixed and flexible currencies, and currency crises, with data for 178 countries.
 - [Run the whole economy](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/run-the-whole-economy.ipynb) The last lesson: one shock on its way through the island, a crisis of banks, 20 years as the central bank, a plan for the government, 114 real crises, and a final project in six parts.
 
+**One notebook for each function:** the [reference](https://quarcs-lab.github.io/pymacro101/reference/) lists all functions and the ten commands of every model. Each of them has its own small notebook with the button **Open in Colab**, so you can try it alone. The files are in [notebooks/reference](notebooks/reference).
+
 This is an early version, so names can still change.
 
 ## The models
 
 - `pm.production(A=2, k=8)`: tools, people and productivity become income
 - `pm.growth(1, 3)`: two islands that grow at different rates. `names=["North", "South"]` gives them names.
-- `pm.saving(k=1)`: saving, wear, and the way to the resting point. **Play** lets the years pass.
+- `pm.saving(k=1)`: saving, wear, and the way to the resting point. **Play** lets the years pass. `.plot("gifts", guide=True)` tells a story in four linked graphs: which gift lasts, boats or ideas?
 - `pm.ideas()`: more research means less income today and more income later. `.plot("share")` shows the best share of researchers.
 - `pm.jobs()`: the unemployment rate, month by month. `pm.jobs().plot("diagram")` shows why it stops above zero, and `pm.jobs(country="Spain", other="Japan")` shows real countries.
 - `pm.labor()`: demand and supply for labor, with a wage that moves or a lowest wage
@@ -83,7 +86,10 @@ island.table()  # every number of the model, with its letter and its meaning
 island.table(years=5)  # the first five years, the same as island.simulate(years=5)
 island.simulate(years=50).table("y", every=10)  # only income, and only every tenth year
 island.simulate(years=50).plot()  # the same years as a graph
+island.change(s=0.3).plot(steps=True)  # the change in small steps, with a button for the next one
 ```
+
+`.plot()` takes the name of a graph, or `x` and `y` for a graph of your own, and `sliders`, `country`, `steps`, and `guide`. `.table()` takes letters, `years`, `every`, and several values of one letter. [Graphs and tables](docs/graphs-and-tables.qmd) is the full guide: every argument with an example, what cannot go together, and the names of all graphs.
 
 `.simulate()`, `.change()`, and `.compare()` give a result that has both: `.plot()` and `.table()`. Without either of them, a notebook shows the table. `.data` holds the numbers for pandas, with all decimals: `island.simulate(years=50).data["y"]`.
 
@@ -91,18 +97,21 @@ island.simulate(years=50).plot()  # the same years as a graph
 
 ## Install
 
-The notebooks load version 0.24.0, always the same one. So their graphs show the same numbers next year. This line gives you the same version:
+This line gives you version 0.25.0:
 
 ```bash
 pip install git+https://github.com/quarcs-lab/pymacro101@e2e29b58f002ceda820690929f2d6f55cb8f2bc4
 ```
 
-For the newest version, leave out the `@` and everything after it. Some numbers can then differ from those in the notebooks. In Google Colab, put `%pip install -q` in the place of `pip install`.
+For the newest version, leave out the `@` and everything after it. In Google Colab, put `%pip install -q` in the place of `pip install`.
+
+A notebook always loads the same version, so its graphs show the same numbers next year. The notebooks of the reference and the lesson "Which gift lasts: boats or ideas?" load version 0.25.0. For now, the 19 older lessons still load the version before, 0.24.0. So a few lines in their graphs have another look, and they have no button **Step by step**. Later, they will move to the new version too.
 
 ## What a graph shows
 
 - **Several sliders at once**, or a box to type a number.
 - **The start stays visible.** An orange arrow is a move along the curve. A green arrow is a move of the whole curve.
+- **Step by step.** In most model graphs, move one slider and press the button **Step by step**. Then **Next** explains the change: a line shifts (green), the old point is no equilibrium, the economy moves along the other line (orange), and it arrives at a new equilibrium. In a model with years, the steps go on year by year. `.plot(steps=True)` opens a graph in this way.
 - **The equation with its numbers**, such as y = A k^(1/3) = 2 × 64^(1/3) = 8.
 - **A question at the start, and then a sentence in plain words**, such as "With 8 times the tools per person, Islandia has twice the income per person."
 
@@ -157,7 +166,7 @@ islandia.simulate(k=[1, 8, 27])  # many experiments at once
 mainland.compare(islandia).plot()  # how large is the gap, and why?
 
 island = pm.production(A=2, K=800, L=100)  # a whole economy
-island.plot("extra")  # what does one more tool add?
+island.plot("extra")  # what does each further tool add?
 island.plot("markets")  # the rent of a tool and the wage of a person
 island.plot("shares")  # who earns the output?
 ```
@@ -314,6 +323,16 @@ A change of the library does not reach the notebooks by itself. This is on purpo
 6. Open some notebooks in Google Colab, and run them from the first cell to the last.
 
 A notebook can only use functions of the version that it loads. So move them to the new version before a lesson uses a new function. The small notebooks in `notebooks/reference` show the help of the library, so finish all steps soon after a change of this help.
+
+### Two versions for now
+
+The notebooks of the reference and the lesson `boats-or-ideas` load version 0.25.0. The 19 older lessons still load version 0.24.0, and `tools/build_notebook.py` leaves their files as they are. The list `KEPT` in `tools/edition.py` names them. The website draws its graphs with the new version, so its pages already have the new words.
+
+To move the older lessons too:
+
+1. Empty the list: `KEPT = []`.
+2. Run `tools/build_notebook.py`. It writes the lessons with the new version and the new words.
+3. Take the sentences about two versions out of `README.md`, `docs/index.qmd`, `docs/teachers.qmd`, `docs/use-with-llms.qmd`, and `tools/build_llms.py`, and this part too. Then run the tests, and push.
 
 ## License
 

@@ -69,7 +69,53 @@ def test_a_bank_that_never_answers():
     graph = pm.shocks(m=0, e=3).plot()
     assert "After 20 years, inflation is still 5 percent, and the target is 2 percent" in graph.text
     assert "still" not in pm.shocks(e=3).plot().text
-    assert "After 20 years" in pm.shocks(m=-0.2).change(e=1).plot().text
+    away = pm.shocks(m=-0.2).change(e=1)  # this one makes loans cheaper when prices run fast
+    for name in ("diagram", "path", "loop"):
+        assert "runs away from the target" in away.plot(name).text and "still" not in away.plot(name).text
+        assert "find no balance" in pm.shocks().change(m=-1.5, e=3).plot(name).text
+    for wrong in ({"m": -1}, {"m": -1.5}, {"m": -0.5, "v": 1}):
+        with pytest.raises(ValueError, match="find no balance"):
+            pm.shocks(**wrong)
+    assert "runs away" not in pm.shocks(m=-0.2).plot().text  # without a shock, inflation is on its target
+    for name in ("banks", "rate"):
+        with pytest.raises(ValueError, match="runs away"):
+            away.plot(name)
+
+
+def test_every_graph_keeps_the_equations_of_the_student():
+    trust = pm.learn.shocks(ISLAND).change(TRUST).change(e=3)
+    banks = trust.plot("banks")
+    for m, gap, price in ((0.5, "gap", "π"), (2, "second gap", "other")):
+        x, prices, _ = island(10, m=m, e=[3], trust=True)
+        assert path(banks, gap) == near(x) and path(banks, price) == near(prices)
+    assert "island 1 loses 2 percent" in banks.text and "island 2 loses 4 percent" in banks.text
+    for own in ("π = 2 past π + v x + e", "x = a - (π - target)"):
+        for name in ("banks", "rate", "trust"):
+            with pytest.raises(ValueError, match="other equations"):
+                pm.learn.shocks(ISLAND).change(own).change(e=3).plot(name)
+        assert pm.learn.shocks(ISLAND).change(own).change(e=3).plot().text
+
+
+@pytest.mark.parametrize("v", [0.1, 0.5, 1.5])
+@pytest.mark.parametrize("m", [0.05, 0.5, 3])
+def test_the_bill_has_no_end_of_its_own(v, m):
+    """After thousands of years, all gaps together are e / v, whatever the bank does."""
+    lost = -sum(island(20000, m=m, v=v, e=[3])[0])
+    assert lost == near(3 / v, 1e-6)
+    said = move(pm.shocks(e=3).plot("banks"), v=v, m1=m, m2=m).text
+    assert f"each island loses {round(3 / v, 1):g} percent" in said
+
+
+def test_the_border_of_the_trap():
+    """With the rate at zero, prices fall without end when inflation is once below −2 percent."""
+    graph = pm.shocks(a=-5, years=3).plot("rate")
+    for a in range(-10, 0):
+        for years in (1, 2, 3, 5):
+            for v in (0.1, 0.3, 0.5, 1.0):
+                far = island(400, a=[a] * years, v=v, floor=True)[1][-1]
+                said = move(graph, a=float(a), years_of_a=float(years), v=v, zero_limit=1.0).text
+                assert ("does not come back by itself" in said) == (far < -3), (a, years, v, far)
+                assert ("still comes back" in said) <= (abs(far - 2) < 0.01), (a, years, v, far)
 
 
 def test_the_words_tell_when_the_rate_would_be_below_zero():
@@ -91,7 +137,7 @@ def test_the_words_follow_the_year():
 def test_the_names_of_the_lines_stand_inside_the_picture(m):
     figure = pm.shocks(m=m).change(a=-3).plot().figure
     (left, right), (low, high) = figure.layout.xaxis.range, figure.layout.yaxis.range
-    for name in ("demand", "supply", "year 1"):
+    for name in ("demand now", "supply", "year 1"):
         note = next(n for n in figure.layout.annotations if n.text == name)
         assert left <= note.x <= right and low <= note.y <= high
 
@@ -121,7 +167,7 @@ def test_the_bill_of_two_banks():
     graph = pm.shocks(e=3).plot("banks")
     assert "4 percent with bank 1 and 3 percent with bank 2" in graph.text and "each island loses 6 percent" in graph.text  # fmt: skip
     assert "each island loses 3 percent" in move(graph, v=1.0).text
-    assert "never comes back" in move(graph, m1=0.0).text and "5 percent with bank 1" in move(graph, m1=0.0).text
+    assert "does nothing against inflation" in move(graph, m1=0.0).text and "5 percent with bank 1" in move(graph, m1=0.0).text
     assert "neither island loses anything" in pm.shocks(a=-3).plot("banks").text
     fall = pm.shocks(target=5, start=5).change(target=2).plot("banks")
     assert "each island loses 6 percent" in fall.text and "target" in {s["letter"] for s in fall._picture.sliders}
@@ -134,7 +180,7 @@ def test_the_bill_with_trust(m):
     with_trust = -sum(island(60, m=m, e=[3], trust=True)[0])
     assert f"pay 6 percent for the price shock, and people who trust the bank pay {with_trust:g} percent" in graph.text
     assert "3 points lower costs 6 percent with memory, and nothing with trust" in graph.text
-    tall = [sum(t.y[k] for t in graph.figure.data) for k in range(4)]
+    tall = [sum(t.y[k] for t in graph.figure.data if t.hoverinfo != "skip") for k in range(4)]
     assert tall == near([6, with_trust, 6, 0], 1e-3)
     later = move(graph, fall=2.0).text
     first = island(1, m=m, start=4)[2][1]
@@ -168,7 +214,7 @@ def test_the_path_of_the_island():
     points = next(t for t in graph.figure.data if t.mode == "lines+markers+text")
     assert list(points.x) == near(x) and list(points.y) == near(prices)
     assert "All bad years together: −4.2 percent. All good years together: 4.2 percent." in graph.text
-    assert len(move(graph, year=3).figure.data[2].x) == 4 and "Year 3: the gap is −0.9" in move(graph, year=3).text
+    assert len(next(t for t in move(graph, year=3).figure.data if t.mode == "lines+markers+text").x) == 4 and "Year 3: the gap is −0.9" in move(graph, year=3).text
     assert "one straight line" in pm.shocks(e=3).plot("loop").text
     assert pm.shocks().plot("loop").text == graph.text  # without a shock, the graph brings its own
 
@@ -177,6 +223,14 @@ def test_the_path_of_the_island():
 def test_a_typed_model_has_the_same_graphs(name):
     short, typed = pm.shocks(e=3), pm.learn.shocks(ISLAND).change(e=3)
     assert typed.plot(name).text == short.plot(name).text
+
+
+def test_a_picture_with_four_panels_is_higher(monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.setattr("plotly.graph_objects.Figure.write_image", lambda self, file, scale=1: seen.append(self.layout.height))  # fmt: skip
+    for graph, more in ((pm.saving().plot("gifts"), {}), (pm.shocks(e=3).plot(), {}), (pm.saving().plot("gifts"), {"height": 4})):  # fmt: skip
+        pm.save(graph, tmp_path / "picture.png", **more)
+    assert seen == [near(5.6 * 96), near(3.6 * 96), near(4 * 96)]
 
 
 def test_a_graph_says_which_line_is_missing():

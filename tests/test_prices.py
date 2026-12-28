@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 import pymacro101 as pm
+from pymacro101._look import ALONG, BLUE
 from pymacro101.models.realprices import _line_points, _wave
 
 ISLAND = """
@@ -26,8 +27,13 @@ def move(graph, **values):
     return type(graph)(graph._engine, graph._before, state, graph._picture)
 
 
+def now_of(graph) -> list:
+    """What the graph shows of now: without the dashed lines and the gray frames of before."""
+    return [t for t in graph.figure.data if not (t.type == "bar" and t.hoverinfo == "skip") and not (t.type == "scatter" and t.line.dash == "dash")]  # fmt: skip
+
+
 def lines(graph) -> list[list[float]]:
-    return [list(t.y) for t in graph.figure.data if t.visible in (None, True)]
+    return [list(t.y) for t in now_of(graph) if t.visible in (None, True)]
 
 
 # The typed model ------------------------------------------------------------------------------------
@@ -120,7 +126,7 @@ def test_wrong_numbers_get_an_answer(wrong, said):
 def test_two_kinds_of_firms(x, watchful, mean):
     graph = move(pm.inflation().plot("firms"), x=x)
     assert lines(graph) == [[watchful], [2], [mean, mean]]
-    one, others = graph.figure.data[:2]
+    one, others = now_of(graph)[:2]
     assert (one.width[0] * watchful + others.width[0] * 2) / 100 == mean  # the areas are the average
 
 
@@ -188,5 +194,45 @@ def test_the_line_of_prices_in_the_data():
     six = {"United States": 0.34, "South Africa": 0.32, "Germany": 0.25, "Japan": 0.19, "Morocco": -0.01, "India": -0.16}  # fmt: skip
     assert {c: round(float(slopes[c]), 2) for c in six} == six
     graph = pm.inflation(country="Japan").plot("world")
-    assert "steeper" not in graph.text and "flatter" in move(graph, rise=0.4).text
+    assert "rises more" not in graph.text and "rises less" in move(graph, rise=0.4).text
     assert "You found it" in move(graph, rise=0.19).text and "33 of 48" in move(graph, rise=0.19).text
+
+
+def test_every_graph_keeps_the_equation_of_the_student():
+    island = pm.learn.inflation(ISLAND)
+    for name in ("firms", "trust", "busy", "rate", "plans"):
+        assert island.plot(name).text == pm.inflation().plot(name).text
+        with pytest.raises(ValueError, match="another equation for π"):
+            island.change("π = past π / 2 + v x + e").plot(name)
+    trust = island.change("expected π = 3")  # here, everybody expects the same in every year
+    assert "by 3 + 2 = 5 percent" in trust.plot("firms").text and trust.plot("trust").text
+    for name in ("busy", "rate", "plans"):
+        with pytest.raises(ValueError, match="another equation for π"):
+            trust.plot(name)
+
+
+def test_the_bank_lowers_its_rate_first():
+    for start, x, v in ((2, 2, 0.5), (0, 4, 1.5), (6, 1, 0.1)):
+        graph = pm.inflation(start=start, x=x, v=v).plot("busy")
+        rates = [y["rate"] for y in graph._engine.path(graph._state.now, 10)]
+        assert 0 <= rates[1] < rates[0] and all(b > a for a, b in zip(rates[1:], rates[2:]))
+        assert "lowers its rate from" in graph.text and "From year 2 on" in graph.text
+    for wrong in ({"start": 0, "x": 8}, {"start": -3}):
+        with pytest.raises(ValueError, match="below zero"):
+            pm.inflation(**wrong).plot("busy")
+
+
+@pytest.mark.parametrize("numbers", [{"x": -2}, {"x": 2, "years": 3}, {"e": 2}, {"x": 2, "e": 1}, {"x": [0, 2, -1]}])
+def test_orange_is_a_movement_along_the_line_of_the_year(numbers):
+    graph = pm.inflation(**numbers).plot("lines")
+    seen = 0
+    for year in range(1, 6):
+        figure = move(graph, year=year).figure
+        line = next(t for t in figure.data if t.line.color == BLUE and t.line.dash is None)
+        slope = (line.y[-1] - line.y[0]) / (line.x[-1] - line.x[0])
+        for t in figure.data:
+            if t.mode == "lines" and t.line.color == ALONG and t.visible is not False:
+                seen += 1
+                for x, y in zip(t.x, t.y, strict=True):
+                    assert y == pytest.approx(line.y[0] + slope * (x - line.x[0]))
+    assert seen == {"-2": 1, "2": 1, "[0, 2, -1]": 1}.get(str(numbers.get("x")), 0) * ("e" not in numbers)

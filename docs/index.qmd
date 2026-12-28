@@ -15,7 +15,7 @@ page-layout: full
 
 Move an economy, and watch what happens.
 
-20 models, 19 lessons, and real data, in Python.
+20 models, 20 lessons, and real data, in Python.
 :::
 :::
 
@@ -63,7 +63,7 @@ Get the same results at once, as a graph or as a table.
 
 {{< include _live/home-simulate.md >}}
 
-[All models](models/index.qmd)
+[All models](models/index.qmd), and [all arguments of `.plot()` and `.table()`](graphs-and-tables.qmd)
 :::
 
 :::
@@ -82,7 +82,9 @@ In Google Colab, you install nothing on your computer. The first cell of each le
 pip install git+https://github.com/quarcs-lab/pymacro101@e2e29b58f002ceda820690929f2d6f55cb8f2bc4
 ```
 
-This is version 0.24.0, the same one that all lessons load. So their graphs keep their numbers. For the newest version, leave out the `@` and everything after it.
+This is version 0.25.0. For the newest version, leave out the `@` and everything after it.
+
+A notebook always loads the same version, so its graphs keep their numbers. The notebooks of the reference and the lesson [Which gift lasts](lessons/boats-or-ideas.qmd) load version 0.25.0. For now, the 19 older lessons still load the version before, 0.24.0. So a few lines in their graphs have another look, and they have no button **Step by step**. Later, they will move to the new version too.
 
 This is an early version, so names can still change. The [changelog](changelog.qmd) lists what is new.
 

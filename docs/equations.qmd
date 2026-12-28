@@ -12,7 +12,7 @@ description-meta: "The rules for equations in pm.learn, with examples."
 
 {{< include _live/own-model.md >}}
 
-`economy.simulate(years=50).plot("y")` shows the same model over fifty years.
+`economy.simulate(years=50).plot("y")` shows the same model over fifty years. In `.plot(x="k", y="s y")`, `y` can be a product, and several lines stand in square brackets: `y=["s y", "d k"]`. [Graphs and tables](graphs-and-tables.qmd#plot) shows all arguments.
 
 ## The rules
 

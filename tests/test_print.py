@@ -392,9 +392,9 @@ def test_a_loan_in_coins_and_in_goods():
     bad, known = loan.change(inflation=7), pm.loan(expected=7, inflation=7)
     assert (loan.i, loan.R, bad.R, known.i, known.R, loan.change(inflation=1).R) == (4, 2, -3, 9, 2, 3)
     assert [round(m["units back"], 1) for m in (loan, bad, known)] == [51, 48.6, 50.9]
-    assert "the lender loses and the borrower wins" in bad.plot().text
-    assert "the lender wins and the borrower loses" in loan.change(inflation=1).plot().text
-    assert "nobody loses" in known.plot().text and "nobody loses" in loan.plot().text
+    assert "the lender gets less than agreed, and the borrower wins" in bad.plot().text
+    assert "the lender gets more than agreed, and the borrower loses" in loan.change(inflation=1).plot().text
+    assert all("both sides get what they agreed on" in one.plot().text for one in (known, loan))
     rows = "expected R = 2 \n expected π = 2 \n π = 7 \n i = expected R + expected π \n R = i - π"
     typed = pm.learn.loan(rows)
     assert typed.check().good and pm.learn.loan(LOAN).check().good
@@ -502,12 +502,12 @@ def test_the_numbers_of_the_lesson_about_gdp():
 
 
 def test_what_counts():
-    """The game about GDP: five of the ten things count."""
+    """The game about GDP: five of the eleven things count."""
     from pymacro101.models.island import THINGS
 
     graph = pm.accounts().plot("counts")
     right = {i: float(counts) for i, (_, _, counts, _) in THINGS.items()}
-    assert (len(right), sum(right.values())) == (10, 5)
+    assert (len(right), sum(right.values())) == (11, 5)
 
     def said(now):
         state = type(graph._state)(**{**graph._state.__dict__, "now": graph._state.now | now})
@@ -515,7 +515,7 @@ def test_what_counts():
 
     assert "Your GDP is 245 coins, and all answers are right" in said(right | {"check": 1.0})
     assert "are right" not in said(right)
-    assert "9 of your 10 answers are right" in said(right | {"check": 1.0, "gift": 1.0})
+    assert "10 of your 11 answers are right" in said(right | {"check": 1.0, "gift": 1.0})
 
 
 def test_a_country_with_an_older_year_says_why():

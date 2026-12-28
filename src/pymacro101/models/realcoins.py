@@ -17,6 +17,7 @@ from pymacro101.models._make import fast
 from pymacro101.models.countries import _cloud, _find, currency_world
 
 FIRST, LAST, USUAL = 1970, 2023, 2000
+YEARS = [str(t) for t in range(FIRST, LAST + 1)]
 # their price levels jump by a factor of ten and more from one year to the next, or their money lost all its value
 BROKEN = ("Bermuda", "Sint Maarten", "Turks and Caicos Islands", "Venezuela")
 OFFICIAL = "These are official exchange rates. In a country with a fixed price of the dollar, people may pay more."
@@ -106,6 +107,16 @@ def _start(real: RealCurrency, numbers: dict[str, float]):
     return d, places, names, dollar, prices, model
 
 
+def _begins(table: pd.DataFrame, names: list[str]) -> list[int]:
+    """The first year with a number. The new countries of 1990 have none before."""
+    return [int(table[c].first_valid_index()) for c in names]
+
+
+def _late(first: object, here: object, who: object) -> dict:
+    """The numbers of Russia begin in 1990, because the graph asks for an earlier year."""
+    return if_positive(calc("-", first, here), words(" The numbers of ", who, " begin in ", pick(calc("-", first, FIRST), YEARS), "."))  # fmt: skip
+
+
 def _value(real: RealCurrency) -> Graph:
     """100 × the price of a dollar in the first year, divided by its price now. A higher line is a stronger currency."""
     d, places, names, dollar, _, model = _start(real, {"since": real["since"]})
@@ -114,10 +125,16 @@ def _value(real: RealCurrency) -> Graph:
     model.limits = model.limits | {"since": (FIRST, LAST - 1, "The table begins in 1970 and ends in 2023.")}
     model.meaning["since"] = d.meaning["since"] = "the year in which the currency is 100"
     years = list(range(FIRST, LAST + 1))
-    me, first = d.now("me"), d.now("since")
+    me, since, begins = d.now("me"), d.now("since"), _begins(dollar, names)
+    late = [(pick(me, begins), THE_NAME)]
+    if real.other:
+        late.append((begins[names.index(real.other)], the(real.other)))
+    first = since  # the picture begins in the first year in which all of its countries have a number
+    for year, _ in late:
+        first = calc("most", first, year)
     begin = calc("-", first, FIRST)
     rows = [[None if pd.isna(v) else _short(float(v), 5) for v in dollar[c].reindex(years)] for c in names]
-    # a country without a number in some years has the next one there, so that every sum has an answer
+    # the years before the first number are never shown, but every sum needs an answer
     whole = [[_short(float(v), 5) for v in dollar[c].reindex(years).bfill()] for c in names]
     mine, full = pick(me, d.table("dollar", rows)), pick(me, d.table("dollar here", whole))
     seen = calc("above", years, calc("-", first, 0.5))  # 1 for each year of the picture
@@ -140,7 +157,7 @@ def _value(real: RealCurrency) -> Graph:
         told.append((now, base, pick(here, all_)))
     top = calc("most", *highs) if len(highs) > 1 else highs[0]
     low = calc("least", *lows) if len(lows) > 1 else lows[0]
-    d.line([FIRST, LAST], [100, 100], QUIET, width=1.4, dash="dash")
+    d.line([FIRST, LAST], [100, 100], QUIET, width=1.4, dash="dot")
     d.layout["xaxis"] = axis("Year", range=[calc("-", first, 0.5), LAST + 0.5])
     # equal steps are equal multiples, as in the graphs of income over many years
     ends = [
@@ -173,7 +190,8 @@ def _value(real: RealCurrency) -> Graph:
     )  # fmt: skip
     if real.other:
         also = told[1][0]
-        said = words(said, f" The currency of {the(real.other)} was at ", tenth(also), ".")
+        said = words(said, f" The currency of {the(real.other)} was ", if_positive(calc("-", also, 1), words("at ", tenth(also), "."), "worth less than 1 percent of its old value."))  # fmt: skip
+    said = words(said, *(_late(year, since, who) for year, who in late))
     still = "Did the currency fall in one year, or slowly over many years? Move since to another year."
     d.source = f"A higher line is a stronger currency. The news often shows the price of a dollar, and then higher is weaker. {OFFICIAL} Data: {PENN}."  # fmt: skip
     title = words("The money of ", THE_NAME, f" and of {the(real.other)}" if real.other else "", " in dollars")
@@ -198,28 +216,31 @@ def _level(real: RealCurrency) -> Graph:
     """The price level of a country in dollars, compared with the one of the United States in the same year."""
     d, places, names, _, prices, _ = _start(real, {})
     years = list(range(FIRST, LAST + 1))
-    me = d.now("me")
+    me, begins = d.now("me"), _begins(prices, names)
     rows = [[None if pd.isna(v) else clean(round(float(v), 1)) for v in prices[c].reindex(years)] for c in names]
     whole = [[clean(round(float(v), 1)) for v in prices[c].reindex(years).bfill()] for c in names]
     mine, full = pick(me, d.table("prices", rows)), pick(me, d.table("prices here", whole))
     most = [max(v for v in row if v is not None) for row in rows]
-    shown = [(mine, full, BLUE, NAME)]
+    shown, at_year = [(mine, full, BLUE, NAME)], calc("+", CLOCK, FIRST)
+    late = [pick(me, begins)]
     if real.other:
         k = names.index(real.other)
         shown.append((rows[k], whole[k], ALONG, real.other))
+        late.append(begins[k])
         most = [max(v, most[k]) for v in most]
-    for row, all_, color, name in shown:
+    for (row, all_, color, name), begins_ in zip(shown, late, strict=True):
         d.line(years, row, color, "%{x}<br>price level: %{y:.0f}", width=2.8)
         d.dot(
-            calc("+", CLOCK, FIRST), pick(CLOCK, all_), color=color, hover=words(name, ": ", tenth(pick(CLOCK, all_)))
-        )
-    d.line([FIRST, LAST], [100, 100], QUIET, width=1.4, dash="dash")
+            at_year, pick(CLOCK, all_), color=color, hover=words(name, ": ", tenth(pick(CLOCK, all_))),
+            visible=if_positive(calc("-", begins_, at_year), False, True),
+        )  # fmt: skip
+    d.line([FIRST, LAST], [100, 100], QUIET, width=1.4, dash="dot")
     d.layout["xaxis"] = axis("Year", range=[FIRST - 0.5, LAST + 0.5])
     d.layout["yaxis"] = axis(
         "Price level (United States = 100)", range=[0, level(120, calc("*", pick(me, most), 1.12))]
     )
     d.layout["margin"] |= {"r": 20, "t": 26 + 18 * len(shown)}
-    for n, (_, _, color, name) in enumerate(reversed([*shown, (0, 0, QUIET, "dashed line: the United States")])):
+    for n, (_, _, color, name) in enumerate(reversed([*shown, (0, 0, QUIET, "dotted line: the United States")])):
         d.note(0, 1, words("<b>", name, "</b>") if color != QUIET else name, color, xref="paper", yref="paper", xanchor="left", yanchor="bottom", yshift=3 + 18 * n)  # fmt: skip
     now = pick(CLOCK, full)
 
@@ -227,9 +248,14 @@ def _level(real: RealCurrency) -> Graph:
         more = calc("round", calc("-", x, 100))
         return if_positive(more, words(more, " percent more than"), if_positive(calc("*", more, -1), words(calc("*", more, -1), " percent less than"), "the same as"))  # fmt: skip
 
-    said = words("In ", pick(CLOCK, [str(t) for t in years]), ", life in ", THE_NAME, " cost ", told(now), " in the United States.")  # fmt: skip
+    year = pick(CLOCK, YEARS)
+    mine_said = words("In ", year, ", life in ", THE_NAME, " cost ", told(now), " in the United States.")
+    said = if_positive(calc("-", late[0], at_year), words("For ", THE_NAME, ", the numbers begin in ", pick(calc("-", late[0], FIRST), YEARS), "."), mine_said)  # fmt: skip
     if real.other:
-        said = words(said, f" In {the(real.other)}, it cost ", told(pick(CLOCK, shown[1][1])), " there.")
+        its = words(f" In {the(real.other)}, it cost ", told(pick(CLOCK, shown[1][1])), " there.")
+        alone = words(" In ", year, f", life in {the(real.other)} cost ", told(pick(CLOCK, shown[1][1])), " in the United States.")
+        its = if_positive(calc("-", late[0], at_year), alone, its)
+        said = words(said, if_positive(calc("-", late[1], at_year), f" For {the(real.other)}, the numbers begin in {late[1]}.", its))  # fmt: skip
     still = "When was the country most expensive? Choose a country that caught up, such as South Korea, and one that did not."  # fmt: skip
     d.source = f"The real exchange rate: prices of all goods and services in dollars, at the official exchange rate, compared with the United States in the same year. Data: {PENN}."  # fmt: skip
     return d.finish(

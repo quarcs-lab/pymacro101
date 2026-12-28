@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 import pymacro101 as pm
-from pymacro101._live import Scene
+from pymacro101._live import Scene, fit
 
 
 def page_of(graph) -> dict:
@@ -138,7 +138,9 @@ def all_graphs() -> dict:
         for name, m in hits.items()
         if name not in ("typed", "typed coin", "debt with other equations")
         for g in m.graphs
-        if (name, g) != ("typed economy", "game")  # it has no letters for the shocks a and b
+        if (name, g)
+        not in (("typed economy", "game"), ("one person", "gifts"))  # they miss a line that this graph needs
+        and (name != "trust" or g not in ("busy", "rate", "plans"))  # these graphs are about people who remember
     }
     graphs |= {"other debt": hits["debt with other equations"].plot()}
     graphs |= {"typed coin": hits["typed coin"].change(P=2.5).plot()}
@@ -192,6 +194,12 @@ def all_graphs() -> dict:
     graphs |= {"two waves": pm.inflation(country="Ghana", other="Egypt").plot("wave")}
     graphs |= {"long wave": pm.inflation(country="Bolivia", since=1981).plot("wave")}
     graphs |= {"basket": pm.inflation(country="Egypt"), "two baskets": pm.inflation(country="France", other="Japan")}
+    graphs |= {"speed and inflation": pm.budget().plot(x="V", y="π"), "taxes and inflation": pm.budget().plot(x="T", y="π")}
+    graphs |= {"money and price": pm.money().plot(x="M", y="P"), "gap and output": pm.cycle().plot(x="x", y="Y"), "gap and jobs": pm.cycle().plot(x="x", y="u")}
+    graphs |= {"good years, one by one": pm.cycle(x=[4, 4]), "small island": pm.cycle(start=100)}
+    graphs |= {"saving and rest": pm.saving().plot(x="s", y="y*"), "nothing to do with rest": pm.saving().plot(x="k", y="y*"), "length of a search": pm.jobs().plot(x="f", y="search")}
+    graphs |= {"no new ideas": pm.ideas(z=0).plot("share"), "all tools are lost": pm.learn.saving("A = 0.5, s = 0.1, d = 0.1, k = 8 \n y = A k \n Δk = s y - d k").plot()}
+    graphs |= {f"new equation {g}": whole.change("Y = A K^(1/2) L^(1/2)").plot(g) for g in ("income", "markets", "shares")}
     graphs = {name: g.plot() if hasattr(g, "graphs") else g for name, g in graphs.items()}
     return graphs
 
@@ -243,7 +251,9 @@ def test_the_browser_draws_the_same_picture():
             year = graph._state.year if year is None else year
             state = type(graph._state)(**{**graph._state.__dict__, "now": graph._state.now | now, "year": year})
             scene, p = Scene(graph._engine, graph._before, state), graph._picture
-            mine.append((f"{name} {now}", {"title": scene.resolve(p.title), "story": scene.story(p.story), "data": scene.resolve(p.data), "layout": scene.resolve(p.layout)}))  # fmt: skip
+            data, layout = scene.resolve(p.data), scene.resolve(p.layout)
+            legend = fit(data, layout, scene.resolve(p.legend or []))
+            mine.append((f"{name} {now}", {"title": scene.resolve(p.title), "story": scene.story(p.story), "data": data, "layout": layout, "legend": legend, "moves": scene.resolve(p.moves or [])}))  # fmt: skip
     done = subprocess.run(["node", Path(__file__).parent / "live.js"], input=json.dumps(jobs), capture_output=True, text=True)  # fmt: skip
     assert done.returncode == 0, done.stderr
     for (name, a), b in zip(mine, json.loads(done.stdout), strict=True):
@@ -270,7 +280,7 @@ def test_the_start_stays_in_the_graph():
         "With 1.5 times the productivity and 8 times the tools per person, Islandia has 3 times"
     )
     calm = pm.production(A=2, k=8).plot()
-    assert len([t for t in calm.figure.data if t.visible is not False]) == 3
+    assert len([t for t in calm.figure.data if t.visible is not False]) == 2  # the curve and the point
 
 
 @pytest.mark.parametrize(

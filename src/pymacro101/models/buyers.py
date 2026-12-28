@@ -8,11 +8,13 @@ from pymacro101._look import ALONG, BLUE, GAP, GRAY, INK, QUIET, axis
 from pymacro101._model import Model
 from pymacro101._say import minus, output, tenth
 from pymacro101._words import typed
+from pymacro101.models.crosssteps import saver_steps
+from pymacro101.models.curvesteps import project_steps
 
 HALF = 0.5  # the part of a change in income that people pass on, when the student writes none
 PASSED = "part of a change in income that people pass on"
 OFF = "#d9d9d9"
-SHARE_LIMIT = (0, 0.95, "With 1 or more, the rounds never end.")
+SHARE_LIMIT = (0, 0.95, "With 1 or more, the rounds do not get smaller, so their sum has no end.")
 WHO = {1: "carpenters", 2: "fishers and bakers", 3: "their suppliers"}
 
 # What each project brings in a year, in percent of its cost. The shed of the boatyard is the last but two.
@@ -76,9 +78,11 @@ def projects_graph(m: Buyers) -> Graph:
         }
     )
     ends = [0.3, n + 0.7]
-    d.line(ends, [d.start("R")] * 2, GRAY, dash="dash", width=2, visible=when("any", True, False))
+    before = d.old(ends, [d.start("R")] * 2, [rate] * 2, INK, "the price of a loan: %{y:.3~g} percent")
     d.line(ends, [rate] * 2, INK, words("the price of a loan: ", rate, " percent"), width=2.4)
     d.note(1, rate, words("a loan costs ", rate, " percent"), INK, xanchor="left", yanchor="bottom", yshift=3)
+    higher = calc("-", d.start("R"), rate)  # the name of the dashed line stands on its free side
+    d.old_name(before, n + 0.5, d.start("R"), words("before: ", d.start("R"), " percent"), INK, xanchor="right", yanchor=if_positive(higher, "bottom", "top"))  # fmt: skip
     shed = PROJECTS.index(SHED) + 1
     d.note(shed, SHED, "the shed<br>of the boatyard", ALONG, showarrow=True, ax=0, ay=-112, arrowcolor=ALONG, arrowwidth=1.4, arrowhead=0)  # fmt: skip
     d.layout["xaxis"] = axis(
@@ -87,6 +91,7 @@ def projects_graph(m: Buyers) -> Graph:
     d.layout["yaxis"] = axis("What it brings a year (percent of its cost)", range=[0, 10])
     d.layout["margin"] |= {"r": 20}
     go = _count([calc("above", v, rate) for v in PROJECTS])
+    project_steps(d, lambda price: _count([calc("above", v, price) for v in PROJECTS]))
     first = words(go, f" of {n} projects bring more than their loan costs. Each one costs 1 percent of potential output, so new tools are ", go, " percent.")  # fmt: skip
     still = "The real interest rate R goes to 3. How many projects stop, and which ones? Say a number, and then move R."
     known = calc("-", SHED, rate)
@@ -148,7 +153,10 @@ def parts_graph(m: Buyers) -> Graph:
     d.note(2.5, calc("*", size, 0.86), "the first change", BLUE, xanchor="center")
     d.note(2.5, calc("*", size, 0.7), "what the later rounds add", ALONG, xanchor="center")
     d.note(2, 0, "a calm year: no change", QUIET, yanchor="bottom", yshift=4, visible=when(letters, False, True))
-    still = "This is a calm year, and the parts add up to 100. Move R to 3. Then go back to the start, and move families to −1. The output gap is the same: which bars are different?"  # fmt: skip
+    r, each = d.number("r"), d.number("each")
+    still = f"This is a calm year, and the parts add up to 100. Move R to {r + 1:g}. Then go back to the start, and move families to −{typed(each)}. The output gap is the same: which bars are different?"  # fmt: skip
+    if not each:
+        still = "This is a calm year, and the parts add up to 100. Firms do not react to the interest rate here (b = 0). Move R, and then move families. Which bars change?"  # fmt: skip
     parts = words("Families buy ", tenth(d.now("C")), " percent of potential output, and firms buy new tools for ", tenth(d.now("I")), " percent.")  # fmt: skip
     return d.finish(
         words("Who buys less, and who buys more, in ", d.place(), "?"),
@@ -171,17 +179,27 @@ def saving_graph(m: Buyers) -> Graph:
         """100 + x − C − 18 − 2, with C = 60 + families + share × x."""
         return calc("+", d.now("20 - families", **more), calc("*", d.now("1 - share", **more), at))
 
-    old = {"dash": "dash", "width": 2, "visible": when(letters, True, False)}
-    d.line(ends, [d.start("I")] * 2, GRAY, **old)
-    d.line(ends, [saved(e, start=True) for e in ends], GRAY, **old)
-    d.line(ends, [d.now("I")] * 2, BLUE, "firms want new tools for %{y:.3~g} percent")
-    d.line(ends, [saved(e) for e in ends], GAP, "output gap %{x:.3~g}<br>saving leaves %{y:.3~g} percent for new tools")
-    d.dot(
-        d.start("x"), d.start("I"), color=QUIET, hollow=True, hover=words("<b>start</b><br>output gap ", d.start("x"))
-    )
-    d.dot(d.now("x"), d.now("I"), words("x = ", d.now("x")), "bottom right", hover=words("output gap ", d.now("x"), "<br>new tools ", d.now("I")))  # fmt: skip
-    d.note(calc("*", size, -0.97), d.now("I"), "what firms want", BLUE, xanchor="left", yanchor="bottom", yshift=2)
-    d.note(calc("*", size, 0.97), saved(calc("*", size, 0.97)), "what saving leaves", GAP, xanchor="right", yanchor="bottom", yshift=10, xshift=-6)  # fmt: skip
+    wants, leaves = [d.now("I")] * 2, [saved(e) for e in ends]
+    at = calc("*", size, 0.97)
+    was_wanted = d.old(ends, [d.start("I")] * 2, wants, BLUE, "firms want new tools for %{y:.3~g} percent")
+    was_left = d.old(ends, [saved(e, start=True) for e in ends], leaves, GAP, "output gap %{x:.3~g}<br>saving leaves %{y:.3~g} percent for new tools")  # fmt: skip
+    d.line(ends, wants, BLUE, "firms want new tools for %{y:.3~g} percent")
+    d.line(ends, leaves, GAP, "output gap %{x:.3~g}<br>saving leaves %{y:.3~g} percent for new tools")
+    with d.part("was"):
+        d.old_dot(d.start("x"), d.start("I"), (d.now("x"), d.now("I")), hover=words("output gap ", d.start("x")))
+    with d.part("point"):
+        d.dot(d.now("x"), d.now("I"), words("x = ", d.now("x")), if_positive(calc("-", -0.05, d.now("x")), "top left", "bottom right"), hover=words("output gap ", d.now("x"), "<br>new tools ", d.now("I")))  # fmt: skip
+    # each name stands on the side without the other line of its color
+    up = calc("+", calc("-", d.now("I"), d.start("I")), 1e-9)
+    d.note(minus(at), d.now("I"), "what firms want", BLUE, xanchor="left", yanchor=if_positive(up, "bottom", "top"))
+    d.old_name(was_wanted, minus(at), d.start("I"), "before", BLUE, xanchor="left", yanchor=if_positive(up, "top", "bottom"))  # fmt: skip
+    ends_moved = [calc("-", saved(e), saved(e, start=True)) for e in ends]
+    up = calc("+", ends_moved[1], 1e-9)
+    place = {"xanchor": "right", "xshift": -6}
+    d.note(at, saved(at), "what saving leaves", GAP, **place, yanchor=if_positive(up, "bottom", "top"), yshift=if_positive(up, 10, -14))  # fmt: skip
+    d.old_name(was_left, at, saved(at, start=True), "before", GAP, **place, yanchor=if_positive(up, "top", "bottom"), yshift=if_positive(up, -10, 4))  # fmt: skip
+    d.told("what firms want", BLUE, calc("-", d.now("I"), d.start("I")), 0.02)
+    d.told("what saving leaves", GAP, ends_moved[0], 0.02, other=ends_moved[1], steeper=calc("-", d.now("1 - share"), d.start("1 - share")))  # fmt: skip
     low = calc("least", d.now("I"), saved(ends[0]))
     high = calc("most", d.now("I"), saved(ends[1]))
     d.layout["xaxis"] = axis("Output gap, x (percent)", range=ends, zerolinewidth=1.6)
@@ -194,7 +212,10 @@ def saving_graph(m: Buyers) -> Graph:
         words(at_zero, "Goods stay in the store, so output falls until both are equal."),
         if_positive(calc("-", minus(apart), 0.0005), words(at_zero, "The stores are empty, so output rises until both are equal."), ""),
     )  # fmt: skip
-    still = "Both lines meet at a gap of zero. Move R to 3: firms want fewer new tools. Which other line has to give way, and how?"  # fmt: skip
+    saver_steps(d, saved)
+    still = "Both lines meet at a gap of zero. Move R one point up: firms want fewer new tools. Which other line has to give way, and how?"  # fmt: skip
+    if not d.number("each"):
+        still = "Both lines meet at a gap of zero. Firms do not react to the interest rate here (b = 0). Move families to −1: which line moves, and what does output do?"  # fmt: skip
     return d.finish(
         words("Saving and new tools in ", d.place()),
         d.story([], letters, still, [{"moved": letters, "text": why}], tell=[output(d, d.now("x"))]),
@@ -219,7 +240,7 @@ class Rounds(Model):
     graphs = {"rounds": "_draw_rounds"}
 
     def _draw_rounds(self) -> Graph:
-        """Each bar stands on the rounds before it, and the dashed line is the end of all rounds."""
+        """Each bar stands on the rounds before it, and the orange line is the end of all rounds."""
         if not {"first", "share"} <= set(self._numbers):
             raise ValueError("The rounds of spending need two numbers, such as  first = -1  and  share = 1/2.")
         d = Drawing(self)
@@ -229,6 +250,9 @@ class Rounds(Model):
         before = d.at("round", numbers, "first × (1 − share^(round − 1)) / (1 − share)")
         after = d.at("round", numbers, "first × (1 − share^round) / (1 − share)")
         end = d.now("first / (1 − share)")
+        was_each, was_before = (d.at("round", numbers, i, start=True) for i in ("first × share^(round − 1)", "first × (1 − share^(round − 1)) / (1 − share)"))  # fmt: skip
+        d.frame(numbers, was_each, each, was_before, before, width=0.86)
+        d.layout["barmode"] = "overlay"
         d.data.append(
             {
                 "type": "bar",
@@ -243,13 +267,16 @@ class Rounds(Model):
                 "hovertemplate": "round %{x}%{text}<br>adds %{y:.3~f}<br>all rounds until now: %{customdata:.3~f}<extra></extra>",
             }
         )
-        d.line([0.4, 10.6], [d.start("first / (1 − share)")] * 2, GRAY, dash="dot", width=2, visible=when("any", True, False))  # fmt: skip
-        d.line([0.4, 10.6], [end, end], ALONG, words("all rounds together: ", end), dash="dash", width=2.4)
+        was_end = d.start("first / (1 − share)")
+        old = d.old([0.4, 10.6], [was_end] * 2, [end] * 2, ALONG, words("all rounds together: ", was_end))
+        above = calc("-", was_end, end)
+        d.old_name(old, 10.5, was_end, words("before: ", was_end), ALONG, xanchor="right", yanchor=if_positive(above, "bottom", "top"), yshift=if_positive(above, 3, -3))  # fmt: skip
+        d.line([0.4, 10.6], [end, end], ALONG, words("all rounds together: ", end), width=2.4)
         up = if_positive(end, 1, -1)
         d.note(10.5, end, words("all rounds: ", end), ALONG, xanchor="right", yanchor=if_positive(up, "bottom", "top"), yshift=calc("*", up, 5))  # fmt: skip
         d.layout["xaxis"] = axis("Round of spending", range=[0.4, 10.6], tickvals=numbers, showgrid=False)
         size = level(max(1.5, 1.25 * abs(d.number("first / (1 − share)"))), calc("*", calc("size", end), 1.15))
-        d.layout["yaxis"] = axis("Output gap, x (percent)", range=[if_positive(up, 0, minus(size)), if_positive(up, size, 0)])  # fmt: skip
+        d.layout["yaxis"] = axis("Output gap, x (percent)", range=[if_positive(calc("least", end, was_end), 0, minus(size)), if_positive(calc("most", end, was_end), size, 0)])  # fmt: skip
         d.layout["margin"] |= {"r": 20}
         five = d.now("first × (1 − share^5) / (1 − share)")
         told = words("After five rounds, the sum is ", five, ", and all rounds together reach ", end, ".")
@@ -260,7 +287,8 @@ class Rounds(Model):
                     "-", calc("size", d.now(f"first × share^{n - 1}")), calc("*", size, 0.07)
                 )  # no room for a word beside a thin bar
                 d.note(n + 0.42, middle, who, QUIET, xanchor="left", yanchor="middle", visible=if_positive(wide, True, False))  # fmt: skip
-        still = words("The first change of spending is ", d.now("first"), ". Each round is ", d.now("share"), " times the round before it. How far do all rounds go? Read the dashed line, and then move share.")  # fmt: skip
+        d.source = "The model puts all rounds into one year. In a real country, they need more time."
+        still = words("The first change of spending is ", d.now("first"), ". Each round is ", d.now("share"), " times the round before it. How far do all rounds go? Read the orange line, and then move share.")  # fmt: skip
         return d.finish(
             words("Rounds of spending in ", d.place()),
             d.story([d.outcome("x")], d.shift, still, [{"moved": d.shift, "text": told}]),
@@ -294,19 +322,34 @@ class Years(Model):
 
         down = d.now(" + ".join(f"(R{k} - {mean('R')})^2" for k in t))
         across = d.now(" + ".join(f"(R{k} - {mean('R')}) × (I{k} - {mean('I')})" for k in t))
-        middle, height = d.now(mean("R")), d.now(mean("I"))
         slope = calc("/", across, calc("most", down, 1e-9))
         ends = [-1, 7]
+
+        def seen_by(**more) -> list:
+            """The best straight line through the three points."""
+            down = d.now(" + ".join(f"(R{k} - {mean('R')})^2" for k in t), **more)
+            across = d.now(" + ".join(f"(R{k} - {mean('R')}) × (I{k} - {mean('I')})" for k in t), **more)
+            steep = calc("/", across, calc("most", down, 1e-9))
+            return [calc("+", d.now(mean("I"), **more), calc("*", steep, calc("-", e, d.now(mean("R"), **more)))) for e in ends]  # fmt: skip
+
         each = d.number("each")
-        d.line(ends, [20 - each * (e - d.number("r")) for e in ends], GRAY, "new tools when nobody is afraid", dash="dash", width=2)  # fmt: skip
-        seen = [calc("+", height, calc("*", slope, calc("-", e, middle))) for e in ends]
+        d.line(ends, [20 - each * (e - d.number("r")) for e in ends], GRAY, "new tools when nobody is afraid", dash="dot", width=2)  # fmt: skip
+        seen = seen_by()
+        d.old(ends, seen_by(start=True), seen, ALONG, "the line of the visitor")
         d.line(ends, seen, ALONG, "the line of the visitor", visible=if_positive(calc("-", down, 1e-6), True, False))
         for k, x, y in zip(t, rates, tools, strict=True):
+            d.old_dot(d.start(f"R{k}"), d.start(f"I{k}"), (x, y), hover=f"year {k}")
             d.dot(x, y, f"year {k}", ("top right", "bottom left", "bottom center")[(k - 1) % 3], hover=words(f"<b>year {k}</b><br>real interest rate ", x, "<br>new tools ", y, "<br>demand shock ", d.now(f"a{k}")))  # fmt: skip
         d.note(0.2, 20 - each * (0.2 - d.number("r")), "without fear", QUIET, xanchor="left", yanchor="bottom", yshift=2, xshift=6)  # fmt: skip
-        d.note(ends[1], seen[1], "what the visitor sees", ALONG, xanchor="right", yanchor="top", yshift=-6, xshift=-4)
+        all_ = [v for k in t for v in (d.now(f"I{k}"), d.start(f"I{k}"))]
+        low, high = calc("least", 14, calc("-", calc("min", all_), 1)), calc("most", 24, calc("+", calc("max", all_), 1))
+        # the name stands at the right end of the line, or where the line leaves the picture
+        inside = calc("most", calc("+", low, 0.8), calc("least", calc("-", high, 0.8), seen[1]))
+        steep = calc("-", calc("size", calc("-", seen[1], inside)), 1e-6)
+        out = if_positive(steep, calc("-", ends[1], calc("/", calc("-", seen[1], inside), if_positive(steep, slope, 1))), ends[1])  # fmt: skip
+        d.note(out, inside, "what the visitor sees", ALONG, xanchor=if_positive(steep, "left", "right"), yanchor=if_positive(steep, "middle", "top"), yshift=if_positive(steep, 0, -6), xshift=if_positive(steep, 8, -4))  # fmt: skip
         d.layout["xaxis"] = axis("Real interest rate, R (percent)", range=ends)
-        d.layout["yaxis"] = axis("New tools (percent of potential output)", range=[14, 24])
+        d.layout["yaxis"] = axis("New tools (percent of potential output)", range=[low, high])
         d.layout["margin"] |= {"r": 24}
         points = if_positive(calc("size", calc("-", calc("size", slope), 1)), " points", " point")
         same = calc("-", 0.05, calc("size", slope))
@@ -319,13 +362,16 @@ class Years(Model):
             ),
             "The rate is the same in every year, so a visitor learns nothing about it.",
         )  # fmt: skip
-        truth = words(" In truth, the effect is ", minus(each), " in every year.")
-        afraid = [f"a{k}" for k in t if k > 1 and d.number(f"a{k}")]
+        truth = words(" In truth, the effect is ", minus(each) if each else 0, " in every year.")
+        afraid = [f"a{k}" for k in t if d.number(f"a{k}")]
         still = " Why is the visitor wrong? " + (
             f"In one year, more than the interest rate changed. Take that away: move {afraid[-1]} to 0."
-            if len(afraid) == 1
+            if len(afraid) == 1 and afraid[0] in letters
             else "Look at the shocks a of the years, and move them."
         )
+        right = f" This time the visitor is right, because {'the shocks do not go together with the rate' if afraid else 'only the interest rate changed'}. Move one of the shocks a: is the visitor still right?"
+        wrong = calc("-", calc("size", calc("+", slope, each)), 0.05)  # the line of the visitor has another slope
+        still = if_positive(calc("-", down, 1e-6), if_positive(wrong, still, right), " Move one of the rates. What does the visitor say then?")
         return d.finish(
             words("What the data of ", d.place(), " hide"),
             d.story(
@@ -333,7 +379,7 @@ class Years(Model):
             ),
             d.sliders(letters),
             [],
-            "new tools = 20 − (R − r) + what the shock takes from firms",
+            f"new tools = 20 − {'' if each == 1 else f'{each:g} × '}(R − r) + what the shock changes for firms",
             height=430,
         )
 

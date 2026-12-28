@@ -3,6 +3,9 @@
     uv run python tools/build_notebook.py
 
 Change this script and not the notebooks. A saved notebook has no output, so that it stays small.
+
+It leaves the lessons in edition.KEPT as they are: they still load the version before this one. Their words here belong to
+the new version, and the website already shows them, because it draws its graphs with the new version.
 """
 
 import sys
@@ -96,15 +99,15 @@ Sooner or later you type something wrong, and a long red text appears. Nothing i
 
 Now two real countries. In 1950, Japan and Bolivia had almost the same income per person, about 3,900 dollars. **Income per person** means: add up what everybody earns in a year, and share it equally among all people, children too.
 
-The dashed line shows what steady growth would do, with the same percentage in every year. It starts at the income of Japan.
+The black line shows what steady growth would do, with the same percentage in every year. It starts at the income of Japan.
 
 **Predict:** which steady growth brings Japan from its income of 1950 to its income of 2022?
 
-**Try this:** move **growth** until the dashed line ends where the line of Japan ends.""",
+**Try this:** move **growth** until the black line ends where the line of Japan ends.""",
     ("python", 'pm.growth(country="Japan", other="Bolivia", since=1950).plot()'),
     """**What happened?** Japan needs 3.6 percent a year. Bolivia grew by 1.1 percent a year, and today Japan has almost six times its income.
 
-But the real line is not steady. Until 1990 Japan grew much faster than the dashed line, and later much more slowly. An average hides this.
+But the real line is not steady. Until 1990 Japan grew much faster than the black line, and later much more slowly. An average hides this.
 
 Be careful with this comparison. A few years before 1950, a war destroyed a large part of Japan, and some of its fast growth was a recovery.
 
@@ -141,7 +144,7 @@ Imagine a shopping basket that cost 100 coins in 1999. You buy the same things a
 
 **Predict:** how high are the two bills after 25 years?
 
-**Try this:** move **inflation** until the dashed line ends at the price in Egypt. **Inflation** is the growth of prices, in percent a year.""",
+**Try this:** move **inflation** until the black line ends at the price in Egypt. **Inflation** is the growth of prices, in percent a year.""",
     ("python", 'pm.inflation(country="Egypt", other="Japan").plot()'),
     """**What happened?** The basket costs 1,421 coins in Egypt and only 111 in Japan. Egypt had an average inflation of 11.2 percent a year, and Japan had 0.4. This is compound growth again, and now prices grow, not incomes.
 
@@ -275,7 +278,7 @@ A whole island has 800 tools and 100 people. People earn wages, and the owners o
 
 **Predict:** the island gets many more tools. Does the share of the wages go up, go down, or stay? Say it aloud, and then move **K**.""",
     ("python", 'island = pm.production(A=2, K=800, L=100)\nisland.plot("shares")'),
-    """**What happened?** The bar grows, but the two shares never change. The next graph shows why. Move **K** again: the rent of each tool falls, and the wage of each person rises.""",
+    """**What happened?** The bar grows, but the two shares never change. Move **K** again in the next graph, to 1,600: the rent of each tool falls, and the wage of each person rises. With twice the tools, each tool earns 0.63 times as much, so all tools together earn 1.26 times as much. Output is also 1.26 times as large, so the share of the tools stays the same. This is special to this equation: the share of the tools is their power, 1/3.""",
     ("python", 'island.plot("markets")'),
     """## 8. Tools or productivity?
 
@@ -295,13 +298,13 @@ Now the same comparison with data for 2023. All numbers are shares of the United
         "python",
         'usa = pm.production(country="United States")\nusa.compare("Poland", "Brazil", "India", "Kenya").plot()',
     ),
-    """**What happened?** For these four countries, productivity explains more of the gap than tools. The graph splits each bar into both parts.
+    """**What happened?** For these four countries, productivity explains more of the gap than tools. The graph splits each bar into both parts. This is a way to count, and not yet a cause. A country with a low productivity also has less income to save, so it collects fewer tools. The next model shows this.
 
 **Your task:** choose your own country in the list below the graph. How many times as high is its income as in these four countries, and which part explains more?
 
 What if every country had the productivity of the United States? Each point below is a country. Put the mouse on a point to see its name.""",
     ("python", 'usa.plot("world")'),
-    """**What happened?** Most points lie above the line, so the model expects these countries to be richer than they are. Tools alone do not explain why some countries are poor. The missing part is productivity, and that is the next question of economics: where does it come from?""",
+    """**What happened?** Most points lie above the line, so the model expects these countries to be richer than they are. Tools alone do not explain why some countries are poor. The missing part is productivity, and that is the next question of economics: where does it come from? Productivity is everything that tools do not explain. It also holds how many people work, their years at school, and oil or other gifts of nature.""",
     """## 10. Your own experiment
 
 1. How many tools per person does Islandia need for an income of 6? Use `pm.production(A=2, k=8).plot()`, and find it with a slider.
@@ -330,7 +333,7 @@ SAVING = [
 
 {badge("try-the-model-of-saving")}
 
-People can use all their income today, or save a part of it and make tools for later. You will find out how far saving can bring an island, and then you will look at 149 real countries.
+People can consume all their income today, or save a part of it and make tools for later. You will find out how far saving can bring an island, and then you will look at 149 real countries.
 
 {HOW}""",
     ("python", INSTALL),
@@ -348,7 +351,7 @@ Then a storm comes, and only 1 of the 8 tools is left.
     """**What happened?** Income fell from 4 to 2, but it came back. The growth was fast at first: after 20 years, income was already 3.6. Then it became slower and slower, because more and more of the new tools only replaced worn ones. Where the two lines cross, new and worn tools are equal, and the island rests. This is its *resting point*. Many books call it the *steady state*.""",
     """## 2. Write the model yourself
 
-The graph came from two equations. Now you write them, in normal mathematics. A space means "times", ^ means "to the power of", and Δ means "change". So Δk is the change in the number of tools of each person: the new ones minus the worn ones.
+The graph came from two equations. Now you write them, in normal mathematics. A space means "times", ^ means "to the power of", and Δ means "change". So Δk is the change in the number of tools of each person: the new ones minus the worn ones. The number of people stays the same.
 
 The **saving rate** s is the share of income that people save. The **depreciation rate** d is the share of the tools that wears out each year.
 
@@ -383,14 +386,14 @@ Here are two islands. On the first one, each person has 4 tools, half of what th
 
 **Your task:** is every poor island a fast island? Go back to the first of the two graphs. Set **k** to 1 and **s** to 0.05. How fast does this island grow? Then run the next cell, and compare it with your graph.""",
     ("python", 'pm.saving(k=1, s=0.05).plot("path")'),
-    """**What happened?** This island is poor, and it does not grow at all, because it already rests. A country does not grow fast because it is poor. It grows fast because it is far below its *own* resting point.""",
+    """**What happened?** This island is poor, and it does not grow at all, because it already rests. In this model, an island does not grow fast because it is poor. It grows fast because it is far below its *own* resting point. Section 6 asks if real countries fit this.""",
     """## 5. Is more saving always better?
 
-More saving means more income at rest, but people cannot use the part that they save. In the next graph, y* is the income at rest, and c* is the share of it that people can use, their consumption.
+More saving means more income at rest, but people cannot consume the part that they save. In the next graph, y* is the income at rest, and c* is the part of it that is left for consumption.
 
-**Your task:** find the saving rate **s** that gives people the most to use. Then save much more than that. What do people win, and what do they lose?""",
+**Your task:** find the saving rate **s** that gives people the most to consume. Then save much more than that. What do people win, and what do they lose?""",
     ("python", 'pm.saving().plot("rest")'),
-    """**What happened?** The best saving rate is about one third. It is the same number as the power 1/3 in the equation of income. With more saving, income still rises, but people use so much of it to replace worn tools that less is left for them.""",
+    """**What happened?** People can consume the most at rest with a saving rate of about one third. It is the same number as the power 1/3 in the equation of income. With more saving, income still rises, but so much of it replaces worn tools that people can consume less.""",
     """## 6. Do poor countries catch up?
 
 Each point in this graph is a real country. Points on the left were poor in 1960, and points high up grew fast from then until 2022.
@@ -408,7 +411,8 @@ Section 4 gives you a possible reason. The founders of the OECD are similar in m
 
 1. The storm of Section 1 comes again, but now people save 40 percent. After how many years is income back at 4? Use `pm.saving(k=1, s=0.4).plot("path")`.
 2. Better ideas raise productivity from 2 to 3. Is income at rest 1.5 times as high, or more? Use `pm.saving(A=3)`, and look for y*. Why are there more tools too?
-3. Write one question of your own that a slider can answer. Predict, move, and explain the result in two sentences.""",
+3. Write one question of your own that a slider can answer. Predict, move, and explain the result in two sentences.
+4. Every year, the island has 2 percent more people, and they need tools too. Go back to your equations in Section 2, and write `Δk = s y - (d + n) k`, with a new line `n = 0.02`. Where does the island rest now? (At k = 6.1, and income falls from 4 to 3.65.)""",
     """## 8. Extra: the same results in plain Python
 
 You can skip this part. It shows that the library hides nothing. This command writes the Python program of the island after the storm:""",
@@ -450,7 +454,7 @@ Now five people become researchers. A researcher catches no fish, and finds one 
     """**What happened?** Income falls to 4.75 at once, because only 95 people fish for all 100. But each new idea helps everybody. After 8 years income is higher than without researchers, and after 100 years it is 84 percent higher. Look at the right end of the line too: it does not become flat.""",
     """## 2. Write the model yourself
 
-Three rules are enough: one for new ideas, one for new people, and one for income. Write them in normal mathematics. A space or × means "times", ^ means "to the power of", and Δ means "change".
+Three rules are enough: one for new ideas, one for new people, and one for income. Write them in normal mathematics. A space or × means "times", ^ means "to the power of", and Δ means "change". Here A is the number of ideas. In the model of production, it was productivity: more ideas make people more productive.
 
 **Predict:** five researchers find half an idea each. How many ideas does the island have one year later?""",
     (
@@ -511,7 +515,7 @@ With no researchers, no new ideas come. With only researchers, nobody makes good
 
 **Predict:** which share gives the highest income in the long run? Write your number down first.
 
-**Try this:** move **share**. The black point is income this year. The blue point is income after a long time with this share.""",
+**Try this:** move **share**. The black point is income this year. The blue point is also income this year, but on an island that has had this share for a long time already. Both incomes grow from year to year, and this graph shows only one year.""",
     ("python", 'pm.ideas().plot("share")'),
     """**What happened?** In the long run, a share of 0.25 is the best one. Income is then 35 percent higher than with a share of 0.05. But this year it would be 21 percent lower, and it would take 16 years to pass the old path.
 
@@ -536,9 +540,9 @@ But the blue curve never reaches the black line. The black line is the cost of a
 
 The United States was already one of the richest countries 100 years ago. If growth had to fade, its line would become flat.
 
-**Try this:** tick **Ratio scale**. Then move **growth** until the dashed line meets the line of the United States in 2022.""",
+**Try this:** tick **Ratio scale**. Then move **growth** until the black line meets the line of the United States in 2022.""",
     ("python", 'pm.growth(country="United States", other="Japan").plot()'),
-    """**What happened?** With steady growth of 1.7 percent a year, the dashed line stays close to the United States for 150 years. There were very bad years, such as the 1930s, but the line came back. Since 2000 growth was slower, about 1.1 percent a year, and nobody knows yet if this will last.
+    """**What happened?** With steady growth of 1.7 percent a year, the black line stays close to the United States for 150 years. There were very bad years, such as the 1930s, but the line came back. Since 2000 growth was slower, about 1.1 percent a year, and nobody knows yet if this will last.
 
 Japan looks different. It grew by 5.9 percent a year from 1950 to 1990, and by 0.8 percent a year after that. This looks more like the model of saving: fast growth far below the own path, and slow growth close to it.
 
@@ -585,6 +589,92 @@ You can skip this part. It shows that the library hides nothing. This command wr
     "**Sources:** the number of researchers comes from the World Development Indicators of the World Bank (series SP.POP.SCIE.RD.P6, from the UNESCO Institute for Statistics, CC BY 4.0). Somebody who does research for half of the time counts as half a researcher. The income of countries comes from the Maddison Project Database 2023 (Bolt and van Zanden 2025, CC BY 4.0). It is in dollars of 2022, without the differences in prices between countries.",
 ]
 
+
+GIFTS = [
+    f"""# Which gift lasts: boats or ideas?
+
+{badge("boats-or-ideas")}
+
+*One story in four linked graphs*
+
+Two small islands are equally poor. One morning, a ship brings a gift to each of them.
+
+The first island gets boats, nets, and ovens: eight times as many tools as it had. People dance at the harbor. The second island gets a teacher with a box of books. The teacher knows how to find fish, how to dry it, and how to build a better oven. Now people make twice as much with their old tools.
+
+At the end of the first day, both islands make the same: 8 baskets for each person.
+
+> ### The question
+> **Forty years later, which island is richer: the one with the boats, or the one with the ideas?**
+
+{HOW}""",
+    ("python", INSTALL),
+    AGAIN,
+    """## 1. Two gifts, 40 years
+
+**Predict:** the graph below asks you first. Choose an answer, and then it opens one graph after the other. Before you open the next one, say aloud what you expect to see in it.
+
+The **black** line is the island with the boats, and the **blue** line is the island with the ideas. The dashed line is an island that gets no gift.
+
+**How to read the graphs:**
+
+- The **strip** under the title has one number for each graph. Read them in the order 1, 2, 3, 4. On a phone, tap a number to see its graph in large.
+- The **solid** line is an island with a gift, and the full orange point on it is this year. The **dashed** line and the open circle show the same years *without* the change.
+- **Green** is what changed. A green arrow is a **line shift**: the whole line goes to a new place. An orange arrow is a **movement along a line**: the line stays, and the island goes to another point on it.
+- In graphs with years, the lines grow when you press **Play** below the graphs. Each line joins one point for each year.
+- Each equation has the numbers of this year under its letters. They are rounded, so your own sum can differ a little.""",
+    ("python", 'pm.saving().plot("gifts", guide=True)'),
+    """**What happened?** On the first day, you cannot see which gift is better.
+
+1. Both gifts double income, from 4 to 8. The boats move the first island **along the line**: more tools, and the same knowledge. The ideas **shift the line**: more from the same tools.
+2. Eight times as many tools make only twice as much, **so** people save only twice as much, and they build 1.6 new tools. But eight times as many tools wear out: 6.4. This is why the boats go away.
+3. **So** the first island has fewer tools in each year, and the second one has more. After 20 years, both have about 18.
+4. After 40 years, people on the first island can consume 3.5, and without any gift it would be 3.2. On the second island, they can consume 8.9.
+
+The boats were a gift for some years. The ideas were a gift for all years, and they even paid for new boats.""",
+    """## 2. Can the island keep its boats?
+
+The people of the first island see that the boats get old. "We must save more," they say. To replace all the boats that wear out, they need to save 80 of every 100 baskets, and not 20. In the graph, the second island saves 80 too, so look only at the black line first.
+
+**Predict:** they do it, and they keep every boat. Can people consume more now than without any gift?""",
+    ("python", 'pm.saving().change(s=0.8).plot("gifts", guide=True)'),
+    """**What happened?** They keep all 64 tools, and their income stays at 8. But 6.4 of it goes into new boats, so only 1.6 is left for the people. Without any gift, they could consume 3.2.
+
+The first boats help a lot, and the last ones help only a little. But each of them wears out in the same way. So an island with very many tools works for its tools.""",
+    """## 3. Try to help the first island
+
+**Try this:**
+
+1. Put the year on 20. Both islands have about the same number of tools now. Why does the second one make twice as much?
+2. Put the year on 40. Make the first gift twice as large: move **boats** to 16. How much more can people consume? Look at box 4.
+3. Move **boats** back to 8. Now look for the saving rate **s** that gives the first island the most to consume in year 40. How much does it help?""",
+    ("python", 'pm.saving().plot("gifts")'),
+    """<details>
+<summary><b>Tap here for the answers, after you have tried it</b></summary>
+
+1. In equation 1, k is about 18 for both, but A is 2 for one island and 4 for the other one. Ideas work with every tool, also with the new ones.
+2. Very little: 3.7, and not 3.5. A larger gift also wears out faster.
+3. The best s is near 0.3, and people can consume 3.6, and not 3.5. More saving cannot save this gift.
+
+</details>""",
+    """## 4. What this story leaves out
+
+- Here, an idea comes in one day, and everybody uses it at once. In a real country, people need schools and years to learn it.
+- Boats can also bring ideas: who repairs a boat learns how to build one. Then the first gift is better than it looks here.
+- We chose the size of both gifts, so that they are equal on the first day. The model does not say what each gift costs.
+- The number of people stays the same on both islands.
+
+So the model does not say that gifts of tools are useless. It says what a gift of tools needs to last: somebody has to pay for the new ones.
+
+## 5. Tell the story
+
+Close the graph, and tell the story in four sentences, one for each graph. Begin each of them with the end of the one before: *Both islands make 8 baskets. But tools wear out, so ...*
+
+*Double-click here to write your four sentences:*
+
+**In class:** you have money for one gift to a poor island. One group speaks for boats, and one for a school. Each group has to say what happens after 40 years, and who pays for it.
+
+> **Boats wear out. Ideas stay, and they pay for new boats.**""",
+]
 
 JOBS = [
     f"""# Why is somebody always looking for a job?
@@ -664,7 +754,7 @@ Each month, 1 percent of the workers of Islandia lose their job. In the same mon
 
 **Predict:** after a crisis, the rate is 10 percent. Nothing bad happens after that. Where is the rate after three years: at 10, at 5, or at zero?""",
     ("python", "pm.jobs(s=0.01, f=0.19, u=10).plot()"),
-    """**What happened?** The rate falls fast at first, and then it stops at 5 percent. It never reaches zero.""",
+    """**What happened?** The rate falls fast at first, and then it comes closer and closer to 5 percent. It does not go to zero.""",
     """## 5. Write the model of jobs yourself
 
 One rule is enough. Each month, some people come into the group without a job, and some people leave it. The sign Δ means "change", so Δu is the number of jobs lost minus the number of jobs found.
@@ -701,9 +791,9 @@ A new law makes it hard to dismiss a worker, so only half as many people lose th
     ("python", 'pm.jobs().predict(s=0.005, f=0.095, u=2.5, after="rest")'),
     """The rate at rest is the same. So does this law change nothing? This graph shows a crisis with the law, and the dashed line shows it without the law.
 
-**Predict:** on which line does a person without a job find work faster? Then read the sentence under the title. A search is the time until this person finds a job.""",
+**Predict:** on which line does a person without a job find work faster? Then read the sentence under the title. A search is the time until a person finds a job. The sentence gives the average, because some people find a job sooner and others later.""",
     ("python", "pm.jobs().change(s=0.005, f=0.095).plot()"),
-    """**What happened?** The unemployment rate goes to the same 5 percent, but it needs about twice the time. And a search now takes 10.5 months, and not 5.3. Somebody with a job is safer, and somebody without a job waits twice as long. The rate at rest shows neither of these changes.
+    """**What happened?** The unemployment rate goes to the same 5 percent, but it needs about twice the time. And a search now takes 10.5 months on average, and not 5.3. Somebody with a job is safer, and somebody without a job waits twice as long. The rate at rest shows neither of these changes.
 
 **A question without a right answer:** would you vote for this law? Would you still vote for it after you lost your job?""",
     """## 8. Does the rate ever reach zero in a real country?
@@ -712,7 +802,7 @@ Here is Spain, in blue, beside Japan.
 
 **Predict:** in 35 years, what was the lowest unemployment rate of Spain? And the highest?
 
-**Try this:** the dashed line is a level that you choose. Move **level** until it lies in the middle of the waves.""",
+**Try this:** the black line is a level that you choose. Move **level** until it lies in the middle of the waves.""",
     ("python", 'pm.jobs(country="Spain", other="Japan").plot()'),
     """**What happened?** In Spain, the rate moved between 8 and 26 percent, around an average of 16. In Japan, it was never higher than 5.4 percent. Both have waves, but around very different levels, and none of them reached zero.
 
@@ -738,7 +828,7 @@ These two facts belong together. Somebody who looks for a job for months has to 
 
 So a low unemployment rate can be good news or bad news. Ask a second question: what kind of work do people have?
 
-**Your task:** find your own country in the list. Is it above or below the line on the right side?
+**Your task:** find your own country in the list. Is it above or below the black line on the right side? This line shows the average direction of the points.
 
 These are the ten countries with the lowest unemployment rates of 2023. The black bar is the share of workers who work for themselves.
 
@@ -789,7 +879,7 @@ The central bank of Islandia makes all the coins of the island. In a normal year
 
 **Predict:** the bank now makes 10 percent more coins every year. Is inflation twice as high? And does the island make more goods?
 
-**Try this:** move **money growth** from 5 to 10. The dashed lines show the start.""",
+**Try this:** move **money growth** from 5 to 10. The dashed lines show the years without the change.""",
     ("python", "pm.money().plot()"),
     """**What happened?** Inflation goes from 1.9 to 6.8 percent, so it is more than three times as high. The blue line does not move: more coins do not make more goods.
 
@@ -833,6 +923,8 @@ Somebody lends 100 coins for one year. Both sides expect prices to rise by 2 per
 **Try this:** move **π** from 2 to 7. The letter π stands for inflation.""",
     ("python", "pm.loan().plot()"),
     """**What happened?** The 104 coins buy only 48.6 units, and the lender gave away 50. The real rate is −3 percent. The borrower wins what the lender loses.
+
+The two graphs do not fit exactly: from 50 to 48.6 units, it is 2.8 percent and not 3. The rule i = R + π is a short cut, and it is close when the numbers are low.
 
 **Your task:** now move **expected π** to 7 too. Both sides know that prices will rise. Which interest rate do they agree on? Does the lender still lose?
 
@@ -905,7 +997,9 @@ Two warnings:
 - Most points are below the line. In many countries people keep more money in the bank as they get richer, so V falls slowly.
 - The graph shows a link and not a cause. When prices rise, people also ask for larger loans, and the loans of banks are new money too.
 
-**Your task:** move **output growth**. Which number brings the line into the middle of the points?""",
+**Your task:** move **output growth**. Which number brings the line into the middle of the points?
+
+You need about 6. But in the middle of these countries, output grew by less than 4 percent a year. The rest is V, which fell by about 2 percent a year.""",
     """## 7. Do real banks pay enough?
 
 Section 3 said that the interest rate should be higher where prices rise faster. Here are twelve countries, with averages of many years.
@@ -990,9 +1084,9 @@ Two islands start with the same income. One grows by 1 percent a year, and the o
 
 A storm breaks seven of the eight tools of each person. People save 20 percent of their income to make new tools, and 10 percent of the tools wear out each year.
 
-**Predict:** does the island ever come back to its old income? When does it grow fastest? Press **Play** and watch the thick bar between the two lines. It shows how many tools the island gains in a year.""",
+**Predict:** does the island ever come back to its old income? When does its income grow fastest? Press **Play** and watch the thick bar between the two lines. It shows how many tools the island gains in a year.""",
     ("python", "pm.saving(k=1).plot()"),
-    """**What happened?** The island grows fastest right after the storm. Then the new tools only replace the worn ones, and the island rests at its old income of 4.""",
+    """**What happened?** Income grows fastest right after the storm, by 9.1 percent in the first year. The bar stays almost the same for some years, but each new tool helps less than the one before. Later the bar becomes short, because more and more new tools only replace worn ones. The island comes closer and closer to its old income of 4.""",
     """## 3. Can an island save its way to endless growth?
 
 Now nothing breaks, but people save 30 percent and not 20 percent.
@@ -1003,7 +1097,7 @@ Now nothing breaks, but people save 30 percent and not 20 percent.
     ("python", "pm.saving().change(s=0.3).plot()"),
     """**What happened?** Income rises, and then it rests again, at a higher level. Saving more helps once. But people cannot use the part that they save.
 
-**Your task:** the next graph shows the income at rest, y*, and the part that people can use, c*. Find the saving rate **s** that gives them the most.""",
+**Your task:** the next graph shows the income at rest, y*, and the part that people can consume, c*. Find the saving rate **s** that gives them the most.""",
     ("python", 'pm.saving().plot("rest")'),
     """## 4. What if more people look for new ideas?
 
@@ -1016,9 +1110,9 @@ Five percent of the people do research. Now it becomes ten percent. A researcher
     """**What happened?** Income falls at once, and later the island passes its old path. Growth goes on, because everybody can use an idea at the same time, and because the number of researchers grows every year.""",
     """Now put two islands side by side. One lost most of its tools in a storm and saves for new ones. The other one looks for new ideas.
 
-**Predict:** which island is ahead after 20 years? And which one still grows after 150 years?""",
+**Predict:** whose income has grown more after 20 years? And which island still grows after 150 years?""",
     ("python", "pm.ideas().compare(pm.saving(k=1)).plot()"),
-    """**What happened?** Saving brings fast growth that fades, because more and more new tools only replace worn ones. Growth from ideas is slow, but it goes on: everybody can use every idea, and the number of researchers grows with the number of people.""",
+    """**What happened?** Both lines start at 100, so they show how much each income has grown, and not who is richer. Saving brings fast growth that fades, because more and more new tools only replace worn ones. Growth from ideas is slow, but it goes on: everybody can use every idea, and the number of researchers grows with the number of people.""",
     """## 5. Why is the unemployment rate never zero?
 
 Each month, 1 percent of the workers lose their job, and 19 percent of the unemployed people find one.
@@ -1029,7 +1123,7 @@ Each month, 1 percent of the workers lose their job, and 19 percent of the unemp
 
 **Predict:** where does the rate come to rest now? And what changes for a person without a job?""",
     ("python", 'pm.jobs().predict(s=0.005, f=0.095, u=2.5, after="rest")'),
-    """**What happened?** People lose jobs all the time, so somebody is always searching. When both numbers are half as large, the rate stays at 5 percent, but each search takes twice as long.""",
+    """**What happened?** People lose jobs all the time, so somebody is always searching. When both numbers are half as large, the rate stays at 5 percent, but on average, each search takes twice as long.""",
     """## 6. What if the wage cannot fall?
 
 Firms need fewer people. In this graph the wage cannot go below 6.
@@ -1120,7 +1214,7 @@ You need no Python for this. Press the ▶ button at the left of each gray cell,
     AGAIN,
     """## 1. Does buying from abroad make a country richer or poorer?
 
-GDP is the value of everything that the island makes in a year. Here it is 400.
+GDP is the value of all final goods and services that the island makes in a year. Flour for bread is not final, because it is inside the bread. Here GDP is 400.
 
 A bakery on Islandia buys an oven from another country. The oven costs 10, so investment **I** rises from 80 to 90, and imports rise from 72 to 82.
 
@@ -1151,7 +1245,7 @@ The island made 684 units last year, and its trend grows by 3 percent a year. In
 
 **Predict:** the unemployment rate is 5 percent in a normal year. How high is it in the deep bad year?""",
     ("python", "pm.cycle().predict(x=-4, u=9)"),
-    """**What happened?** In this model, 1 percent less output means half a point more unemployment. So 4 percent less output gives 5 + 2 = 7 percent.
+    """**What happened?** In this model, output that is 1 percent further below its trend means half a point more unemployment. So a gap of −4 percent gives 5 + 2 = 7 percent.
 
 **Your task:** the graph opens with a gap **x** of −2. Output still grows in year 1. Is this a good year or a bad year? Then find the gap at which output starts to fall.""",
     ("python", "pm.cycle().plot()"),
@@ -1269,7 +1363,7 @@ Press **Play**, and follow South Korea.""",
 **Your task:** find your own country with the list. Did it move up more or less than its neighbors in the picture?""",
     """## 2. How fast is fast?
 
-In the middle of the 1950s, people in South Korea had less income than people in Ghana. The dashed line shows an economy that starts like South Korea in 1870 and grows by the same percentage every year.
+In the middle of the 1950s, people in South Korea had less income than people in Ghana. The black line shows an economy that starts like South Korea in 1870 and grows by the same percentage every year.
 
 **Predict:** which steady growth brings South Korea from its first income to its income of 2022: 3, 6, or 9 percent a year? Move **growth** until you find it.
 
@@ -1356,13 +1450,13 @@ A country makes bread, haircuts, houses, and software. How can one number stand 
 
 Take every good and every service that a country makes in a year for its final users, and add up their prices. This is **gross domestic product**, or **GDP**. A final user is somebody who does not turn the good into another one. This notebook also says **output**, which means the same.
 
-Ten things happened on the island of Islandia this year.
+Eleven things happened on the island of Islandia this year.
 
-**Predict:** how many of the ten belong to GDP?
+**Predict:** how many of the eleven belong to GDP?
 
-**Try this:** tick what belongs to GDP. When you have decided about all ten, tick **check** and read the reasons.""",
+**Try this:** tick what belongs to GDP. When you have decided about all eleven, tick **check** and read the reasons.""",
     ("python", 'pm.accounts().plot("counts")'),
-    """**What happened?** Five things count. The flour does not, because the price of the bread already pays for it. The old bicycle and the gift only change hands. The phone was made in another country. And home cooking is real work, but GDP leaves it out, because nobody pays for it.
+    """**What happened?** Five things count. The flour does not, because the price of the bread already pays for it. The old bicycle, the gift, and the pension only change hands. The phone was made in another country. And home cooking is real work, but GDP leaves it out, because nobody pays for it.
 
 **A question without a right answer:** should home cooking count? How would you find its value?""",
     """## 2. Who buys what the island makes?
@@ -1428,13 +1522,13 @@ Now go back to the sum: write `island.plot()` in a new cell, and move G to 96. T
     """**What happened?** A change of G moves the point along the line, because G stands on the axis. A change of the share moves the whole line: when families buy less, more is left for new tools at every G.""",
     """## 5. Who buys in real countries?
 
-Here all numbers are in percent of GDP.
+Here all numbers are in percent of GDP. In the data, investment (**I**) also holds what the government builds, such as roads.
 
 **Predict:** in which country do families buy the larger share of GDP, in Ghana or in China?
 
 **Try this:** read the sentence under the title. Then go to China with the list, and to your own country.""",
     ("python", 'pm.accounts(country="Ghana").plot()'),
-    """**What happened?** Families in Ghana buy 85 percent of GDP, and families in China 40 percent. In the middle of 132 countries, it is 62 percent, close to Islandia.
+    """**What happened?** Families in Ghana spend 85 percent of GDP, and families in China 40 percent. In the middle of 132 countries, it is 62 percent, close to Islandia.
 
 Some countries open with an older year. The parts come from different offices, and in 2023 they do not always add up to 100. The sentence tells you when this happens.""",
     """## 6. Is the rule of the model true?
@@ -1646,7 +1740,7 @@ Egypt is no exception. In these 127 countries, output still grew in 68 of every 
 **Your task:** choose your own country in the list. Which bad years do you know from the news, or from your family?""",
     """## 7. One year in all countries
 
-Each point is a country. Points on the left had falling output, and points below the broken line had a bad year.
+Each point is a country. Points on the left had falling output, and points below the dotted line had a bad year.
 
 **Predict:** in 2020, a pandemic closed shops and schools. In 2021, output grew again in almost every country. Were there still many bad years in 2021?
 
@@ -1730,6 +1824,8 @@ pm.table(
     ),
     """**What happened?** One year has two gaps, as in Section 5. At the end of 2007, nobody knew that 2009 would be so bad. Today, 2009 is a part of the average. It makes the average lower, so 2007 looks better than it did.
 
+Be careful with the short average at the end of 2007. Output usually grows, so it is higher than the average of past years in almost every year. With this rule, 44 of the 48 years look like good years. The line of Section 5 can also rise, so it does not have this problem.
+
 **Your task:** change Japan to your own country in the first cell of this part. Then use five or nine years in place of seven. Which bad years stay?
 
 **Sources:** output comes from the Penn World Table 11.0 (Feenstra, Inklaar, and Timmer 2015, CC BY 4.0). Unemployment comes from the World Development Indicators of the World Bank, from estimates of the International Labour Organization (CC BY 4.0).""",
@@ -1795,7 +1891,7 @@ The first round is −1, and the second one is −0.5.
 
 **Predict:** all the later rounds together have no end. So does output fall without an end too?
 
-**Try this:** read the dashed line. Then move **share** to 0.8. How low is the line now?""",
+**Try this:** read the orange line. Then move **share** to 0.8. How low is the orange line now?""",
     ("python", "pm.spending(first=-1, share=0.5).plot()"),
     """**What happened?** The rounds get small so quickly that their sum stops at −2. After five rounds, −1.94 is already reached. With a share of 0.8, the rounds get small more slowly, and the sum is −5.
 
@@ -1827,7 +1923,7 @@ rounds.steps()''',
 
 Now put the two steps together. One point of interest stops projects of 1 percent, and the multiplier makes 2 of it. This 2 is the letter **b**. It counts everything, with all rounds.
 
-The letter **a** counts everything too, but for changes that have nothing to do with the interest rate. In a calm year, it is zero. The small **r** is the normal real interest rate.""",
+The letter **a** counts everything too, but for changes that have nothing to do with the interest rate. In a calm year, it is zero. The small **r** is now the normal real interest rate, and no longer the rent of a tool.""",
     (
         "python",
         '''islandia = pm.learn.spending("""
@@ -2141,11 +2237,11 @@ In the next graph, the fear lasts for one year, and your help arrives one year a
 
 **Predict:** what is worse for the island: late help, or no help at all?""",
     ("python", 'pm.policy(a=-2).plot("late")'),
-    """**What happened?** In year 2, nobody is afraid any more, but now loans are cheap. So a bad year is followed by a year that is too good, and the gaps add up to 4 percent. Without any help, there would be only the first gap of 2 percent.
+    """**What happened?** In year 2, nobody is afraid any more, but now loans are cheap. So a bad year is followed by a year that is too good, and without their signs, the gaps add up to 4 percent. Without any help, there would be only the first gap of 2 percent.
 
 **Try this:** move **delay** to 0. Then go back to 1, and find the rate **i** that does the least damage.
 
-**Answer:** it is 4 percent, the rate of a calm year. When the bad time is over, the best late help is no help.
+**Answer:** it is 4 percent, the rate of a calm year. When the bad time is over, the best late help is no help. This holds for a fear of one year. Move **years of a** to 3: now help in year 2 is still welcome.
 
 This does not say that a central bank should sleep. It says that it has to look ahead, and that small steps are safer when you do not see well.""",
     """## 9. When your number is zero
@@ -2204,7 +2300,7 @@ Brazil has by far the highest line. Is its central bank the strictest one? You k
     """**What happened?** In 2024, the real rate was about 7.9 percent in Brazil, 1.5 in the United States, 0.7 in the euro area, and −2.5 in Japan. So this time the high rate is not only the result of high inflation. But two things are missing. Nobody asked people in Brazil what they expected, and the normal real rate may be higher there than elsewhere. So a strict bank is a good guess, and not more.""",
     """## 12. The test of 2020
 
-In the spring of 2020, a pandemic came to almost all countries at once. Some central banks had high rates on that day, and others had no room left. Here are 39 of them. A point on the broken line is a bank that did not lower its rate.
+In the spring of 2020, a pandemic came to almost all countries at once. Some central banks had high rates on that day, and others had no room left. Here are 39 of them. A point on the dotted line is a bank that did not lower its rate.
 
 **Predict:** where do you expect the large cuts? And who did nothing?
 
@@ -2380,7 +2476,7 @@ The mayor likes festivals. In a year with a gap of 2, unemployment is 4 percent,
     ("python", 'pm.inflation().plot("busy")'),
     """**What happened?** It is 12 percent, and not 3. The price was one point in the first year. But people get used to it, and every year another point comes on top.
 
-Now look at the interest rate of the central bank. To keep the festival going, loans have to stay cheap. But people expect more inflation every year, so the bank has to raise its rate every year, only to stand still.
+Now look at the interest rate of the central bank. The festival began with a lower rate, 3 percent and not 4. To keep it going, loans have to stay cheap. But people expect more inflation every year, so from year 2 on, the bank has to raise its rate every year, only to stand still.
 
 **Try this:** put a tick at **forgets**. Now the bank leaves its rate at 3 percent. What happens to inflation?
 
@@ -2496,7 +2592,7 @@ Does this look like memory? With memory alone and v = 1/2, a fall of about two p
 - **Trust:** people expected that inflation would come back.
 - **A shock below zero:** some food and energy became cheaper again. Then e is negative, and inflation falls even with memory.
 
-Slower prices are not lower prices. When inflation falls from 7.8 to 3.2 percent, things still become more expensive every year, only less quickly.
+Slower prices are not lower prices. When inflation falls from 7.9 to 3.2 percent, things still become more expensive every year, only less quickly.
 
 It was not the same everywhere.""",
     ("python", 'pm.inflation(country="Ghana", other="Egypt").plot("wave")'),
@@ -2580,7 +2676,7 @@ for country in before.index:
 
 print("Inflation was higher in", faster, "of", both, "countries.")""",
     ),
-    """**What happened?** It is 167 of 180. With more countries, the answer is almost the same.
+    """**What happened?** It is 165 of 180. With more countries, the answer is almost the same.
 
 **Your task:** change the two years to 2023 and 2024. In how many countries did inflation still rise?
 
@@ -2773,9 +2869,9 @@ Each point in the next graph is one country. Points on the right have a higher o
 
 Chile shows both. In 2008, its inflation rose by 4.3 points. One year later, it fell by 8.4 points, and the gap fell by 5 points.
 
-**Be careful:** after a price shock, output should fall in our model. In 2008, this is not what you see. The gap rose in about half of the countries. The year began well, and one year can hold several shocks. A cloud of points also proves no cause.
+**Be careful:** after a price shock, output should fall in our model. In 2008, this is not what you see. The gap rose in about half of the countries. The year began well, and one year can hold several shocks. The corners also fit only the first year of a new shock. On the way back from a price shock, the gap closes and prices slow down, and this looks like cheap fuel. A cloud of points also proves no cause.
 
-**Try this:** look at 2020 and at 2022. Which letter arrived in each year?""",
+**Try this:** look at 2020 and at 2022. In 2022, prices sped up almost everywhere, as after the second letter. But in most countries the gap rose too, because output was still coming back from 2020. So one year can hold a new shock and the way back from an old one.""",
     """## 11. A real bank and our rule
 
 Does a real central bank follow such a simple rule? The rule of the island asks for the rate i = r + past π + m × (π − target). The orange line calculates it with real inflation. The blue line is the true rate.
@@ -3045,11 +3141,11 @@ The government wants to be nice. It gives every family a part of 7 units, and it
 
 **Predict:** how much richer are the families?""",
     ("python", 'pm.debt().plot("gift")'),
-    """**What happened?** They are not richer at all. If a family puts its gift in the bank, it has exactly enough for the tax. Economists call this idea **Ricardian equivalence**, after David Ricardo, and Robert Barro made it famous again in 1974. If everybody thinks like this, a gift of borrowed money changes nothing.
+    """**What happened?** They are not richer at all. If a family puts its gift in the bank, at the same interest rate, it has exactly enough for the tax. Economists call this idea **Ricardian equivalence**, after David Ricardo, and Robert Barro made it famous again in 1974. If everybody thinks like this, a gift of borrowed money changes nothing.
 
 Many people do not think like this. Some need the money today, and some do not expect the tax. So in real life, such a gift moves spending a little.
 
-**Try this:** move **years** to 30. In coins, the tax is three times as large as the gift. As a part of output, it is smaller. So a tax that comes late is lighter for the island, as long as g is above i. But other people may have to pay it.
+**Try this:** move **years** to 30. In coins, the tax is almost six times as large as the gift. As a part of output, it is larger too: 1.33 percent, and not 1, because i is above g. Then move **i** to 0.04. Now the tax becomes lighter for the island, and the government could also wait forever. But other people may have to pay it.
 
 Later taxes are only one way to pay. The government can spend less later. It can let prices rise, so that the coins of the lenders buy less. It can break its promise. And sometimes growth pays. In every case but the last one, somebody loses something. When you hear about a public debt, ask who this somebody is.""",
     """## 10. Real governments
@@ -3066,7 +3162,7 @@ After that, the debt ratio fell quickly, to 38 percent in 2024. A large part of 
 
 Is this story typical? The next graph shows the country in the middle of the rich, of the middle-income, and of the poor countries.""",
     ("python", 'pm.debt(country="Kenya").plot("groups")'),
-    """**What happened?** Look at the orange line. In 2000, a typical poor country owed almost as much as its output of one year. Ten years later, it was less than a third. One reason is that many lenders gave up a part of their claims. Since then, the debt has more than doubled again.
+    """**What happened?** Look at the orange line. In 2000, a typical poor country owed almost as much as its output of one year. Ten years later, it was less than a third. One reason is that many lenders gave up a part of their claims. From its lowest year, 2011, to 2024, it more than doubled again.
 
 In 2020, all lines jump. It was the first year of the pandemic, and the debt ratio rose in 175 of 189 countries.
 
@@ -3213,7 +3309,7 @@ Read the words above the graph too. At a price of 3, the pay on Mainland is six 
 **Try this:** give Mainland better boats. Move **foreign fish** from 16 to 32. What happens to trade?""",
     """## 4. Nobody works more
 
-Where do the extra goods come from? Let some people change their jobs. On Islandia, **n** shoemakers begin to fish. On Mainland, **m** fishers begin to make shoes.
+Where do the extra goods come from? Let some people change their jobs. On Islandia, **n** shoemakers begin to fish. On Mainland, **m** fishers begin to make shoes. Here n and m count people. They are not the growth of the population or the answer of a central bank.
 
 **Your task:** find numbers so that the world has more fish *and* more shoes.""",
     ("python", 'pm.trade().plot("workers")'),
@@ -3222,7 +3318,7 @@ Where do the extra goods come from? Let some people change their jobs. On Island
 
 Until now, everybody changed the job on a Monday morning. Real people have a workshop, a family, and one thing that they do well.
 
-Look at a street of Islandia with ten workers. On the day of the first ship, half of them fish, and the other half make shoes. All of them earn 4 baskets a week, and all of them buy the same: 2 baskets of fish and half a pair of shoes. The dashed line shows what this shopping costs now.
+Look at a street of Islandia with ten workers. On the day of the first ship, half of them fish, and the other half make shoes. All of them earn 4 baskets a week, and all of them buy the same: 2 baskets of fish and half a pair of shoes. The black line shows what this shopping costs now.
 
 **Predict:** shoes become cheaper, and everybody buys shoes. Is everybody better off?""",
     ("python", 'pm.trade(p=3).plot("winners")'),
@@ -3286,7 +3382,7 @@ The fleet came on credit. The island owes 21 units to others, and they want 4 pe
 
 **Predict:** when is the loan gone? And how do you pay back a loan with fish?""",
     ("python", 'pm.balance(I=175).plot("loan")'),
-    """**What happened?** After two calm years, nothing is left of the loan. The island paid with 28 units of goods, more than the 21 that it got, because lenders want interest. So a deficit of today is a surplus of tomorrow, if the lenders want their goods back.
+    """**What happened?** After two calm years, nothing is left of the loan. To pay back the 21 units and a bit more than 1 unit of interest, the island needed about 22 units of goods. It sent 28, so at the end others owe it about 6 units. So a deficit of today is a surplus of tomorrow, if the lenders want their goods back.
 
 **Try this:** move **later** to −5. The island borrows a little more every year. What does the blue line do?
 
@@ -3408,7 +3504,7 @@ Think of a basket with things that a ship can carry, such as rice, fish, and sho
 **Predict:** all prices on the island double. What is a coin worth then? More, the same, or half?
 
 **Try this:** move **P** from 2 to 4. Put it back, and double the prices on Mainland.""",
-    ("python", 'pm.currency().plot("prices")'),
+    ("python", 'pm.currency(fixed=False).plot("prices")'),
     """**What happened?** A coin that buys half as much at home is worth half as much abroad: 50 notes and not 100. When prices on Mainland double, a coin is worth 200 notes.
 
 Why does the point stay on this line? Suppose a coin were worth 120 notes. Then somebody could buy a basket on Mainland for 200 notes, sell it on the island for 2 coins, and get 240 notes for them. Many people would do this, all of them would want to change coins into notes, and the coin would become weaker until the trip brings nothing. Real ships cost money, so in real life a small gap stays open.""",
@@ -3566,7 +3662,7 @@ One last question. Is life in a country expensive or cheap for a visitor?
 
 **Predict:** in 1995, was life in Switzerland more expensive than in the United States? And in Viet Nam?""",
     ("python", 'pm.currency(country="Switzerland", other="Viet Nam").plot("prices")'),
-    """**What happened?** Life in Switzerland cost 76 percent more in 1995, and about the same as in the United States in 2023. Life in Viet Nam was always much cheaper. In 1980 it cost a tenth, and in 2023 less than a third. This is Section 3: while a country catches up, its haircuts become more expensive. But look at how the lines jump. Tools and barbers do not change that fast, so savers must have moved them.
+    """**What happened?** Life in Switzerland cost 76 percent more in 1995, and about the same as in the United States in 2023. Life in Viet Nam was always much cheaper. In 1980 it cost a tenth, and in 2023 less than a third. This is Section 3: while a country catches up, its haircuts become more expensive. But look at how the lines jump. Tools and barbers do not change that fast. The price of the dollar does: savers can move it in one morning, and where it is official, a government can.
 
 *The exchange rates are official ones. In some countries and years, people could not get dollars at this price and paid more.*""",
     """## 12. Your own experiment
@@ -3650,13 +3746,13 @@ In this notebook you are first one group, then the central bank for 20 years, an
 
 The island starts with an output of 700 units. It has 1,077 units of tools, and each year there are more people and better ideas. When nothing special happens, output grows by 3 percent a year. This is its **path**.
 
-Two things can happen in year 1. The first one is a **price shock** (**e**): fuel becomes expensive, and prices rise by 3 percent more than usual. The second one is a new habit (**s**): the island puts 25 percent of its path into new tools every year, and no longer 20 percent.
+Two things can happen in year 1. The first one is a **price shock** (**e**): fuel becomes expensive, and this alone would lift inflation by 3 points. The second one is a new habit (**s**): the island puts 25 percent of its path into new tools every year, and no longer 20 percent.
 
 **Predict:** which of the two do you still see after 40 years?
 
 **Try this:** move **e** to 3, and read the sentence under the title. Then press **Back to the start**, and move **s** to 0.25.""",
     ("python", "pm.economy().plot()"),
-    """**What happened?** Expensive fuel costs the island 2 percent of its output in year 1, and most of this is over after ten years. The new habit does very little in year 1. But it moves the path itself, and after 40 years output is almost 12 percent higher.
+    """**What happened?** Expensive fuel costs the island 2 percent of its output in year 1, and most of this is over after ten years. The new habit does nothing in year 1, because the new tools are ready only in year 2. But it moves the path itself, and after 40 years output is 11.5 percent higher.
 
 In the left graph, you can hardly see the fuel. So look at the right one. It shows only how far the island is from the place where it would be without your change.
 
@@ -3761,9 +3857,9 @@ Imagine a player who never makes a mistake. This player cancels every demand sho
 
 **Try this:** move **answer** from 0 to 1. Then type your own two numbers from the game.""",
     ("python", 'pm.economy(surprises=7).plot("players")'),
-    """**What happened?** Nobody reaches the corner. A player who never fights a price shock keeps every job, but inflation stays high for years. A player who fights each one at once keeps prices calm, and one year has an unemployment rate of 9 percent. Everybody else is on the line between them.
+    """**What happened?** Nobody reaches the corner. A player who never fights a price shock keeps every job, but inflation stays high for years. A player who fights each one at once keeps prices calm, and one year has an unemployment rate of 9 percent. The players who answer every shock in the same way stand on the line between them.
 
-A point far above the line can become better for *all* people. A point on the line cannot: whoever wins something takes it from somebody else. The model draws the line, and people have to choose the place on it.""",
+Along the line, one goal pays for the other. Now tick **pass**: this player lets cheap fuel pass, because it brings inflation down for free. In game 7, this point is below the line, so it is better for both goals. A clever bank can move closer to the corner, but it cannot reach it, because expensive fuel always hurts one of the two goals. The model shows the price of each choice, and people have to choose.""",
     """## 9. A plan for the whole island
 
 Now you are the government. You have 20 years, the same surprises, and three levers:
@@ -3783,11 +3879,11 @@ The five bars do not show everything. Which result would you add?""",
 
 On our island, output comes back to its old path. Is this also true outside of the classroom?
 
-The World Bank has a list of the crises of banks in the world. For 114 of them, we know output for ten years before and ten years after. The graph draws the old path of each country forward, and then it shows how far output is from it. The orange line is the country in the middle: half of the countries did better, and half did worse.
+The World Bank has a list of the crises of banks in the world. For 114 of them, we know output for ten years before and ten years after. The graph draws the old path of each country forward, and then it shows how far output is from it. The orange line is the middle of all crises in each year: half of them went better, and half went worse.
 
 **Predict:** draw the orange line in the air before you run the cell. Does it fall? When is it back at zero?""",
     ("python", 'pm.economy().plot("world", country="Mexico")'),
-    """**What happened?** It falls, and it does not come back. After ten years, output is still about 5 percent below the old path in the country in the middle.
+    """**What happened?** It falls, and it does not come back. In the middle of all crises, output is still about 5 percent below the old path after ten years.
 
 **Try this:** move **place** to 25 and to 75. The countries are very different, and many of them were above their old path after ten years. Then look for a country that you know in **Find a crisis**.
 
@@ -3798,7 +3894,7 @@ So the model says one thing, and the data say another. This is no reason to thro
 
 In 1997, the banks of South Korea were in deep trouble. The next year was the worst one. Can our island explain it?
 
-First, look only at the country. The black lines are South Korea, and the dashed blue lines are an island without any shock.
+First, look only at the country. The black lines are South Korea, and the dotted blue lines are an island without any shock.
 
 **Predict:** which shocks would you give to the island? Think of **a**, **premium**, and **e**, and write down three numbers.
 
@@ -3810,7 +3906,7 @@ First, look only at the country. The black lines are South Korea, and the dashed
 
 This mistake is the most useful part of the picture, because it asks a question. What did we forget? In [What is a coin worth?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/what-is-a-coin-worth.ipynb), you saw that the money of South Korea lost much of its value in these months. So everything from abroad became expensive. On our island, this is a price shock.
 
-**Try this:** move **e** to 9, and tick **trust**. Now both lines are close.
+**Try this:** move **e** to 8, and tick **trust**. Now both lines are close.
 
 Did we *prove* the story? No. With enough sliders, many stories can fit three years. A good story also has to fit things that you did not use when you chose the numbers. What would you look at next?""",
     """# Your final project
@@ -3918,6 +4014,7 @@ NOTEBOOKS = {
     "try-the-production-model": PRODUCTION,
     "try-the-model-of-saving": SAVING,
     "try-the-model-of-ideas": IDEAS,
+    "boats-or-ideas": GIFTS,
     "try-the-model-of-jobs": JOBS,
     "try-the-model-of-money": MONEY,
     "good-and-bad-years": YEARS,
@@ -3952,10 +4049,12 @@ if __name__ == "__main__":
     FOLDER.mkdir(exist_ok=True)
     for name in sys.argv[1:] or NOTEBOOKS:
         rows = NOTEBOOKS[name]
+        kept = name in edition.KEPT
         test = build(rows)
         for cell in test.cells:
             if cell.source == INSTALL:
                 cell.source = "import pymacro101 as pm"  # test the code of this folder and not the published one
         NotebookClient(test, timeout=120, kernel_name="python3").execute()
-        nbformat.write(build(rows), FOLDER / f"{name}.ipynb")
-        print(name, "runs without an error,", len(test.cells), "cells")
+        if not kept:
+            nbformat.write(build(rows), FOLDER / f"{name}.ipynb")
+        print(name, "runs without an error,", len(test.cells), "cells" + (", and its file stays as it is" if kept else ""))

@@ -25,21 +25,17 @@ from pymacro101.models.countries import (
     spending_places,
     spending_years,
 )
+from pymacro101.models.pathsteps import cycle_path_steps, money_steps
 from pymacro101.models.promises import RealPrices, real_prices
 
 CLEAR = "rgba(0,0,0,0)"
 
 
 def bars(d: Drawing, names: list[str], bases: list, heights: list, colors: list[str], start=(), panel="") -> None:
-    """Bars with their numbers, and the bars of the start as empty gray frames."""
+    """Bars with their numbers, and the bars before the change as empty gray frames behind them."""
     base = {"type": "bar", "x": names, "width": 0.62, "cliponaxis": False, "xaxis": "x" + panel, "yaxis": "y" + panel}
     if start:
-        frame = {"color": CLEAR, "line": {"color": GRAY, "width": 1.6}}
-        d.data.append(
-            base
-            | {"base": start[0], "y": start[1], "width": 0.72, "marker": frame, "hoverinfo": "skip"}
-            | {"visible": when("any", True, False)}
-        )
+        d.frame(names, start[1], heights, start[0], bases, panel=panel, cliponaxis=False)
     d.data.append(
         base
         | {"base": bases, "y": heights, "marker": {"color": colors}}
@@ -70,6 +66,7 @@ class Accounts(Model):
     graphs = {"parts": "_draw_parts", "prices": "_draw_prices", "counts": "_draw_counts", "world": "_draw_world"}
     speak = "level"
     limits = dict.fromkeys(("C", "I", "G", "exports", "imports"), (0, None, "Nobody can spend less than nothing."))
+    impossible = "But this cannot happen. Imports are a part of C, I, G, or exports, so they cannot be larger than all of these together."
     year = 0  # the year of the data, for a real country
     late = ""  # why it is not the newest year
 
@@ -82,7 +79,7 @@ class Accounts(Model):
         return {i: (0.0, max(10.0, 2 * v)) for i, v in first.items()} | {"P": (0.0, 3.0)}
 
     def _draw_counts(self) -> Graph:
-        """Ten things that happened on the island. The student ticks what belongs to GDP."""
+        """Eleven things that happened on the island. The student ticks what belongs to GDP."""
         return what_counts()
 
     def _draw_world(self, country: str = "India") -> Graph:
@@ -100,22 +97,35 @@ class Accounts(Model):
     def _draw_country(self, d: Drawing) -> Graph:
         """The same bars for a real country, in percent of its GDP."""
         d.layout["yaxis"]["title"]["text"] = "Percent of GDP"
-        nx = d.now("NX")
-        buys = [tenth(d.now(i)) for i in ("C", "I", "G")]
-        first = words(
-            f"In {self.year}{self.late}, people in ", THE_NAME, " buy ", buys[0], " percent of GDP, firms and families invest ", buys[1],
-            " percent, and the government buys ", buys[2], " percent. The country sells ", tenth(calc("size", nx)),
-            if_positive(nx, " percent more to other countries than it buys from them.", " percent less to other countries than it buys from them."),
+        nx, off = d.now("NX"), calc("-", d.now("Y"), 100)
+        abroad = if_positive(
+            calc("-", calc("size", nx), 0.05),
+            words("The country sells ", if_positive(nx, "more", "less"), " to other countries than it buys from them. The difference is ", tenth(calc("size", nx)), " percent of GDP."),
+            "The country sells as much to other countries as it buys from them.",
+        )  # fmt: skip
+        real = words(
+            f"In {self.year}{self.late}, people in ", THE_NAME, " spend as much as ", tenth(d.now("C")), " percent of GDP, and investment is ", tenth(d.now("I")),
+            " percent. The government buys ", tenth(d.now("G")), " percent for daily needs, such as lessons and health care. ", abroad,
             when("any", "", " Go to another country below: what is different?"),
         )  # fmt: skip
-        d.source = f"The numbers of {self.year}, at the prices of each country. Data: {BANK}"
+        tried = words("These are not the numbers of ", THE_NAME, " any more. ", if_positive(
+            calc("-", calc("size", off), 0.8),
+            words("The parts add up to ", tenth(d.now("Y")), " percent of GDP, but they should always add up to 100. When one part is larger, another one has to be smaller."),
+            "The parts still add up to about 100 percent of GDP, and they always have to.",
+        ))  # fmt: skip
+        places = spending_places(self.year)
+        far = 0  # how far the sliders are from the numbers of each country in the list
+        for i in ("C", "I", "G", "exports", "imports"):
+            far = calc("+", calc("size", calc("-", [one["numbers"][i] for one in places["list"]], d.now(i))), far)
+        first = if_positive(calc("-", calc("min", far), 1e-6), tried, real)
+        d.source = f"The numbers of {self.year}, at the prices of each country. Investment is what firms, families, and the government build, and goods in store. A part of all this comes from other countries. Data: {BANK}"
         return d.finish(
             words("Who buys what ", THE_NAME, " makes?"),
             d.story([], [], "", [], first),
             d.sliders(d.shift),
             d.equation("Y"),
             "Y = C + I + G + NX",
-            places=spending_places(self.year),
+            places=places,
         )
 
     def _draw_parts(self) -> Graph:
@@ -147,9 +157,12 @@ class Accounts(Model):
                         "But who buys these imports? They are also a part of C, I, or G, so move one of these too.",
                     ),
                 ),
-            }
+            },
+            {"moved": d.shift, "text": if_positive(minus(d.now("Y")), self.impossible, "")},
         ]
         if self.year:
+            for bar in d.data:
+                bar["x"] = ["investment, I" if name == "firms, I" else name for name in bar["x"]]
             return self._draw_country(d)
         price = nice(0.03 * abs(d.number("Y")))
         more = [show(d.number(i) + price) for i in ("I", "imports")]
@@ -183,7 +196,8 @@ class Accounts(Model):
             goes(d, "real GDP", d.now("Y"), d.start("Y")),
         ]
         notes = [
-            {"moved": ["P"], "text": when(["C"], "", "The island makes the same goods, and only the prices change.")}
+            {"moved": ["P"], "text": when(["C"], "", "The island makes the same goods, and only the prices change.")},
+            {"moved": d.shift, "text": if_positive(minus(d.now("Y")), self.impossible, "")},
         ]
         still = "All prices double: move P to 2. Does the island make more goods? Then bring P back and move C."
         story = d.story([], d.shift, still, notes, tell=tell)
@@ -203,6 +217,7 @@ THINGS = {  # what happened, its price in coins, does it count, and the reason
     "old bicycle": ("a student sells it to a neighbor", 30, 0, "it counted when it was new"),
     "new house": ("a family builds it", 90, 1, "a new good that lasts, so it is investment"),
     "gift": ("a grandmother sends money", 25, 0, "nobody makes anything for it"),
+    "pension": ("the government pays it to a retired fisher", 25, 0, "nobody makes anything for it"),
     "public school": ("the government pays the teachers", 35, 1, "it counts with its cost"),
     "foreign phone": ("a family buys it", 50, 0, "another country made it"),
     "coffee": ("farmers sell it to another country", 60, 1, "made here, so an export counts"),
@@ -211,7 +226,7 @@ THINGS = {  # what happened, its price in coins, does it count, and the reason
 
 
 def what_counts() -> Graph:
-    """A small game: ten boxes to tick, and a bar for each thing."""
+    """A small game: eleven boxes to tick, and a bar for each thing."""
     names = list(THINGS)
     rows = [f"{i} = 0" for i in (*names, "check")]
     model = Model("\n".join([*rows, "zero = 0 × check"]), "Islandia")
@@ -257,14 +272,14 @@ def what_counts() -> Graph:
     first = if_positive(
         show_,
         checked,
-        when("any", words(result, " so far. Decide about all ten things, and then tick check."), "Ten things happened on the island this year. Which ones belong to the GDP of this year? Tick them below, and watch the bars."),
+        when("any", words(result, " so far. Decide about all eleven things, and then tick check."), "Eleven things happened on the island this year. Which ones belong to the GDP of this year? Tick them below, and watch the bars."),
     )  # fmt: skip
     return d.finish(
         "What counts in GDP, and what does not?",
         d.story([], [], "", [], first),
         d.sliders([*names, "check"]),
         [],
-        "GDP = all final goods and services of a year, added up with their prices",
+        "GDP = all final goods and services that the island makes in one year, added up with their prices",
         height=400,
     )
 
@@ -284,7 +299,7 @@ def accounts(
 
     pm.accounts().change(I=90, imports=82).plot()    a machine from another country
     pm.accounts().plot("prices")                     more goods, or only higher prices?
-    pm.accounts().plot("counts")                     what belongs to GDP? Ten things to decide
+    pm.accounts().plot("counts")                     what belongs to GDP? Eleven things to decide
 
     ghana = pm.accounts(country="Ghana")             a real country
     ghana.plot("years")                              the same parts since 1980
@@ -303,6 +318,7 @@ def accounts(
         found, year, parts, late = spending_of(country, year)
         made = fast(Accounts, found, parts, Accounts.rows[:2])
         made.year, made.late = year, late
+        made.meaning = made.meaning | {"I": "investment of firms, families, and the government", "G": "what the government buys for daily needs"}
         made.graphs = {"parts": "_draw_parts", "years": "_draw_years", "prices": "_draw_growth"}
         made._note = f"The parts of GDP in {year}, in percent of GDP."
         return made
@@ -380,21 +396,33 @@ class Money(Model):
                 ),
             )
         ]
+        first = when("any", "", words("Money grows by ", d.now("money growth"), " percent a year, and output by ", d.now("output growth"), " percent. So ", tell[0], "."))  # fmt: skip
         today = goes(d, "the price of one unit today", d.now("P"), d.start("P"))
         tell = [when(["M", "Y", "V"], words(today, ", and after that ", tell[0]), tell[0])]
-        first = when("any", "", words("Money grows by ", d.now("money growth"), " percent a year, and output by ", d.now("output growth"), " percent. So prices ", if_positive(rate, "rise", "fall"), " by ", tenth(calc("size", rate)), " percent a year."))  # fmt: skip
         notes = [
             {
                 "moved": ["money growth", "output growth"],
                 "text": if_positive(
-                    still_prices, "The island makes as much new money as it needs for its new goods.", ""
+                    still_prices,
+                    if_positive(
+                        calc("least", d.now("money growth"), d.now("output growth")),
+                        "The island makes as much new money as it needs for its new goods.",
+                        "Money and goods change by the same percentage, so each coin buys as much as before.",
+                    ),
+                    "",
                 ),
             },
             {"moved": ["M"], "text": when(["Y"], "", "The island makes the same goods, so only the prices change.")},
             {"moved": ["Y"], "text": when(["M"], "", "The same money now has to buy a different number of goods.")},
             {"moved": ["V"], "text": "Another V changes the prices once. It does not make them grow forever."},
         ]
-        still = "Which growth of money keeps prices still? Move it until the black line is flat."
+        if self._as_taught():
+            money_steps(d, rate, self.years)
+        still = if_positive(
+            still_prices,
+            "What do prices do when money grows faster than output? Move money growth.",
+            "Which growth of money keeps prices still? Move it until the black line is flat.",
+        )
         story = d.story([], d.shift, still, notes, first, tell)
         return d.finish(
             words("Money and prices in ", d.place()),
@@ -439,6 +467,9 @@ def money(
             raise ValueError('Real countries come alone: pm.money(country="Bolivia", other="Brazil").')
         return real_prices(country, other)
     return fast(Money, name, {"money growth": money, "output growth": output, "V": V, "M": M, "Y": Y})
+
+
+BELOW_ZERO = "An unemployment rate below zero cannot happen. The rule for u works only for small gaps."
 
 
 class Cycle(Model):
@@ -493,12 +524,32 @@ class Cycle(Model):
     def _draw_map(self) -> Graph:
         return short_run_map()
 
+    def _plot(self, graph: str | None, x: str | None, y: str | list[str] | None) -> Graph:
+        """The gap begins in year 1, so a curve of output needs the trend of year 1."""
+        if graph is not None or y not in ("Y", "u") or type(self) is not Cycle or not self._as_taught():
+            return super()._plot(graph, x, y)
+        this, next_ = "potential Y × (1 + x / 100)", "potential Y × (1 + g / 100) × (1 + x / 100)"
+        x = eq.GREEK.get(x, x) or "x"
+        if y == "u" or x not in self._numbers:
+            made = super()._plot(graph, x, y)
+            low = minus(Drawing(self).now("u"))
+            made._picture.story["notes"].append({"moved": ["x", "u*"], "text": if_positive(low, BELOW_ZERO, "")})
+            made._picture.story["first"] = when("any", "", if_positive(low, BELOW_ZERO, ""))
+            return made
+        d = Drawing(self, text=lambda m: m._text().replace(this, next_))
+        d.meaning |= {"Y": "output in year 1", "x": "output gap in year 1", "potential Y": "trend of year 0"}
+        return d.curve(x, "Y")
+
     def solve(self):
         """The gap comes in year 1, and the trend has grown by then, so the numbers are a table by year."""
         if not eq.moves(self._lines) or not self._plan():
             return super().solve()
         lasts = self._numbers.get("years of x", 1) if type(self) is Cycle else len(self._gaps())
         return self.simulate(years=int(max(lasts, 1)) + 1)
+
+    def _doubt(self, d: Drawing, y: str, year: int | None) -> object:
+        low = minus(d.now("u", **({} if year is None else {"year": year}))) if y == "u" else -1
+        return if_positive(low, " " + BELOW_ZERO, "")
 
     def _gaps(self) -> list[str]:
         """The sliders for the gap."""
@@ -538,7 +589,7 @@ class Cycle(Model):
         for one in shown:
             lowest, highest = calc("least", lowest, calc("min", one)), calc("most", highest, calc("max", one))
         low = calc("least", 0.96 * first_year, calc("*", lowest, 0.98))
-        d.layout["yaxis"]["range"] = [low, level(1.2 * first_year, calc("*", highest, 1.02))]
+        d.layout["yaxis"]["range"] = [low, calc("most", 1.2 * first_year, calc("*", highest, 1.02))]
         d.layout["xaxis"]["range"] = [0, last]
         d.note(last, d.now("potential Y", year=last), "trend", INK, xanchor="right", yanchor="top", yshift=-40, xshift=-10)  # fmt: skip
         gap = d.now("x", year=1)
@@ -586,6 +637,11 @@ class Cycle(Model):
         )
         tell = [goes(d, "the unemployment rate in year 1", rate["now"], rate["start"], " percent")]
         first, still, notes, tell = self._told(d, first, still, notes, tell)
+        below = if_positive(minus(calc("min", d.years(n, "u"))), BELOW_ZERO, "")
+        first = words(first, when("any", "", if_positive(minus(calc("min", d.years(n, "u"))), " " + BELOW_ZERO, "")))
+        notes = [*notes, {"moved": d.shift, "text": below}]
+        if type(self)._told is Cycle._told and self._as_taught():
+            cycle_path_steps(d, n)
         return d.finish(
             words("The trend, and good and bad years in ", d.place()),
             d.story([], d.shift, still, notes, first, tell),
@@ -629,12 +685,18 @@ class Slump(Cycle):
         def lost(source: str, **more) -> dict:
             return minus(calc("sum", calc("least", d.years(n, source, first=1, **more), 0)))
 
-        falls = calc("sum", calc("above", d.years(n - 1, "Y"), d.years(n, "Y", first=1)))
+        falls = calc("sum", calc("above", d.years(n, "Y"), d.years(n + 1, "Y", first=1)))  # also the year after the last gap
         bad = calc("sum", calc("above", -1.9999, d.years(n, "x", first=1)))
         years = {k: if_positive(calc("-", v, 1), " years", " year") for k, v in (("falls", falls), ("bad", bad))}
         cost = words("The bad years cost ", tenth(lost("x")), " percent of the output of one year, or ", calc("round", lost("Y − potential Y")), " units.")  # fmt: skip
-        first = words("Output is clearly below its trend in ", if_positive(bad, bad, "no"), years["bad"], ", and it falls in ", if_positive(falls, falls, "no"), years["falls"], ". ", if_positive(lost("x"), cost, "Nothing is lost."))  # fmt: skip
-        still = "Move the gap of each year. Can you make a slump without a gap below −3 that costs the same?"
+        first = words("Output is clearly below its trend in ", if_positive(bad, bad, "no"), years["bad"], ", and it falls in ", if_positive(falls, falls, "no"), years["falls"], ". ", if_positive(lost("x"), cost, if_positive(falls, "Nothing is lost, because output is never below its trend.", "Nothing is lost.")))  # fmt: skip
+        deep = calc("-", -3, calc("min", d.years(n, "x", first=1)))
+        can = calc("-", 3 * n + 1e-6, lost("x"))  # n years with a gap of −3 cost 3 n percent, and not more
+        still = if_positive(
+            calc("least", deep, can),
+            "Move the gap of each year. Can you make a slump without a gap below −3 that costs the same?",
+            "Move the gap of each year. Which change makes a slump more expensive, and which one makes it cheaper?",
+        )
         return (
             first,
             still,
@@ -661,6 +723,7 @@ def cycle(
     pm.cycle().plot("map")                         from the interest rate to jobs and prices
     pm.cycle(country="Spain", until=2007).plot()   the trend that an economist could see in 2007
     pm.cycle(country="Spain").plot("jobs")         the gap and unemployment in a real country
+    pm.cycle().plot("gaps", country="Peru")        the gap of a real country in each year
     pm.cycle().plot("world", country="Bolivia")    bad years in 127 countries
     pm.cycle().plot("shock", country="Peru")       growth and the gap of 127 countries, year by year
 
@@ -670,6 +733,7 @@ def cycle(
     rest: the unemployment rate when the gap is zero
     start: potential output in year 0
     country: a real country, for example pm.cycle(country="Japan"). You choose how much its trend may bend.
+       .change(bend=2), the usual one, is a Hodrick-Prescott filter with λ = 200. 3 is λ = 50, and 4 is λ = 12.
     output: your own numbers, one for each year, for example a column of a table with the years as its index
     until: the last year of the data, for a real country
     """
@@ -752,11 +816,12 @@ def short_run_map() -> Graph:
     year = if_positive(calc("-", minus(x), 1.9999), "This is a bad year.", if_positive(x, "Firms get more orders than people can finish at the usual speed.", ""))  # fmt: skip
     bank = if_positive(
         calc("-", calc("size", calc("-", prices, 2)), 0.001),
-        if_positive(calc("-", prices, 2), "Inflation is above 2 percent, so the bank may raise i.", "Inflation is below 2 percent, so the bank can lower i."),
+        if_positive(calc("-", prices, 2), "Inflation is above 2 percent, so the bank may raise i.", if_positive(calc("-", d.now("i"), 1e-9), "Inflation is below 2 percent, so the bank can lower i.", "Inflation is below 2 percent, but the rate is already zero, so the bank cannot lower it.")),
         "",
     )  # fmt: skip
-    still = "People expect inflation of 2 percent. The bank is afraid of higher prices: move i to 5. Which numbers change, and in which order?"  # fmt: skip
+    still = "People expect inflation of 2 percent. The bank is afraid of higher prices: move i to 5. Which numbers change? Follow the arrows. All of this happens in the same year."  # fmt: skip
     notes = [{"moved": ["i", "a", "e"], "text": year}, {"moved": ["i", "a", "e"], "text": bank}]
+    notes.append({"moved": ["i", "a", "e"], "text": if_positive(minus(d.now("u")), BELOW_ZERO, "")})
     return d.finish(
         "A map of the short run",
         d.story([d.outcome("x"), d.outcome("u"), d.outcome("π")], d.shift, still, notes),

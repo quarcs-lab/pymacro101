@@ -12,7 +12,7 @@ Each table loads as a table of pandas. It also has `.table()` and `.plot()`:
 
 {{< include _live/data-use.md >}}
 
-The source of a table is in `.attrs["source"]`.
+Without an argument, `.table()` shows the first 12 rows, and `.table(every=1)` shows all. `.plot()` takes the names of the columns. The source of a table is in `.attrs["source"]`. [Graphs and tables](graphs-and-tables.qmd#table) has more examples.
 
 ## Sources
 

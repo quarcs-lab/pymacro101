@@ -5,7 +5,6 @@
 Is every model, function, named graph, and lesson there? Does every link lead somewhere? Does an answer stay closed?
 """
 
-import json
 import re
 import sys
 from html.parser import HTMLParser
@@ -14,7 +13,8 @@ from urllib.parse import unquote, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from build_site import TOOLS, functions, slug
+from build_notebook import NOTEBOOKS
+from build_site import COMMANDS, TOOLS, functions, slug
 from site_content import COLAB, LESSONS, MODELS, SITE, TOPICS
 
 import pymacro101 as pm
@@ -76,9 +76,16 @@ def pages_are_good() -> list[str]:
     bad = []
     pages = {f: Page(f.read_text(encoding="utf-8")) for f in SITE_FOLDER.rglob("*.html") if "site_libs" not in f.parts}
     wanted = [f"lessons/{x}" for x in LESSONS] + [f"models/{x}" for x in MODELS]
-    wanted += [f"reference/{slug(x)}" for x in functions()]
+    alone = [slug(x) for x in functions()] + [f"command-{x}" for x in COMMANDS]
+    wanted += [f"reference/{x}" for x in alone]
     wanted += ["index", "teachers", "data", "equations", "macro102", "use-with-llms", "changelog", "reference/commands"]
     bad += [f"The page {w} is missing." for w in wanted if SITE_FOLDER / f"{w}.html" not in pages]
+    for name in alone:  # each function has a notebook of its own, on its page and in the list of all functions
+        button = f"{COLAB}/reference/{name}.ipynb"
+        for place in (f"reference/{name}", "reference/index"):
+            page = pages.get(SITE_FOLDER / f"{place}.html")
+            if page and button not in page.links:
+                bad.append(f"{place} has no button for the notebook of {name}")
     count = 0
     for file, page in pages.items():
         short = file.relative_to(SITE_FOLDER)
@@ -106,8 +113,7 @@ def pages_are_good() -> list[str]:
             elif parts.fragment and goal in pages and unquote(parts.fragment) not in pages[goal].names:
                 bad.append(f"{short}: {link} has no such place")
     for lesson in LESSONS:
-        book = json.loads((ROOT / "notebooks" / f"{lesson}.ipynb").read_text(encoding="utf-8"))
-        answers = sum("".join(c["source"]).count("**What happened?**") for c in book["cells"])
+        answers = sum(c.count("**What happened?**") for c in NOTEBOOKS[lesson] if isinstance(c, str))
         page = pages.get(SITE_FOLDER / "lessons" / f"{lesson}.html")
         if page and page.answers != answers:
             bad.append(f"lessons/{lesson} has {page.answers} closed answers and not {answers}")

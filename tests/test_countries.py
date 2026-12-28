@@ -28,7 +28,7 @@ def test_the_parts_of_gdp_add_up():
         assert pytest.approx(m.exports - m.imports) == m.NX
     japan = pm.accounts(country="Japan", year=2023)
     assert (japan.C, japan.G) == (53.6, 20.1)
-    assert "In 2023, people in Japan buy 53.6 percent of GDP" in japan.plot().text
+    assert "In 2023, people in Japan spend as much as 53.6 percent of GDP" in japan.plot().text
     assert japan.change(I=30).Y > japan.Y
 
 
@@ -289,7 +289,7 @@ def test_bad_years_against_the_trend():
 
 def test_a_country_whose_complete_years_are_unusual():
     only = pm.accounts(country="Tajikistan").plot().text
-    assert only.startswith("In 2024 (the only year in which the parts add up to 100 percent), people in Tajikistan buy")
+    assert only.startswith("In 2024 (the only year in which the parts add up to 100 percent), people in Tajikistan spend as much as")
     below = pm.accounts(country="Djibouti").plot().text
     assert below.startswith("In 2020 (the newest year until 2023 in which no part is below zero), people in Djibouti")
     with pytest.raises(ValueError, match="In 2023, I of Djibouti is below zero in the data.* Try year=2024"):

@@ -716,8 +716,10 @@ def write(tree: object, style: str, numbers: dict[str, str] | None = None) -> st
         fraction = isinstance(tree.left, Two) and tree.left.sign == "/"
         if fraction and not tree.spoken and style in ("text", "html") and not isinstance(tree.left.left, Number):
             left = f"({left})"
-        loud = tree.spoken or numbers is not None or _starts_with_number(tree.right)
-        between = {"python": " * ", "latex": r" \times " if loud else r"\, "}.get(style, " × " if loud else " ")
+        loud = tree.spoken or _starts_with_number(tree.right)
+        if numbers is not None and not loud:  # s y becomes 0.2 × 4, and a page can ask for a mark at this place
+            loud = numbers.get("×", True)
+        between = {"python": " * ", "latex": r" \times " if loud else r"\, "}.get(style, loud if isinstance(loud, str) else " × " if loud else " ")  # fmt: skip
         return left + between + right
     minus = "-" if style in ("latex", "python") else "−"
     return f"{write(tree.left, style, numbers)} {'+' if sign == '+' else minus} {part(tree.right, 1 if sign == '+' else 2)}"

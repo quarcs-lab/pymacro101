@@ -11,8 +11,10 @@ from pymacro101._live import Graph, calc, if_positive, level, when, words
 from pymacro101._look import ALONG, BLUE, GAP, GRAY, INK, SHIFT, axis
 from pymacro101._model import Model
 from pymacro101._say import goes, minus, percent, tenth
+from pymacro101._steps import points
 from pymacro101._words import typed
 from pymacro101.models._make import fast
+from pymacro101.models.pathsteps import debt_path_steps
 from pymacro101.models.prices import _ask
 from pymacro101.models.realdebt import RealDebt, debt_world, real_debt
 
@@ -36,8 +38,9 @@ class Future:
     step decides between two futures, and this is a tipping point.
     """
 
-    def __init__(self, bend: object, slope: object, fixed: object, start: object, known: bool = True):
+    def __init__(self, bend: object, slope: object, fixed: object, start: object, known: bool = True, calm: bool = False):
         self.bend, self.slope, self.fixed, self.start = bend, slope, fixed, start
+        self.calm = calm  # True when nobody is afraid of savings: then the change is a line for a debt below zero
         self.known = known  # True for the usual equation, so that the words can name interest and growth
         inside = calc("-", calc("*", slope, slope), calc("*", calc("*", bend, fixed), 4))
         root, down, line = calc("root", inside), minus(slope), calc("/", minus(fixed), slope)
@@ -56,65 +59,81 @@ class Future:
     def _here(self, point: object) -> dict:
         return calc("-", SMALL, calc("size", calc("-", self.start, point)))
 
-    def _goes(self, end: str = "") -> dict:
+    def _goes(self) -> dict:
         return if_positive(
             self._here(self.rest),
-            words("The debt is at its resting point, ", _p(self.rest), " of output, so it stays there."),
+            if_positive(
+                calc("-", minus(self.rest), SMALL),
+                words("The savings are at their resting point, ", _p(minus(self.rest)), " of output, so they stay there."),
+                words("The debt is at its resting point, ", _p(self.rest), " of output, so it stays there."),
+            ),
             if_positive(
                 calc("-", self.rest, SMALL),
-                words("The debt goes to ", _p(self.rest), " of output and rests there."),
+                words("The debt comes closer and closer to a rest, ", _p(self.rest), " of output."),
                 if_positive(
-                    calc("+", self.rest, SMALL),
-                    "The debt falls slowly toward zero.",
-                    "The debt falls below zero, and then the government has savings.",
+                    minus(self.start),
+                    words("The government has savings, and they come closer and closer to a rest, ", _p(minus(self.rest)), " of output."),
+                    if_positive(
+                        calc("+", self.rest, SMALL),
+                        "The debt falls slowly toward zero.",
+                        "The debt falls below zero, and then the government has savings.",
+                    ),
                 ),
             ),
         )
 
     @property
     def words(self) -> dict:
-        return if_positive(self.curved, self._bent(), self._line())
+        told = if_positive(self.curved, self._bent(), self._line())
+        if not self.calm:
+            return told
+        change = calc("+", calc("*", self.slope, self.start), self.fixed)
+        used = calc("-", calc("least", change, self.fixed), 1e-7)  # the savings become smaller, and they do not rest above zero
+        later = words("First, the savings are used up. ", Future(self.bend, self.slope, self.fixed, 0, self.known).words)
+        line = Future(0, self.slope, self.fixed, self.start, self.known)
+        line.tips = 0  # the tipping point lies above zero, and there the change is no line
+        return if_positive(calc("least", self.curved, minus(self.start)), if_positive(used, later, line.words), told)
 
     def _line(self) -> dict:
         """The usual case: a fixed interest rate."""
         change = calc("+", calc("*", self.slope, self.start), self.fixed)
-        why = "Output grows faster than interest. " if self.known else ""
-        back = (
-            "Interest grows faster than output, but the government pays back enough, so the debt falls. "
-            if self.known
-            else "The debt falls. "
-        )
-        climbs = (
-            "Interest grows as fast as output or faster, so the debt grows and never rests."
-            if self.known
-            else "The debt grows and never rests."
-        )
-        point = if_positive(self.tips, words("The tipping point is ", _p(self.tip), ": above it, the debt climbs."), "")
+        why = "Output grows faster than the interest rate. " if self.known else ""
+        point = if_positive(self.tips, words(" The tipping point is ", _p(self.tip), ": above it, the debt climbs."), "")
+        back, stays, climbs = "The debt falls.", "The debt stays where it is.", "The debt grows and never rests."
+        if self.known:  # only the ratio falls or stays: with a small surplus, the government still borrows for a part of the interest
+            above, equal = "The interest rate is above the growth of output", "The interest rate is as high as the growth of output"
+            climbs = if_positive(self.rises, f"{above}, so the debt grows and never rests.", f"{equal}, and there is a primary deficit, so the debt grows and never rests.")  # fmt: skip
+            back = if_positive(
+                minus(self.start),
+                "The government has savings, and they grow faster than output.",
+                if_positive(self.rises, f"{above}, but the primary surplus is larger than (i − g) × debt, so the debt ratio falls.", f"{equal}, and the government has a primary surplus, so the debt ratio falls."),
+            )  # fmt: skip
+            stays = if_positive(
+                calc("size", self.fixed),
+                if_positive(minus(self.start), "The savings earn just enough for the primary deficit, so they stay the same part of output.", "The primary surplus is as large as (i − g) × debt, so the debt ratio stays where it is."),
+                if_positive(calc("size", self.start), f"{equal}, and there is no primary deficit, so the debt ratio stays where it is.", "There is no debt and no primary deficit, so the debt stays at zero."),
+            )  # fmt: skip
         return if_positive(
             self.falls,
             words(why, self._goes()),
             if_positive(
                 calc("-", change, 1e-7),
-                words(climbs, if_positive(self.tips, " ", ""), point),
-                if_positive(
-                    calc("-", minus(change), 1e-7),
-                    words(back, point),
-                    "The government pays just enough, so the debt stays where it is.",
-                ),
+                words(climbs, point),
+                if_positive(calc("-", minus(change), 1e-7), words(back, point), stays),
             ),
         )
 
     def _bent(self) -> dict:
         """The interest rate changes with the debt, so there can be two points or none."""
-        never = "This debt has no resting point. It climbs, and the higher it is, the faster it climbs."
+        never = "This debt never rests, and later it climbs faster and faster."
         after = words(" The tipping point is ", _p(self.tip), ". Above it, the debt climbs without end.")
         lower = if_positive(
             calc("-", self.rest, SMALL),
-            words("it would go to ", _p(self.rest), " and rest there"),
+            words("it would come closer and closer to ", _p(self.rest)),
             "it would fall",
         )
         less = if_positive(
-            calc("-", self.rest, SMALL), words("goes to ", _p(self.rest), " and rests there"), "falls"
+            calc("-", self.rest, SMALL), words("comes closer and closer to ", _p(self.rest)), "falls"
         )  # fmt: skip
         up = if_positive(
             self.exists,
@@ -161,8 +180,8 @@ class Debt(Model):
     meaning = {
         "debt": "public debt as a share of output",
         "deficit": "primary deficit (without interest) as a share of output",
-        "i": "interest rate on the debt",
-        "g": "growth of output in coins",
+        "i": "interest rate on the debt, as a part of 1: 0.04 is 4 percent",
+        "g": "growth of output in coins, as a part of 1",
         "Δdebt": "change of the debt ratio per year",
     }
     rows = [LAW]
@@ -173,6 +192,13 @@ class Debt(Model):
     main = "debt"
     years = 60
     when = 60
+    _own_rates = True  # False when i and g are the numbers of the library, and nobody typed them
+
+    def change(self, *lines: str, name: str | None = None, **new: float) -> Debt:
+        other = super().change(*lines, name=name, **new)
+        typed_ = {part.partition("=")[0].strip() for line in lines for part in line.split(",")} | {*new}
+        other._own_rates = self._own_rates or bool(typed_ & {"i", "g"})
+        return other
 
     def _solve(self) -> None:
         super()._solve()
@@ -248,7 +274,12 @@ class Debt(Model):
             first = future.words
         top = calc("*", calc("max", d.years(self.years, "debt")), 2.2)
         near = [if_positive(there, if_positive(calc("-", top, y), y, 0), 0) for there, y in ((future.rests, future.rest), (future.tips, future.tip))] if simple else []  # fmt: skip
-        still = "Move i above g. What happens to the debt?" if "i" in self._numbers else "Start with less debt or with a smaller deficit. Does the debt come to rest?"  # fmt: skip
+        above = {"i", "g"} <= set(self._numbers) and self["i"] >= self["g"]
+        ask = f"Move {'g above i' if above and self['i'] < 0.1 else 'i below g'}. Does the debt come to rest?" if above else "Move i above g. What happens to the debt?"  # fmt: skip
+        still = ask if "i" in self._numbers else "Start with less debt or with a smaller deficit. Does the debt come to rest?"  # fmt: skip
+        if self._as_taught():
+            debt_path_steps(d, self.years)
+            d.source = "A smaller deficit leaves g as it is here. In real life, it can slow growth for some years."
         graph = d.path(
             "debt",
             self.years,
@@ -265,7 +296,10 @@ class Debt(Model):
         d.layout["yaxis"] |= PERCENT
         for line in d.data:
             if "debt" in str(line.get("hovertemplate", "")):
-                line["hovertemplate"] = line["hovertemplate"].replace("%{y:.3~g}", "%{y:.1%}").replace(self.meaning.get("debt") or "debt", "debt")  # fmt: skip
+                parts = line["hovertemplate"]
+                parts = parts["parts"] if isinstance(parts, dict) else [parts]
+                new = [p.replace("%{y:.3~g}", "%{y:.1%}").replace(self.meaning.get("debt") or "debt", "debt") if isinstance(p, str) else p for p in parts]  # fmt: skip
+                line["hovertemplate"] = words(*new)
         return graph
 
     def _draw_forces(self) -> Graph:
@@ -290,7 +324,7 @@ class Debt(Model):
 
     def _draw_gift(self) -> Graph:
         """A gift of the government, and the tax that pays for it later."""
-        return gift_graph(self.place, self._now("gift"))
+        return gift_graph(self.place, self._now("gift"), self._own_rates)
 
     def _draw_world(self, country: str = "Ghana") -> Graph:
         """The debt of real governments beside the interest that they pay."""
@@ -353,7 +387,7 @@ def _rate(now: dict[str, float], debt: str = "debt") -> tuple[dict[str, float], 
     """The letters of the interest rate, and its text: a fixed rate, or one that rises with the debt."""
     if abs(now["fear"]) < 1e-12:
         return {"i": now["i"]}, "i"
-    return {"base": now["base"], "fear": now["fear"]}, f"(base + fear × {debt})"
+    return {"base": now["base"], "fear": now["fear"]}, f"(base + fear × max(0, {debt}))"  # nobody is afraid of savings
 
 
 def forces_graph(name: str, now: dict[str, float]) -> Graph:
@@ -366,8 +400,8 @@ def forces_graph(name: str, now: dict[str, float]) -> Graph:
     bars = [d.now(i) for i in ("interest", "growth", "borrowing", "together")]
     old = [d.start(i) for i in ("interest", "growth", "borrowing", "together")]
     names = ["interest", "growth", "new<br>loans", "all<br>three"]
+    d.frame([0, 1, 2, 3], old, bars)
     d.data.append({"type": "bar", "x": [0, 1, 2, 3], "y": bars, "width": 0.6, "marker": {"color": [ALONG, SHIFT, GAP, BLUE]}, "customdata": [i.replace("<br>", " ") for i in names], "hovertemplate": "%{customdata}: %{y:.3~g} points<extra></extra>"})  # fmt: skip
-    d.data.append({"type": "bar", "x": [0, 1, 2, 3], "y": old, "width": 0.6, "marker": {"color": "rgba(0,0,0,0)", "line": {"color": GRAY, "width": 1.6}}, "visible": when("any", True, False), "hovertemplate": "start: %{y:.3~g} points<extra></extra>"})  # fmt: skip
     top = level(3, calc("*", calc("most", calc("max", bars), calc("max", old)), 1.25))
     low = minus(level(3, calc("*", minus(calc("least", calc("min", bars), calc("min", old))), 1.25)))
     for k, bar in enumerate(bars):
@@ -378,13 +412,21 @@ def forces_graph(name: str, now: dict[str, float]) -> Graph:
     d.layout["yaxis"] = axis("Change in one year (points)", range=[low, top], zerolinewidth=1.6)
     d.layout["margin"] |= {"r": 20, "b": 58}
     add, more = d.now("together"), calc("-", d.now("together"), 0.005)
-    first = words(
+    owes = words(
         "With a debt of ", _p(d.now("debt")), " of output, interest adds ", tenth(bars[0]), " points, and growth takes away ", tenth(minus(bars[1])), ". ",
         if_positive(d.now("deficit"), words("New borrowing adds ", tenth(bars[2]), ". "), if_positive(minus(d.now("deficit")), words("The primary surplus takes away ", tenth(minus(bars[2])), ". "), "There is no primary deficit. ")),
         "Together, the debt ratio ",
         if_positive(more, words("rises by ", tenth(add), " points."), if_positive(calc("-", minus(add), 0.005), words("falls by ", tenth(minus(add)), " points."), "stays where it is.")),
     )  # fmt: skip
-    still = "Double the debt. Which of the three forces becomes stronger, and which one does not?"
+    has, lent = calc("*", minus(d.now("debt")), 100), minus(bars[2])
+    saves = words(
+        "With savings of ", _p(minus(d.now("debt"))), " of output, interest adds ", points(tenth(bars[0])), " to the savings, and growth takes away ", tenth(bars[1]), if_positive(d.now("g"), ", because output is larger. ", ". "),
+        if_positive(d.now("deficit"), words("The primary deficit takes away ", tenth(bars[2]), ". "), if_positive(minus(d.now("deficit")), words("The primary surplus adds ", tenth(lent), ". "), "There is no primary deficit. ")),
+        "Together, the savings ",
+        if_positive(calc("-", add, calc("-", has, 0.005)), "are used up.", if_positive(more, words("fall by ", points(tenth(add)), "."), if_positive(calc("-", minus(add), 0.005), words("grow by ", points(tenth(add)), "."), "stay where they are."))),
+    )  # fmt: skip
+    first = if_positive(calc("-", minus(d.now("debt")), SMALL), saves, owes)
+    still = f"Double the {'debt' if now['debt'] >= 0 else 'savings'}. Which of the three forces becomes stronger, and which one does not?"
     return d.finish(
         words("Three forces on the debt of ", d.place()),
         d.story([], [], "", [], _ask(first, still)),
@@ -407,10 +449,13 @@ def starts_graph(name: str, now: dict[str, float]) -> Graph:
     years = list(range(n + 1))
     bend = d.now("fear") if "fear" in letters else 0
     slope = calc("-", d.now("base" if "base" in letters else "i"), d.now("g"))
-    future = Future(bend, slope, d.now("deficit"), d.now("first"))
+    future = Future(bend, slope, d.now("deficit"), d.now("first"), calm=True)
     for x in others:
         d.line(years, d.years(n, x), GRAY, f"start at {percent_of(others[x])} percent<br>year %{{x}}: %{{y:.1%}}", width=1.6)  # fmt: skip
+    d.timed = True
     for x, color in (("second", ALONG), ("first", BLUE)):
+        d.old(years, d.years(n, x, start=True), d.years(n, x), color, "year %{x}<br>debt: %{y:.1%}")
+        d.old_dot(0, d.start(x), (0, d.now(x)), color, words("today: ", _p(d.start(x))))
         d.line(years, d.years(n, x), color, "year %{x}<br>debt: %{y:.1%}")
         d.dot(0, d.now(x), color=color, hover=words("today: ", _p(d.now(x))))
     least = calc("least", *(calc("min", d.years(n, x)) for x in ("first", "second")))
@@ -422,9 +467,10 @@ def starts_graph(name: str, now: dict[str, float]) -> Graph:
     ends = [calc("last", d.years(n, x)) for x in ("first", "second")]
 
     def end(x: dict) -> dict:
-        return if_positive(calc("-", x, 0.999 * FULL), f"more than {percent_of(FULL)} percent", _p(x))
+        owes = if_positive(calc("-", x, 0.999 * FULL), f"more than {percent_of(FULL)} percent", _p(x))
+        return if_positive(calc("-", minus(x), SMALL), words("has savings of ", _p(minus(x))), words("owes ", owes))
 
-    told = words(future.words, f" After {n} years, the blue government owes ", end(ends[0]), " of output, and the orange one ", end(ends[1]), ".")  # fmt: skip
+    told = words(future.words, f" After {n} years, the blue government ", end(ends[0]), " of output, and the orange one ", end(ends[1]), ".")  # fmt: skip
     still = "Do the paths come closer to each other, or do they move apart? Then change only g."
     if letters.keys() != {"i"}:
         still = "Both governments have the same budget. Move the start of the orange one, and find the border between the two futures."  # fmt: skip
@@ -443,25 +489,29 @@ def lenders_graph(name: str, now: dict[str, float]) -> Graph:
     fear = now["fear"]
     if abs(fear) < 1e-12:  # a fixed rate becomes the rate of today, and lenders look at the debt from now on
         fear = min(FEAR, max(0.0, now["i"]) / (2 * now["debt"])) if now["debt"] > 0 else FEAR
-        now = now | {"base": round(now["i"] - fear * now["debt"], 6)}
+        now = now | {"base": round(now["i"] - fear * max(0.0, now["debt"]), 6)}
     if fear < 0:
         raise ValueError("This graph is for lenders who ask for more when the debt is higher, such as i = 0.02 + 0.04 debt.")  # fmt: skip
     numbers = {i: now[i] for i in ("debt", "deficit", "g", "base")} | {"fear": fear, "today": now["debt"], "apart": 0.0}  # fmt: skip
     rows = [
-        f"Δdebt = min({FULL:g} − debt, (base + fear × debt − g) × debt + deficit)",
+        f"Δdebt = min({FULL:g} − debt, (base + fear × max(0, debt) − g) × debt + deficit)",
         "calm = today + apart",  # the debt with the rate of today
-        "Δapart = (base + fear × today − g) × calm + deficit",
+        "Δapart = (base + fear × max(0, today) − g) × calm + deficit",
     ]
     d = Drawing(_side(name, numbers, rows), plan={"today": {"first": 1, "last": 0, "rest": "debt"}})
     order = ["fear", "base", "debt", "deficit", "g"]
     n = 80
     years = list(range(n + 1))
-    today = d.now("base + fear × debt")
-    future = Future(d.now("fear"), d.now("base − g"), d.now("deficit"), d.now("debt"))
+    today = d.now("base + fear × max(0, debt)")
+    future = Future(d.now("fear"), d.now("base − g"), d.now("deficit"), d.now("debt"), calm=True)
     wide = level(1.2, calc("*", d.now("debt"), 1.15))
-    d.line([0, wide], [d.start("base"), calc("+", d.start("base"), calc("*", d.start("fear"), wide))], GRAY, dash="dash", width=2, visible=when(["fear", "base"], True, False))  # fmt: skip
+    d.timed = True
+    asked = [[d.now("base", start=s), calc("+", d.now("base", start=s), calc("*", d.now("fear", start=s), wide))] for s in ((), True)]  # fmt: skip
+    d.old([0, wide], [d.start("g")] * 2, [d.now("g")] * 2, SHIFT, "growth: %{y:.1%}")
+    d.old([0, wide], asked[1], asked[0], BLUE, "debt: %{x:.0%}<br>interest rate: %{y:.1%}")
     d.line([0, wide], [d.now("g")] * 2, SHIFT, words("growth: ", _p(d.now("g"))), width=2.2)
     d.line([0, wide], [d.now("base"), calc("+", d.now("base"), calc("*", d.now("fear"), wide))], BLUE, "debt: %{x:.0%}<br>interest rate: %{y:.1%}")  # fmt: skip
+    d.old_dot(d.start("debt"), d.start("base + fear × max(0, debt)"), (d.now("debt"), today), ALONG, words("debt: ", _p(d.start("debt"))))  # fmt: skip
     d.dot(d.now("debt"), today, color=ALONG, hover=words("today<br>debt: ", _p(d.now("debt")), "<br>interest rate: ", _p(today)))  # fmt: skip
     top = level(0.08, calc("*", calc("+", d.now("base"), calc("*", d.now("fear"), wide)), 1.15))
     d.note(calc("*", wide, 0.03), d.now("g"), "growth, g", SHIFT, xanchor="left", yanchor="bottom", yshift=2)
@@ -469,6 +519,8 @@ def lenders_graph(name: str, now: dict[str, float]) -> Graph:
     d.layout["xaxis"] = axis("Debt (percent of output)", range=[0, wide], **PERCENT)
     d.layout["yaxis"] = axis("Interest rate that lenders ask for", range=[0, top], **PERCENT)
     calm, paths = d.years(n, "calm"), d.years(n, "debt")
+    d.old(years, d.years(n, "calm", start=True), calm, INK, "a fixed rate, year %{x}<br>debt: %{y:.1%}", "2")
+    d.old(years, d.years(n, "debt", start=True), paths, BLUE, "nervous lenders, year %{x}<br>debt: %{y:.1%}", "2")
     d.line(years, calm, INK, "a fixed rate, year %{x}<br>debt: %{y:.1%}", panel="2", width=2)
     d.line(years, paths, BLUE, "nervous lenders, year %{x}<br>debt: %{y:.1%}", panel="2")
     high = level(1.5, calc("least", calc("*", calc("most", calc("max", paths), calc("max", calm)), 1.2), 2.9))
@@ -492,13 +544,14 @@ def lenders_graph(name: str, now: dict[str, float]) -> Graph:
         "Today, lenders ask for ", _p(today), ". ", crosses, future.words,
         f" After {n} years, the debt is ", late, " of output. With the rate of today, it would be ", _p(calc("last", calm)), ".",
     )  # fmt: skip
-    still = "Move fear. How calm do the lenders have to be, so that the debt comes to rest?"
+    d.source = "Here, all of the debt gets the new rate at once. In real life, old loans keep their rate until they end."
+    still = f"Move {'fear' if now['base'] < now['g'] else 'g'}. When does the debt come to rest?"  # above g, no fear can bring a rest
     return d.finish(
         words("Nervous lenders in ", d.place()),
         d.story([], [], "", [], if_positive(when("any", 1, -1), told, words(told, " ", still))),
         d.sliders(order),
         [],
-        "the interest rate is i = base + fear × debt",
+        "the interest rate is i = base + fear × debt" + (", and i = base for savings" if now["debt"] < 0 else ""),
         height=400,
     )
 
@@ -506,23 +559,30 @@ def lenders_graph(name: str, now: dict[str, float]) -> Graph:
 def budget_graph(name: str, now: dict[str, float]) -> Graph:
     """Two columns of the same height: what the government pays in one year, and where the money comes from."""
     numbers = {"G": SPENDING, "T": SPENDING - now["deficit"] * OUTPUT, "B": now["debt"] * OUTPUT, "i": now["i"]}
-    rows = ["interest = i B", "ΔB = interest + G − T", "bonds = max(0, ΔB)", "back = max(0, −ΔB)"]
+    rows = ["interest = i B", "ΔB = interest + G − T", "bonds = max(0, ΔB)", "back = max(0, −ΔB)", "paid = max(0, interest)", "earned = max(0, −interest)"]  # fmt: skip
     d = Drawing(_side(name, {i: round(v, 6) for i, v in numbers.items()}, rows))
     letters = ["G", "T", "B", "i"]
+    end = d.now("B + ΔB")
+    owes = calc("+", end, SMALL)  # below zero, the government has savings
     parts = (
         (0, "G", "spending", BLUE),
-        (0, "interest", "interest", ALONG),
-        (0, "back", "paid back", GRAY),
+        (0, "paid", "interest", ALONG),
+        (0, "back", if_positive(owes, "paid back", "left over"), GRAY),
         (1, "T", "taxes", SHIFT),
-        (1, "bonds", "bonds", GAP),
+        (1, "earned", "interest", ALONG),
+        (1, "bonds", if_positive(calc("+", d.now("B"), SMALL), "bonds", if_positive(calc("-", end, SMALL), "savings and bonds", "from savings")), GAP),
     )
+    under, was_under = {0: 0, 1: 0}, {0: 0, 1: 0}
+    for x, letter, *_ in parts:  # each part as it was, behind the column
+        d.frame([x], [d.start(letter)], [d.now(letter)], [was_under[x]], [under[x]], width=0.98, visible=if_positive(d.start(letter), True, False))  # fmt: skip
+        under[x], was_under[x] = calc("+", under[x], d.now(letter)), calc("+", was_under[x], d.start(letter))
     under = {0: 0, 1: 0}
-    top = level(150, calc("*", d.now("G + interest + back"), 1.12))
+    top = level(150, calc("*", d.now("G + paid + back"), 1.12))
     for x, letter, text, color in parts:
         tall = d.now(letter)
-        d.data.append({"type": "bar", "x": [x], "y": [tall], "base": [under[x]], "width": 0.9, "marker": {"color": color, "line": {"color": "white", "width": 2}}, "hovertemplate": f"{text}: %{{y:.4~g}} units<extra></extra>"})  # fmt: skip
+        d.data.append({"type": "bar", "x": [x], "y": [tall], "base": [under[x]], "width": 0.9, "marker": {"color": color, "line": {"color": "white", "width": 2}}, "hovertemplate": words(text, ": %{y:.4~g} units<extra></extra>")})  # fmt: skip
         middle = calc("+", under[x], calc("/", tall, 2))
-        d.note(x, middle, if_positive(calc("-", tall, calc("*", top, 0.045)), words(f"{text}: ", tenth(tall)), ""), "white", bgcolor="rgba(0,0,0,0)")  # fmt: skip
+        d.note(x, middle, if_positive(calc("-", tall, calc("*", top, 0.045)), words(text, ": ", tenth(tall)), ""), "white", bgcolor="rgba(0,0,0,0)")  # fmt: skip
         under[x] = calc("+", under[x], tall)
     d.layout["barmode"] = "overlay"
     d.layout["xaxis"] = axis("", range=[-0.55, 1.55], tickvals=[0, 1], ticktext=["money<br>goes out", "money<br>comes in"], showgrid=False, zeroline=False, tickangle=0)  # fmt: skip
@@ -532,7 +592,7 @@ def budget_graph(name: str, now: dict[str, float]) -> Graph:
     lack = if_positive(
         calc("-", new, SMALL),
         words("Taxes bring ", tenth(d.now("T")), " units, so it has to borrow ", tenth(new), ": "),
-        if_positive(calc("-", minus(new), SMALL), words("Taxes bring ", tenth(d.now("T")), " units, so it pays back ", tenth(minus(new)), " units of its debt. "), "Taxes bring just as much, so the debt stays. "),
+        if_positive(calc("-", minus(new), SMALL), words("Taxes bring ", tenth(d.now("T")), " units, so ", if_positive(owes, words("it pays back ", tenth(minus(new)), " units of its debt. "), words(tenth(minus(new)), " units are left over", if_positive(d.now("B"), ", more than all of its debt. ", ". ")))), "Taxes bring just as much, so the debt stays. "),
     )  # fmt: skip
     why = if_positive(
         calc("-", new, SMALL),
@@ -543,11 +603,20 @@ def budget_graph(name: str, now: dict[str, float]) -> Graph:
         ),
         "",
     )  # fmt: skip
-    told = words(
-        "The government needs ", tenth(d.now("G + interest")), " units for spending and interest. ", lack, why,
-        "At the end of the year, it owes ", tenth(d.now("B + ΔB")), " units.",
+    earned = calc("-", minus(d.now("interest")), SMALL)
+    saver = words(  # its savings bring interest, and they pay before it borrows
+        "The government spends ", tenth(d.now("G")), " units. Taxes bring ", tenth(d.now("T")), " units", if_positive(earned, words(", and its savings bring ", tenth(minus(d.now("interest"))), " units of interest"), ""),
+        if_positive(
+            calc("-", new, SMALL),
+            if_positive(calc("-", end, SMALL), words(", so it uses up its savings and borrows ", tenth(end), " units. "), words(", so it takes ", tenth(new), " units from its savings. ")),
+            if_positive(calc("-", minus(new), SMALL), words(", so ", tenth(minus(new)), " units are left over. "), ". This is just enough. "),
+        ),
     )  # fmt: skip
-    still = "Close the primary deficit: move T to the value of G. Does the debt stop growing?"
+    told = words(
+        if_positive(calc("-", minus(d.now("B")), SMALL), saver, words("The government needs ", tenth(d.now("G + interest")), " units for spending and interest. ", lack, why)),
+        "At the end of the year, it ", if_positive(owes, words("owes ", tenth(end)), words("has savings of ", tenth(minus(end)))), " units.",
+    )  # fmt: skip
+    still = f"Close the primary deficit: move T to the value of G. {'Does the debt stop growing?' if now['debt'] >= 0 else 'What happens to the savings?'}"  # fmt: skip
     return d.finish(
         words("The budget of the government of ", d.place()),
         d.story([], [], "", [], _ask(told, still)),
@@ -569,25 +638,34 @@ def units_graph(name: str, now: dict[str, float]) -> Graph:
     n = 30
     years = list(range(n + 1))
     debt, output, ratio = (d.years(n, i) for i in ("B", "Y", "ratio"))
+    d.timed = True
+    for letter, now_, color in (("Y", output, INK), ("B", debt, ALONG)):
+        d.old(years, d.years(n, letter, start=True), now_, color, "year %{x}<br>%{y:,.4~r} units")
     d.line(years, output, INK, "year %{x}<br>output: %{y:,.4~r} units")
     d.line(years, debt, ALONG, "year %{x}<br>debt: %{y:,.4~r} units")
     top = level(3500, calc("*", calc("most", calc("max", output), calc("max", debt)), 1.1))
-    d.line(years, d.years(n, "ratio", start=True), GRAY, panel="2", dash="dash", width=2, visible=when("any", True, False))  # fmt: skip
+    d.old(years, d.years(n, "ratio", start=True), ratio, BLUE, "year %{x}<br>debt: %{y:.1%} of output", "2")
     d.line(years, ratio, BLUE, "year %{x}<br>debt: %{y:.1%} of output", panel="2")
     high = level(1.0, calc("*", calc("max", ratio), 1.15))
+    least, low = (calc("*", calc("least", 0, calc("min", i)), 1.1) for i in (debt, ratio))  # a government can also have savings
     d.layout["xaxis"] = axis("Year", range=[0, n])
-    d.layout["yaxis"] = axis("Units", range=[0, top])
+    d.layout["yaxis"] = axis("Units", range=[least, top])
     d.layout["xaxis2"] = axis("Year", range=[0, n], anchor="y2")
-    d.layout["yaxis2"] = axis("Debt (percent of output)", range=[0, high], anchor="x2", **PERCENT)
+    d.layout["yaxis2"] = axis("Debt (percent of output)", range=[low, high], anchor="x2", **PERCENT)
     d.two_panels()
     d.layout["margin"] |= {"r": 20}
     d.note(0, top, "output", INK, xanchor="left", yanchor="top", xshift=8, yshift=-3)
     d.note(0, top, "debt", ALONG, xanchor="left", yanchor="top", xshift=8, yshift=-21)
     first, last, end = d.now("B", year=0), calc("last", debt), calc("last", ratio)
+    owes, old = calc("-", first, SMALL), d.now("ratio", year=0)
+    today = if_positive(owes, words(" Today, its debt is ", _p(old), "."), if_positive(calc("-", minus(first), SMALL), words(" Today, it has savings of ", _p(minus(old)), " of output."), " Today, it owes nothing."))  # fmt: skip
     told = words(
-        f"After {n} years, the government owes ", calc("round", last), " units. This is ", tenth(calc("/", last, first)),
-        " times as much as today. Output is ", calc("round", calc("last", output)), " units, so the debt is ", _p(end), " of output. Today, it is ", _p(d.now("ratio", year=0)), ".",
+        f"After {n} years, the government owes ", calc("round", last), " units. ",
+        if_positive(owes, words("This is ", tenth(calc("/", last, if_positive(owes, first, 1))), " times as much as today. "), ""),
+        "Output is ", calc("round", calc("last", output)), " units, so the debt is ", _p(end), " of output.", if_positive(owes, words(" Today, it is ", _p(old), "."), today),
     )  # fmt: skip
+    saved = words(f"After {n} years, the government has no debt. It has savings of ", calc("round", minus(last)), " units, or ", _p(minus(end)), " of output.", today)  # fmt: skip
+    told = if_positive(minus(last), saved, told)
     still = "Which of the two pictures would a newspaper print? Then move g to zero."
     d.source = "This graph counts in units. The path of pm.debt() leaves out a small step, the division by 1 + g, so its numbers are a little different."  # fmt: skip
     return d.finish(
@@ -599,13 +677,15 @@ def units_graph(name: str, now: dict[str, float]) -> Graph:
     )
 
 
-def gift_graph(name: str, now: dict[str, float]) -> Graph:
+def gift_graph(name: str, now: dict[str, float], own_rates: bool = True) -> Graph:
     """The government gives today, borrows the coins, and takes them back later with interest."""
-    numbers = {"gift": GIFT, "years": 1.0, "i": now["i"], "g": now["g"]}
+    numbers = {"gift": GIFT, "years": 1.0, "i": now["i"] if own_rates else 0.06, "g": now["g"]}  # the tax can wait forever unless i is above g
     d = Drawing(_side(name, numbers, ["tax = gift (1 + i)^years", f"old part = 100 × gift / {OUTPUT:g}", f"new part = 100 × tax / ({OUTPUT:g} × (1 + g)^years)"]))  # fmt: skip
     letters = ["gift", "years", "i", "g"]
     n, tax, gift = d.now("years"), d.now("tax"), d.now("gift")
     wide = calc("*", n, 0.62 / 1.6)
+    d.frame([0, n], [d.start("gift"), minus(d.start("tax"))], [gift, minus(tax)], width=calc("*", wide, 1.2))
+    d.layout["barmode"] = "overlay"
     for x, y, color, text in ((0, gift, SHIFT, "gift"), (n, minus(tax), ALONG, "tax")):
         d.data.append({"type": "bar", "x": [x], "y": [y], "width": wide, "marker": {"color": color}, "hovertemplate": f"{text}: %{{y:.3~g}} units<extra></extra>"})  # fmt: skip
         up = 1 if text == "gift" else -1
@@ -618,12 +698,13 @@ def gift_graph(name: str, now: dict[str, float]) -> Graph:
     lighter = calc("-", d.now("old part"), d.now("new part"))
     weight = if_positive(
         calc("-", calc("size", lighter), 0.004),
-        words(" Output grows too: the gift was ", _hundredth(d.now("old part")), " percent of output, and the tax is ", _hundredth(d.now("new part")), " percent."),
+        words(if_positive(d.now("g"), " Output grows too: the gift was ", if_positive(minus(d.now("g")), " Output shrinks: the gift was ", " Output does not grow: the gift was ")), _hundredth(d.now("old part")), " percent of output, and the tax is ", _hundredth(d.now("new part")), " percent."),
         words(" The gift and the tax are the same part of output, ", _hundredth(d.now("old part")), " percent."),
     )  # fmt: skip
+    waits = if_positive(calc("-", d.now("g − i"), 1e-9), " As long as output grows faster than the interest rate, the government could also wait forever.", if_positive(calc("-", d.now("i − g"), 1e-9), "", " With i = g, the debt of the gift stays the same part of output, so the government could also wait."))
     later = if_positive(calc("-", n, 1), words("After ", n, " years"), "One year later")
     told = words(
-        "The government gives families ", gift, " units and borrows them. ", later, ", they pay ", _hundredth(tax), " units more in taxes. A family that puts the ", gift, " units in the bank can pay the whole tax with them.", weight,
+        "The government gives families ", gift, " units and borrows them. ", later, ", they pay ", _hundredth(tax), " units more in taxes. A family that puts the ", gift, " units in the bank, at the same interest rate, has ", _hundredth(tax), " units then: exactly enough for the tax.", weight, waits,
     )  # fmt: skip
     still = "Is this family richer than before the gift? Then let the tax wait for 30 years."
     return d.finish(
@@ -642,8 +723,8 @@ def _hundredth(x: object) -> dict:
 def debt(
     debt: float = 0.5,
     deficit: float = 0.01,
-    i: float = 0.04,
-    g: float = 0.05,
+    i: float | None = None,
+    g: float | None = None,
     name: str | None = None,
     country: str | None = None,
     other: str | None = None,
@@ -656,19 +737,23 @@ def debt(
     pm.debt().plot("lenders")                 lenders who ask for more when the debt is higher
     pm.debt().plot("budget")                  the coins of one year: where they come from, and where they go
     pm.debt().plot("units")                   the debt in units, and as a part of output
-    pm.debt().plot("gift")                    a gift of today is a tax of tomorrow
+    pm.debt().plot("gift")                    a gift of today is a tax of tomorrow, when i is above g
     pm.debt(country="Jamaica").plot()         the debt of a real government
     pm.debt(country="Kenya").plot("groups")   the same country beside rich and poor countries
     pm.debt().plot("world", country="Ghana")  who pays the most for the debt?
 
     debt: the debt in year 0, as a part of output. 0.5 is 50 percent.
     deficit: the primary deficit: spending without interest, minus taxes. A minus sign makes it a surplus.
-    i: the interest rate, such as 0.04 for 4 percent. Rates are a part of one here, because they multiply the debt.
-    g: the growth of output, counted in coins
+    i: the interest rate, such as 0.04 for 4 percent. This is its number when you write none. Rates are a part of one here, because they multiply the debt.
+    g: the growth of output, counted in coins. Without a number, it is 0.05.
+    The graph "gift" starts with i = 0.06 when you write neither i nor g.
     country, other: real countries
     """
     if country is not None or other is not None:
-        if (debt, deficit, i, g) != (0.5, 0.01, 0.04, 0.05) or country is None:
+        if (debt, deficit, i, g) != (0.5, 0.01, None, None) or country is None:
             raise ValueError('A real government has its own numbers, so write only pm.debt(country="Jamaica").')
         return real_debt(country, other, name)
-    return fast(Debt, name or "Islandia", {"debt": debt, "deficit": deficit, "i": i, "g": g})
+    numbers = {"debt": debt, "deficit": deficit, "i": 0.04 if i is None else i, "g": 0.05 if g is None else g}
+    made = fast(Debt, name or "Islandia", numbers)
+    made._own_rates = i is not None or g is not None
+    return made

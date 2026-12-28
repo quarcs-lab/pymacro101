@@ -6,10 +6,11 @@ import pandas as pd
 
 from pymacro101 import _equations as eq
 from pymacro101._draw import Drawing
-from pymacro101._live import CLOCK, Engine, Graph, calc, if_positive, level, pick, words
+from pymacro101._live import CLOCK, Engine, Graph, calc, if_positive, level, pick, when, words
 from pymacro101._look import ALONG, BLUE, GAP, GRAY, INK, axis
 from pymacro101._model import Model, Result
 from pymacro101._say import tenth
+from pymacro101._steps import both
 from pymacro101._words import clean, show, typed
 
 
@@ -81,36 +82,43 @@ def two_ways(ideas: Model, saving: Model) -> Result:
     for i, y in ys.items():
         table[f"growth, {i}"] = [float("nan"), *(clean(100 * (b / a - 1)) for a, b in zip(y, y[1:], strict=False))]
     title = "Saving and ideas: income (year 0 = 100), and its growth in percent a year"
-    return Result(title, table, lambda: _draw_ways(made, new["y"]))
+    return Result(title, table, lambda: _draw_ways(made, new["y"], ideas._as_taught()))
 
 
-def _draw_ways(m: Model, tools: str) -> Graph:
+def _draw_ways(m: Model, tools: str, taught: bool) -> Graph:
     d, n = Drawing(m), m.years
     d.shift = [i for i in ("s", "share", "z", "n") if i in m._numbers]
+    d.timed = True
     time, rates = list(range(n + 1)), {}
     incomes, olds, growths = [], [], []
     for y, color, name in ((tools, INK, "saving"), ("y", BLUE, "ideas")):
-        for old in (True, ()):
+        two: list = []
+        for old in ((), True):
             path = d.years(n, y, start=old)
-            income = calc("*", calc("/", path, d.now(y, year=0, start=old)), 100)
+            income = calc("*", calc("/", path, d.now(y, year=0, start=True)), 100)  # one base for both, so that a loss at once can be seen
             growth = calc("*", calc("-", calc("/", d.years(n, y, start=old, first=1), d.years(n - 1, y, start=old)), 1), 100)  # fmt: skip
-            style = {"width": 1.8, "dash": "dash", "opacity": 0.6, "visible": {"$": "when", "moved": d.shift, "then": True, "else": False}}  # fmt: skip
-            style = style if old else {}
-            word = f"<b>start</b><br>{name}" if old else name
-            d.line(time, income, color, f"{word}, year %{{x}}<br>income: %{{y:.0f}}", **style)
-            d.line(time[1:], growth, color, f"{word}, year %{{x}}<br>growth: %{{y:.2f}} percent", "2", **style)
+            income_hover, growth_hover = f"{name}, year %{{x}}<br>income: %{{y:.0f}}", f"{name}, year %{{x}}<br>growth: %{{y:.2f}} percent"  # fmt: skip
+            two.append((income, growth))
             (olds if old else incomes).append(income)
             growths.append(growth)
             if not old:
                 rates[name] = calc("last", growth)
+        d.old(time, two[1][0], two[0][0], color, income_hover)
+        d.old(time[1:], two[1][1], two[0][1], color, growth_hover, "2")
+        d.line(time, two[0][0], color, income_hover)
+        d.line(time[1:], two[0][1], color, growth_hover, "2")
     a, b = (calc("last", i) for i in incomes)
     higher = calc("-", a, b)
     for end, color, name, up in ((a, INK, "saving", higher), (b, BLUE, "ideas", calc("-", b, a))):
         d.note(n, end, name, color, xanchor="right", yanchor=if_positive(up, "bottom", "top"), yshift=if_positive(up, 6, -6), xshift=-4)  # fmt: skip
     d.layout["xaxis"] = axis("Year", range=[0, n])
-    d.layout["yaxis"] = axis("Income per person, year 0 = 100", range=d.range(olds, incomes, 1.12))
+    d.layout["yaxis"] = axis(when(d.shift, "Income (100 = year 0 without the change)", "Income per person, year 0 = 100"), range=d.range(olds, incomes, 1.12))
     d.layout["xaxis2"] = axis("Year", range=[0, n], anchor="y2")
-    d.layout["yaxis2"] = axis("Growth (percent a year)", range=[-1, 5], anchor="x2")
+    most, least = calc("max", growths[0]), calc("min", growths[0])
+    for one in growths[1:]:
+        most, least = calc("most", most, calc("max", one)), calc("least", least, calc("min", one))
+    ends = [calc("*", level(1, calc("*", least, -1.1)), -1), level(5, calc("*", most, 1.08))]
+    d.layout["yaxis2"] = axis("Growth (percent a year)", range=ends, anchor="x2")
     d.two_panels()
     d.layout["margin"] |= {"r": 20}
 
@@ -118,9 +126,18 @@ def _draw_ways(m: Model, tools: str) -> Graph:
         return calc("/", calc("round", calc("*", x, 100)), 100)
 
     end = words(f"income in year {n} grows by ", rate(rates["saving"]), " percent a year with saving, and by ", rate(rates["ideas"]), " percent with ideas")  # fmt: skip
+    if taught:  # only n changes the growth of the very long run, and without new ideas nothing grows
+        found, had = (calc("-", f("z × share"), 1e-9) for f in (d.now, d.start))
+        people = calc("-", calc("most", d.now("n"), d.start("n")), 1e-9)
+        late = [
+            {"moved": ["share", "z"], "text": if_positive(found, if_positive(had, when(["n"], "", "Income with ideas takes another path, but in the very long run it grows as fast as before."), "Now there are new ideas, so income grows."), "Without new ideas, income does not grow at all.")},
+            {"moved": ["n"], "text": if_positive(both(found, people), "Another growth of the number of people changes the growth from ideas for ever.", "")},
+        ]  # fmt: skip
+    else:
+        late = [{"moved": ["n", "share", "z"], "text": if_positive(calc("-", calc("size", calc("-", rates["ideas"], calc("last", growths[3]))), 0.005), f"The growth from ideas is still different in year {n}.", "")}]  # fmt: skip
     notes = [
-        {"moved": ["s"], "text": "More saving lifts income, but the growth fades again."},
-        {"moved": ["n", "share", "z"], "text": if_positive(calc("-", calc("size", calc("-", rates["ideas"], calc("last", growths[2]))), 0.005), "The growth from ideas is different also after a very long time.", "")},
+        {"moved": ["s"], "text": if_positive(calc("-", d.now("s"), d.start("s")), "More saving lifts income, but the growth fades again.", "Less saving lowers income, and later income comes to rest again.")},
+        *late,
     ]  # fmt: skip
     still = "One path grows fast and then stops. Can more saving keep it growing? Move s, and then n."
     story = d.story([], d.shift, still, notes, None, [end])
@@ -252,7 +269,7 @@ def draw_game(made: Game, plan: dict, year: int = 0) -> Graph:
 
     (rule_π, your_π), (rule_x, your_x) = away
     target = d.now("target")
-    hello = words("You are the central bank for 20 years, and you choose the real interest rate R. Can you keep the output gap near 0 and inflation near its target of ", target, " percent? R = ", d.now("r"), " neither pushes nor slows the economy.")  # fmt: skip
+    hello = words("You are the central bank for 20 years, and you choose the real interest rate R. Can you keep the output gap near 0 and inflation near its target of ", target, " percent? R = ", d.now("r"), " neither pushes nor slows the economy. In this game, your rate has no lower limit.")  # fmt: skip
     now = words("Year ", CLOCK, ": you chose R = ", one("R"), ", so inflation is ", one("your π"), " and the output gap ", one("your x"), ". The rule chose ", one("(a - x) / b + r"), ", with inflation ", one("π"), " and a gap of ", one("x"), ".")  # fmt: skip
     small = 0.05  # one goal closer than the rule, or both, or none
     wins = [if_positive(calc("-", calc("-", r, y), small), 1, 0) for r, y in ((rule_π, your_π), (rule_x, your_x))]

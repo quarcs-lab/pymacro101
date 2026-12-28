@@ -1,0 +1,679 @@
+---
+title: "Graphs and tables"
+subtitle: "Every argument of .plot() and .table(), and every graph of the library."
+description-meta: "A guide to .plot() and .table() in pymacro101: all arguments, their values, short examples, and the names of all graphs."
+---
+
+Every model has `.plot()` and `.table()`. A graph shows a pattern, and its sliders let you try something. A table shows exact numbers. Begin with the graph.
+
+The examples on this page use one small island:
+
+```python
+import pymacro101 as pm
+
+island = pm.saving(k=1)
+island.plot()     # the graph
+island.table()    # the numbers
+```
+
+## .plot() {#plot}
+
+```python
+island.plot()                                   # the main graph
+island.plot("rest")                             # another graph of the same model
+island.plot(x="k", y="y")                       # a graph of your own
+island.plot("rest", sliders=["s"])              # only one slider
+island.plot("world", country="Bolivia")         # one country among many
+island.change(s=0.3).plot(steps=True)           # a change, told step by step
+```
+
+| Argument | What you can write | Without it |
+|:---|:---|:---|
+| `graph` | The name of a graph, in quotation marks. It stands first, so `.plot("rest")` is enough. [The names of all graphs](#names) are below. | The main graph of the model |
+| `x` | A letter whose number you can move, such as `x="k"` | The usual letter for `y` |
+| `y` | A letter or a product, such as `y="y"` or `y="s y"`. Several of them stand in square brackets: `y=["s y", "d k"]`. | The usual result for `x` |
+| `sliders` | The letters that keep a slider, such as `sliders=["s", "A"]`. `sliders=[]` leaves none. | All sliders |
+| `country` | A country, with its English name. Only for the graphs with **country** in the lists below. | No country has a name at the start |
+| `steps` | `steps=True` opens the graph with the first step of an explanation | The graph opens as usual, with the button **Step by step** below it |
+| `guide` | `guide=True` asks a question first, and then opens four graphs one after the other. Only for the story `pm.saving().plot("gifts")`, in [Four linked graphs](#views). | All four graphs at once |
+
+### What goes together
+
+- `sliders` works with every other argument.
+- `steps=True` works with a name and with `x` and `y`, when that graph has steps. It needs a change: write `.change(s=0.3)` first, or move a slider and press **Next**.
+- `country` needs the name of its graph.
+- A mistake gives a message that names the right words. Read it, and try again.
+
+These calls are refused, and this is why:
+
+| Refused | Why |
+|:---|:---|
+| `island.plot("rest", x="k", y="y")` | A graph with a name has its own axes. Write the name, or `x` and `y`. |
+| `island.plot(x="y", y="k")` | `x` needs a number that you can move. The model calculates `y`. |
+| `island.plot(y="s y")` | For a product, say also what stands on the horizontal axis. |
+| `island.plot("rest", country="Bolivia")` | This graph shows the model and no real countries |
+| `island.plot("world", steps=True)` | Real data have no steps |
+| `island.plot("gifts", steps=True)` | Four linked graphs have no steps. Choose one of them, such as `.plot("diagram", steps=True)`. |
+| `island.plot("path", guide=True)` | Only a story that begins with a question has a guide |
+| `island.plot(sliders=["q"])` | The model has no letter q |
+
+### Step by step: the button and `steps=True` {#steps}
+
+Many graphs explain a change in small steps. There are two ways to them, and both show the same steps:
+
+- **The button.** Every graph that has steps shows the button **Step by step**. Move one slider, and press it. Then press **Next**. You need no code.
+- **`steps=True`.** The graph opens with the steps switched on. This is useful in a notebook or in class, after `.change()`:
+
+```python
+pm.shocks().change(e=3).plot(steps=True)      # expensive fuel: year 1 in small steps, then year 2 and year 3
+pm.saving().change(s=0.3).plot(steps=True)    # more saving: the shift, then year after year to the new rest
+pm.labor().change(demand=170).plot(steps=True)
+```
+
+| Word | What it means | Color |
+|:---|:---|:---|
+| **Shift of a line** | Something changed that is not on the axes. The whole line has a new place. | green |
+| **Turn of a line** | The line has a new slope | green |
+| **The old point is no equilibrium** | At the old point, the two sides no longer fit together | brown |
+| **Movement along a line** | Only the numbers on the axes change. The line stays where it is. | orange |
+| **New equilibrium**, or **at rest again** | The lines cross here now | |
+| **Jump** | A new number at once. No year has passed. | gray |
+
+Two rules keep the steps true. First, inside one year, the steps follow the order of the explanation, and not an order in time. After that, the steps go on year by year. Second, a movement along a line appears only when the line stays where it is. When both lines move, or when a graph compares islands in the long run, the words say something else.
+
+When you move two sliders, the steps tell one change after the other.
+
+### Four linked graphs and the guide {#views}
+
+One graph shows a change in four places at once. A strip under the title has one number for each graph, because the result of one graph enters the next one. Below the graphs, one card for each of them shows its equations with the numbers of the year.
+
+It tells a story. With `guide=True`, the story asks a question first, and you choose an answer. Then it opens the four graphs one after the other, and at the end it answers your choice.
+
+```python
+pm.saving().plot("gifts", guide=True)                  # which gift lasts: boats or ideas?
+pm.saving().change(s=0.8).plot("gifts", guide=True)    # a second question: can the island keep its boats?
+```
+
+For other numbers, leave out `guide=True`: the same four graphs open at once, with all sliders.
+
+```python
+pm.saving().plot("gifts")
+```
+
+Read the marks in this way:
+
+| Mark | What it says |
+|:---|:---|
+| Solid line and full orange point | This year |
+| Dashed line and open circle | The same year without the change |
+| Green arrow, green letter | What changed: a line shift, or the number that you moved |
+| Orange arrow | A movement along a line. It appears only when the line stays where it is, or after the line has shifted. |
+| Gray arrow | The point goes to a new place, and not along one line |
+
+### The graph of a result
+
+`.simulate()` and `.compare()` give a result. Its `.plot()` is simpler: it takes one letter of the table, and nothing else.
+
+```python
+island.simulate(years=50).plot()             # the main letter over the years
+island.simulate(years=50).plot("k")          # another letter
+island.simulate(k=[1, 8, 27]).plot("y")      # several values of one letter
+rich = pm.saving(s=0.3, name="Mainland")
+island.compare(rich).plot()                  # two islands
+island.compare(rich, pm.saving(s=0.4, name="Third island")).plot("y")    # three or more: bars of one letter
+```
+
+`.change()` gives a new model, so everything on this page works after it.
+
+A table of real data has a graph too: `pm.data("unemployment").plot("unemployment")`. Write the names of its columns.
+
+### Keep a graph
+
+```python
+graph = island.plot()
+pm.save(graph, "saving.html")     # a web page that keeps the sliders and the steps
+```
+
+`pm.save(graph, "saving.pdf")` makes a picture for print, also as .svg or .png. `height=` is its height in inches. [For teachers](teachers.qmd) has more about this.
+
+## .table() {#table}
+
+```python
+island.table()                               # every number, with its letter and its meaning
+island.table("y", "k")                       # only some letters
+island.table(k=[1, 8, 27])                   # three experiments, one in each row
+island.table(years=5)                        # five years
+island.table("y", years=50, every=10)        # only income, and only every tenth year
+island.table(years=9, s={1: 0.3})            # s is 0.3 in year 1, and then it is over
+island.change(s=0.3).table()                 # the start and now, side by side
+```
+
+| Argument | What you can write | Without it |
+|:---|:---|:---|
+| `letters` | One letter or several, each in quotation marks, such as `.table("y", "k")`. They stand first. | All letters |
+| `years` | A whole number from 1 to 2,000. For a model with time. `pm.jobs()` counts months, so it also takes `months=6`. | One moment, and no years |
+| `every` | `every=10` shows every tenth year, and `every=1` shows all | A table of more than 12 rows chooses a step by itself, and says it below |
+| `values`: a letter with a list | One letter with several values, such as `k=[1, 8, 27]` | The numbers of the model |
+| `values`: a letter with years | Together with `years`: `s={1: 0.3}` for year 1, or `s=[0.3, 0.4]` for the years 1 and 2 | No shock |
+
+- A shock of one year is over in the next year. But tools that a storm destroys stay lost: after `k={3: 4}`, the island goes on from 4 tools.
+- `every` works for years and other rows that count. In a table with one row for each letter, it changes nothing.
+
+| Refused | Why |
+|:---|:---|
+| `island.table("q")` | The table has no letter q. The message lists the letters. |
+| `island.table(k=8)` | Several values need square brackets. For one new number, write `.change(k=8).table()`. |
+| `island.table(k=[1, 8], s=[0.1, 0.2])` | One letter at a time |
+| `island.table(years=5, s=0.3)` | A shock needs its years: `s={1: 0.3}`. For a change that stays, write `.change(s=0.3).table(years=5)`. |
+| `pm.production(k=8).table(years=5)` | This model has no time |
+| `island.table(years=50, every=0)` | `every` needs a whole number from 1 |
+
+### The table of a result
+
+```python
+island.simulate(years=50).table("y", every=10)      # the same as island.table("y", years=50, every=10)
+island.compare(rich).table()                        # one column for each island
+island.compare(rich).table("y", "k*")
+```
+
+Here, `.table()` takes letters and `every`.
+
+### Tables of real data, and of your own numbers
+
+```python
+pm.data("jobs").table()                      # the first 12 rows
+pm.data("jobs").head(20).table(every=1)      # the first 20 rows
+pm.table({"Japan": 2.6, "Niger": 0.4}, title="Unemployment", decimals=1)
+```
+
+| Argument of `pm.table()` | What you can write | Without it |
+|:---|:---|:---|
+| `numbers` | Names with a number each, names with a list each, or a table of pandas | It is needed |
+| `title` | Words above the table | No title |
+| `decimals` | How many places after the decimal point | The table chooses |
+
+### Take a table with you
+
+```python
+table = island.table(years=5)
+table.data                         # the numbers for pandas, with all decimals
+table.gt                           # the object of Great Tables, for your own colors
+pm.save(table, "saving.tex")       # a LaTeX table, also as .html
+```
+
+## The other commands {#commands}
+
+| Command | What it does | Example |
+|:---|:---|:---|
+| `.change()` | A copy with a new number or a new equation. The start stays in the graph. | `island.change(s=0.3).plot()` |
+| `.predict()` | Say what you expect, and then see the answer. `after=` is a year or `"rest"`. | `island.predict(s=0.3, y=5, after="rest")` |
+| `.simulate()` | Many years, or several values of one letter | `island.simulate(years=50)` |
+| `.compare()` | Two economies or more, side by side | `island.compare(rich)` |
+| `.equations()` | The equations, as in a book | `island.equations()` |
+| `.steps()` | Each **equation** with its numbers. This is not the same as `.plot(steps=True)`, which explains a **graph**. | `island.steps()` |
+| `.check()` | Compares your own equations with those of the library | `pm.learn.production("A = 2, k = 8, y = A k^(1/2)").check()` |
+| `.python()` | The same calculation in plain Python | `island.python()` |
+
+[The commands of every model](reference/commands.qmd) shows each one with its result.
+
+## The names of all graphs {#names}
+
+The first graph of each list is the main one: `.plot()` without a name draws it. **Steps** means that the graph has the button **Step by step** and takes `steps=True`. **Country** means that it takes `country=`.
+
+The models that you write with `pm.learn` have the same names. Each graph needs its letters, so a short model may not have all of them. Then the message says which equation is missing. A graph of your own, with `x` and `y`, has steps too when it draws one line. In `pm.learn.trade`, a model of one worker draws `"worker"`.
+
+<!-- graphs: written by tools/graph_list.py -->
+
+### `pm.accounts()` {#graphs-accounts}
+
+`pm.accounts()`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"parts"` | Who buys what Islandia makes? |  |
+| `"prices"` | More goods or higher prices in Islandia? |  |
+| `"counts"` | What counts in GDP, and what does not? |  |
+| `"world"` | What does the income of a country buy at home? 191 countries | country |
+
+: {tbl-colwidths="[20,60,20]"}
+
+`pm.accounts(country="Bolivia")`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"parts"` | Who buys what Bolivia makes? |  |
+| `"years"` | How large is each part of GDP in Bolivia? |  |
+| `"prices"` | More goods, or higher prices, in Bolivia? |  |
+
+: {tbl-colwidths="[20,60,20]"}
+
+### `pm.growth()` {#graphs-growth}
+
+`pm.growth(1, 3)`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"path"` | Two islands, two growth rates | steps |
+| `"world"` | Who became rich, and who stayed poor? 142 countries | country |
+
+: {tbl-colwidths="[20,60,20]"}
+
+`pm.growth(country="Japan", other="Bolivia")`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"path"` | Income in Japan and in Bolivia since 1870 |  |
+
+: {tbl-colwidths="[20,60,20]"}
+
+### `pm.production()` {#graphs-production}
+
+`pm.production(K=800, L=100)`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"income"` | Income per person in Islandia | steps |
+| `"output"` | Output in Islandia | steps |
+| `"extra"` | What does each of the first 10 tools add in Islandia? |  |
+| `"markets"` | What do a tool and a person earn in Islandia? | steps |
+| `"shares"` | Who earns the output of Islandia? |  |
+| `"world"` | 142 of 148 countries are poorer than the model predicts | country |
+
+: {tbl-colwidths="[20,60,20]"}
+
+`pm.production(k=8)`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"income"` | Income per person in Islandia | steps |
+| `"shares"` | Who earns the output of Islandia? |  |
+| `"world"` | 142 of 148 countries are poorer than the model predicts | country |
+
+: {tbl-colwidths="[20,60,20]"}
+
+`pm.production(country="Bolivia")`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"income"` | Income per person in Bolivia | steps |
+| `"world"` | 61 of 148 countries are poorer than the model predicts | country |
+
+: {tbl-colwidths="[20,60,20]"}
+
+### `pm.saving()` {#graphs-saving}
+
+`pm.saving()`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"diagram"` | Saving, wear, and rest in Islandia | steps |
+| `"gifts"` | Two gifts, four views of Islandia | guide |
+| `"path"` | Income per person in Islandia | steps |
+| `"rest"` | Saving and income at rest in Islandia | steps |
+| `"world"` | Do poor countries catch up? 149 countries | country |
+
+: {tbl-colwidths="[20,60,20]"}
+
+### `pm.ideas()` {#graphs-ideas}
+
+`pm.ideas()`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"path"` | Income per person in Islandia | steps |
+| `"share"` | How many researchers? Income per person in Islandia | steps |
+| `"world"` | Researchers, income, and growth in 80 countries | country |
+
+: {tbl-colwidths="[20,60,20]"}
+
+### `pm.labor()` {#graphs-labor}
+
+`pm.labor()`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"market"` | The market for labor in Islandia | steps |
+
+: {tbl-colwidths="[20,60,20]"}
+
+### `pm.jobs()` {#graphs-jobs}
+
+`pm.jobs()`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"path"` | Unemployment rate in Islandia | steps |
+| `"diagram"` | Jobs lost, jobs found, and rest in Islandia | steps |
+| `"world"` | Unemployment, work for oneself, and income in 144 countries | country |
+
+: {tbl-colwidths="[20,60,20]"}
+
+`pm.jobs(country="Japan")`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"path"` | Unemployment in Japan since 1991 |  |
+
+: {tbl-colwidths="[20,60,20]"}
+
+### `pm.money()` {#graphs-money}
+
+`pm.money()`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"path"` | Money and prices in Islandia | steps |
+| `"world"` | Do prices follow money in 90 countries? | country |
+
+: {tbl-colwidths="[20,60,20]"}
+
+`pm.money(country="Bolivia")`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"path"` | Money and prices in Bolivia |  |
+
+: {tbl-colwidths="[20,60,20]"}
+
+### `pm.loan()` {#graphs-loan}
+
+`pm.loan()`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"goods"` | One loan in Islandia, in coins and in goods | steps |
+| `"world"` | Interest and inflation in 12 countries | country |
+
+: {tbl-colwidths="[20,60,20]"}
+
+`pm.loan(country="Türkiye")`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"path"` | Savings in a bank in Türkiye |  |
+
+: {tbl-colwidths="[20,60,20]"}
+
+### `pm.budget()` {#graphs-budget}
+
+`pm.budget()`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"inflation"` | New coins and inflation in Islandia | steps |
+
+: {tbl-colwidths="[20,60,20]"}
+
+### `pm.cycle()` {#graphs-cycle}
+
+`pm.cycle()`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"path"` | The trend, and good and bad years in Islandia | steps |
+| `"map"` | A map of the short run |  |
+| `"world"` | Bad years in Spain and in 127 countries | country |
+| `"gaps"` | Bad years in Spain and in 127 countries | country |
+| `"shock"` | One year in 127 countries: growth and the output gap | country |
+
+: {tbl-colwidths="[20,60,20]"}
+
+`pm.cycle(x=[-2, -4, -2])`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"path"` | The trend, and good and bad years in Islandia |  |
+| `"map"` | A map of the short run |  |
+| `"world"` | Bad years in Spain and in 127 countries | country |
+| `"gaps"` | Bad years in Spain and in 127 countries | country |
+| `"shock"` | One year in 127 countries: growth and the output gap | country |
+
+: {tbl-colwidths="[20,60,20]"}
+
+`pm.cycle(country="Japan")`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"path"` | Good and bad years in Japan |  |
+| `"jobs"` | Bad years and jobs in Japan |  |
+
+: {tbl-colwidths="[20,60,20]"}
+
+### `pm.spending()` {#graphs-spending}
+
+`pm.spending()`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"curve"` | Interest rates and spending in Islandia | steps |
+| `"projects"` | Which projects are worth a loan in Islandia? | steps |
+| `"rounds"` | Rounds of spending in Islandia |  |
+| `"parts"` | Who buys less, and who buys more, in Islandia? |  |
+| `"saving"` | Saving and new tools in Islandia | steps |
+| `"years"` | What the data of Islandia hide |  |
+| `"world"` | One year in 81 countries: consumption and investment | country |
+| `"rates"` | Interest rates and investment in Kenya | country |
+
+: {tbl-colwidths="[20,60,20]"}
+
+`pm.spending(country="Spain")`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"path"` | Investment and consumption in Spain |  |
+
+: {tbl-colwidths="[20,60,20]"}
+
+### `pm.policy()` {#graphs-policy}
+
+`pm.policy()`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"curves"` | The central bank and spending in Islandia | steps |
+| `"strict"` | How strict is the central bank of Islandia? |  |
+| `"parts"` | Who fills the hole in Islandia? |  |
+| `"late"` | Help that comes late in Islandia |  |
+| `"room"` | How much can the central bank of Islandia undo? | steps |
+| `"world"` | Central banks in a bad year | country |
+
+: {tbl-colwidths="[20,60,20]"}
+
+`pm.policy(country="Japan")`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"path"` | The central bank of Japan |  |
+| `"rule"` | The central bank of Japan and a simple rule |  |
+
+: {tbl-colwidths="[20,60,20]"}
+
+### `pm.inflation()` {#graphs-inflation}
+
+`pm.inflation()`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"path"` | Inflation in Islandia, year by year | steps |
+| `"curve"` | Inflation in Islandia | steps |
+| `"lines"` | The line of prices in Islandia, year after year |  |
+| `"firms"` | Two kinds of firms in Islandia |  |
+| `"trust"` | Memory and trust in Islandia |  |
+| `"busy"` | A busy year every year in Islandia |  |
+| `"rate"` | The rate on the way down in Islandia |  |
+| `"plans"` | Three ways to slow prices down in Islandia |  |
+| `"wave"` | Inflation in Peru and in 117 countries | country |
+| `"world"` | The line of prices in Japan | country |
+
+: {tbl-colwidths="[20,60,20]"}
+
+`pm.inflation(start=6, x=[-2, -4, -2])`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"path"` | Inflation in Islandia, year by year |  |
+| `"curve"` | Inflation in Islandia | steps |
+| `"lines"` | The line of prices in Islandia, year after year |  |
+| `"wave"` | Inflation in Peru and in 117 countries | country |
+| `"world"` | The line of prices in Japan | country |
+
+: {tbl-colwidths="[20,60,20]"}
+
+`pm.inflation(country="Japan")`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"path"` | The price of a basket in Japan since 1999 |  |
+| `"wave"` | Inflation in Japan and in 117 countries |  |
+| `"world"` | The line of prices in Japan |  |
+
+: {tbl-colwidths="[20,60,20]"}
+
+### `pm.shocks()` {#graphs-shocks}
+
+`pm.shocks()`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"diagram"` | Shocks and the way back in Islandia | steps |
+| `"path"` | Inflation π and gap x in Islandia |  |
+| `"loop"` | The path of Islandia |  |
+| `"rate"` | The rate of the central bank in Islandia |  |
+| `"rule"` | The rule of the central bank of Islandia | steps |
+| `"banks"` | Two central banks and the same shock in Islandia |  |
+| `"trust"` | What trust is worth in Islandia |  |
+| `"world"` | What changed in 2008? | country |
+
+: {tbl-colwidths="[20,60,20]"}
+
+### `pm.economy()` {#graphs-economy}
+
+`pm.economy(e=3)`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"path"` | The whole economy of Islandia |  |
+| `"map"` | One year on Islandia: each part hands a number to the next one |  |
+| `"prices"` | Inflation and the output gap of Islandia |  |
+| `"banks"` | The books of all banks on Islandia |  |
+| `"crisis"` | A crisis of banks on Islandia, with a rate that cannot fall below zero |  |
+| `"game"` | Your turn: steer the economy of Islandia |  |
+| `"players"` | No player wins everything: 20 years with the surprises of game 1 |  |
+| `"plans"` | Your plan for 20 years on Islandia |  |
+| `"world"` | What happens after a crisis of banks? 114 crises since 1980 | country |
+
+: {tbl-colwidths="[20,60,20]"}
+
+`pm.economy(country="Sweden", since=1991, a=-3)`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"path"` | Can the island explain Sweden? |  |
+| `"world"` | What happens after a crisis of banks? 114 crises since 1980 |  |
+
+: {tbl-colwidths="[20,60,20]"}
+
+### `pm.debt()` {#graphs-debt}
+
+`pm.debt()`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"path"` | The debt of the government of Islandia | steps |
+| `"forces"` | Three forces on the debt of Islandia |  |
+| `"starts"` | The same budget and different debts in Islandia |  |
+| `"lenders"` | Nervous lenders in Islandia |  |
+| `"budget"` | The budget of the government of Islandia |  |
+| `"units"` | Two pictures of the same debt in Islandia |  |
+| `"gift"` | A gift of the government of Islandia |  |
+| `"world"` | The debt and the interest bill of 114 governments |  |
+
+: {tbl-colwidths="[20,60,20]"}
+
+`pm.debt(country="Ghana")`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"path"` | The debt of the government of Ghana |  |
+| `"groups"` | The debt of Ghana and of three groups of countries |  |
+| `"world"` | The debt and the interest bill of 114 governments |  |
+
+: {tbl-colwidths="[20,60,20]"}
+
+### `pm.trade()` {#graphs-trade}
+
+`pm.trade()`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"prices"` | Islandia and Mainland: why trade? | steps |
+| `"limits"` | Between which prices do both countries win? | steps |
+| `"workers"` | The same workers in other jobs |  |
+| `"winners"` | Winners and losers when the ships come |  |
+| `"world"` | Who sells more than it buys? 143 countries | country |
+
+: {tbl-colwidths="[20,60,20]"}
+
+`pm.trade(country="Kenya")`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"path"` | What Kenya sells and buys |  |
+| `"world"` | Who sells more than it buys? 143 countries |  |
+
+: {tbl-colwidths="[20,60,20]"}
+
+### `pm.balance()` {#graphs-balance}
+
+`pm.balance()`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"balance"` | What Islandia saves, builds, and trades |  |
+| `"uses"` | Where the savings of Islandia go |  |
+| `"tariff"` | A tariff and the trade balance of Islandia |  |
+| `"loan"` | Goods now and goods later: Islandia and its loans |  |
+| `"world"` | Who saves more than it invests? 143 countries | country |
+
+: {tbl-colwidths="[20,60,20]"}
+
+`pm.balance(country="Norway")`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"path"` | What Norway saves and invests |  |
+| `"world"` | Who saves more than it invests? 143 countries |  |
+
+: {tbl-colwidths="[20,60,20]"}
+
+### `pm.currency()` {#graphs-currency}
+
+`pm.currency()`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"rates"` | The coin of Islandia and the interest rate abroad | steps |
+| `"prices"` | What is a coin of Islandia worth in the long run? | steps |
+| `"haircut"` | Fish travels, and a haircut does not: Islandia and abroad |  |
+| `"jump"` | The coin of Islandia jumps, and then it moves back |  |
+| `"ways"` | One point of interest on Islandia, with a coin that stands still or moves | steps |
+| `"choice"` | The same news with a flexible and with a fixed coin: Islandia |  |
+| `"bill"` | High interest rates abroad, and the years after them in Islandia | steps |
+| `"goals"` | Three goals, and Islandia can have only two |  |
+| `"box"` | A promise and its box of notes: the fixed coin of Islandia |  |
+| `"debt"` | Debt in the money of others: Islandia |  |
+| `"world"` | Prices and currencies in 128 countries | country |
+
+: {tbl-colwidths="[20,60,20]"}
+
+`pm.currency(country="Mexico")`
+
+| Name | What it shows | |
+|:---|:---|:---|
+| `"value"` | The money of Mexico in dollars |  |
+| `"prices"` | How expensive is life in Mexico? |  |
+| `"world"` | Prices and currencies in 128 countries |  |
+
+: {tbl-colwidths="[20,60,20]"}
+
+<!-- end of graphs -->

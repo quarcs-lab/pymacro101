@@ -68,9 +68,9 @@ def crises_world(country: str) -> Graph:
     model, d, places = _cloud(me, names, {"place": 50.0}, 0)
     places["label"] = "Find a crisis"
     model.reach = model.reach | {"place": (10.0, 90.0)}
-    model.limits = model.limits | {"place": (10, 90, "50 is the country in the middle.")}
+    model.limits = model.limits | {"place": (10, 90, "50 is the middle of all crises.")}
     model.whole = ("place",)
-    model.meaning = model.meaning | {"place": "place in the line, from the unlucky countries to the lucky ones"}
+    model.meaning = model.meaning | {"place": "place in the line of all crises, from the worst to the best"}
     d.meaning["place"] = model.meaning["place"]
     d.shift = ["place"]
     years, spot = list(range(-1, AFTER + 1)), calc("/", calc("-", d.now("place"), PLACES[0]), 5)
@@ -91,16 +91,17 @@ def crises_world(country: str) -> Graph:
     d.layout["yaxis"] = axis("Distance of output from its old path (percent)", range=[minus(low), top])
     d.layout["margin"] |= {"r": 20}
     middle = calc("-", 0.5, calc("size", calc("-", d.now("place"), 50)))
-    who = if_positive(middle, "the country in the middle", words("place ", d.now("place"), " of 100"))
-    for k, (text, color) in enumerate(((words("<b>after a crisis: ", who, "</b>"), ALONG), ("no crisis: the country in the middle", GRAY), (NAME, BLUE))):  # fmt: skip
+    place = words("place ", d.now("place"), " of 100")
+    who, key = if_positive(middle, "the middle of all crises", place), if_positive(middle, "the middle", place)
+    for k, (text, color) in enumerate(((words("<b>after a crisis: ", key, " in each year</b>"), ALONG), ("no crisis: the middle in each year", GRAY), (NAME, BLUE))):  # fmt: skip
         d.note(-1.2, top, text, color, xanchor="left", yanchor="top", xshift=6, yshift=-4 - 18 * k)
     below = int((hit[AFTER] < 0).sum())
     first = words(
         "One year after the start, output is ", _side(pick(2, line)), " the old path in ", who, ", and after ten years ", _side(calc("last", line)), " it. ",
-        f"After ten years, {below} of the {len(hit)} countries were below their old path.",
+        f"After ten years, output was below the old path in {below} of the {len(hit)} crises.",
     )  # fmt: skip
     still = "Does output come back to its old path, as in the model? Move place: how different are the lucky and the unlucky countries?"  # fmt: skip
-    d.source = f"To draw the old path, each country keeps the growth that it had in nine earlier years. Other things happened in the same years, so not all of the distance comes from the crisis. Countries with at least one million people. Data: {CRISES}. {PENN}."  # fmt: skip
+    d.source = f"The orange line is not one country, because another crisis can stand at this place in each year. To draw the old path, each country keeps the growth that it had in nine earlier years. Other things happened in the same years, so not all of the distance comes from the crisis. Countries with at least one million people. Data: {CRISES}. {PENN}."  # fmt: skip
     return d.finish(
         f"What happens after a crisis of banks? {len(hit)} crises since {min(t for _, t in hit.index)}",
         d.story([], [], still, [], first),
@@ -255,7 +256,7 @@ def _beside(real: RealEconomy) -> Graph:
         row, whole = pick(me, d.table(f"seen {letter}", seen)), pick(me, d.table(f"full {letter}", full))
         model_line = d.years(SHOWN, letter)
         d.line(years, row, INK, words(NAME, ", %{x}: %{y:.1f} percent"), panel=panel, mode="lines+markers", marker={"size": 6})  # fmt: skip
-        d.line(xs, model_line, BLUE, "island, %{x}: %{y:.1f} percent", panel=panel, dash="dash", mode="lines+markers", marker={"size": 7})  # fmt: skip
+        d.line(xs, model_line, BLUE, "island, %{x}: %{y:.1f} percent", panel=panel, dash="dot", mode="lines+markers", marker={"size": 7})  # fmt: skip
         inside = calc("*", whole, window)
         up = level(4, calc("*", calc("most", calc("max", inside), calc("max", model_line)), 1.75))
         down = level(4 if not k else 1, calc("*", calc("most", 0, minus(calc("least", calc("min", inside), calc("min", model_line)))), 1.12))  # fmt: skip
@@ -263,7 +264,7 @@ def _beside(real: RealEconomy) -> Graph:
         d.layout["yaxis" + panel] = axis(title, range=[minus(down), up], zerolinewidth=1.6) | ({"anchor": "x2"} if panel else {})  # fmt: skip
         left = {"xanchor": "left", "yanchor": "top", "xshift": 5}
         d.note(calc("-", since, 2.3), up, words("<b>", NAME, "</b>"), INK, panel, **left, yshift=-3)
-        d.note(calc("-", since, 2.3), up, "dashed: the island", BLUE, panel, **left, yshift=-21)
+        d.note(calc("-", since, 2.3), up, "dotted: the island", BLUE, panel, **left, yshift=-21)
         real_ones = [pick(calc("+", offset, j), whole) for j in range(SCORED)]
         island = d.years(SCORED, letter, first=1)
         facts.append((real_ones, island))
@@ -288,7 +289,7 @@ def _beside(real: RealEconomy) -> Graph:
         d.story([], [], "", [], if_positive(calc("+", shocked, calc("most", moved, 0)), told, still)),
         d.sliders(letters),
         [],
-        "the island has a central bank that follows its rule, and its rate stops at zero",
+        "the central bank of this island cancels demand shocks at once, follows its rule for prices, and stops at a rate of zero",
         places=places,
         height=430,
     )

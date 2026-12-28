@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import html
+import inspect
 import re
 from collections.abc import Callable
 
@@ -16,8 +17,8 @@ import pandas as pd
 
 from pymacro101 import _equations as eq
 from pymacro101._draw import Drawing, diamond
-from pymacro101._live import Engine, Graph, calc, if_positive, labels, said, when, words
-from pymacro101._look import BLUE, GUESS, INK, axis
+from pymacro101._live import Engine, Graph, calc, if_positive, labels, said, words
+from pymacro101._look import BLUE, GUESS, axis
 from pymacro101._table import Table
 from pymacro101._words import capital, clean, show, suggest, typed
 
@@ -44,9 +45,24 @@ class Result:
         self._more = {"meaning": meaning, "main": main, "note": note}
 
     def plot(self, *args, **options) -> Graph:
-        """Draw the result as an interactive graph."""
+        """Draw the result as an interactive graph.
+
+        island.simulate(years=50).plot("k")     one column of the table over the years. Without a letter: the main one
+        island.simulate(k=[1, 8]).plot("y")     the same for several values of one letter
+        one.compare(two).plot()                 two economies in one graph
+        one.compare(two, three).plot("y")       three economies or more: bars of one letter
+
+        `steps`, `guide`, `sliders`, and names of graphs belong to the graphs of a model, such as
+        island.change(s=0.3).plot(steps=True).
+        """
         if self._draw is None:
             raise ValueError("This result has no graph. Use .table() to see its numbers.")
+        try:
+            inspect.signature(self._draw).bind(*args, **options)
+        except TypeError:
+            takes = inspect.signature(self._draw).parameters
+            told = "Here, .plot() takes one letter of the table, such as .plot(\"y\")." if takes else "Here, .plot() takes nothing in its parentheses."  # fmt: skip
+            raise ValueError(told + " Steps, sliders, and names of graphs belong to a model, such as pm.saving().change(s=0.3).plot(steps=True).") from None  # fmt: skip
         return self._draw(*args, **options)
 
     def __getattr__(self, word: str):
@@ -57,8 +73,10 @@ class Result:
     def table(self, *columns: str, every: int | None = None) -> Table:
         """The numbers as a table. A long table shows only some of its years.
 
-        columns: only some of the letters, for example .table("k", "y")
-        every: .table(every=10) shows every tenth year, and .table(every=1) shows all of them
+        columns: only some of the letters, for example .table("k", "y"). Without letters, you get all of them.
+        every: .table(every=10) shows every tenth year, and .table(every=1) shows all of them. Without it, a table of
+            more than 12 rows chooses a step by itself, and says it below. It works for years and other rows that
+            count, and does nothing in a table with one row for each letter.
         """
         data = self.data
         if columns:
@@ -180,6 +198,9 @@ class Model:
     unit = ""  # stands after the name of an axis
     time = "year"
     years = 50  # how far a graph over time goes
+    no_steps = "This graph has no steps. Leave out steps=True, and move the sliders."
+    no_guide = "This graph has no guide. Leave out guide=True, and move the sliders."
+    guides: dict[str, str] = {}  # for each graph with a guide: what to write when the numbers do not fit its story
     when: int | str | None = None  # the usual moment of a prediction: a year, "rest", or this year
     _before: Model | None = None
     _note = ""
@@ -226,6 +247,18 @@ class Model:
 
     def _letters(self) -> list[str]:
         return [i for i in self.meaning if i not in self.hidden]
+
+    def _as_taught(self) -> bool:
+        """True when the model has the equations of its class, now and before, so that ready explanations are true for it."""
+
+        def found(lines: list) -> set[tuple[str, str]]:
+            return {(x.name, eq.text(x.right)) for x in lines if x.name and x.right is not None and not x.is_number}
+
+        try:
+            taught = found(eq.read("\n".join([*(f"{i} = 1" for i in self._numbers if not any(row.startswith(f"{i} =") for row in self.rows)), *self.rows])))
+        except (eq.EquationError, AttributeError):  # the student has other letters
+            return False
+        return all(found(m._lines) == taught for m in (self, self._before) if m is not None)
 
     def _text(self) -> str:
         """The model as a student types it, with the numbers of now."""
@@ -286,15 +319,25 @@ class Model:
 
     def solve(self) -> Result:
         """Every number of the model, with its letter and its meaning. After a change, also the start."""
-        letters, before = self._letters(), self._before
+        letters, before, note = self._letters(), self._before, ""
         table = pd.DataFrame({"meaning": [self.meaning.get(i, "") for i in letters]}, index=pd.Index(letters))
         text = self._note
         if before is None or set(letters) - set(before._letters()):
-            table["value"] = [self[i] for i in letters]
+            (own,), note = self._shown([self])
+            table["value"] = [own[i] for i in letters]
         else:
-            table["start"], table["now"] = [before[i] for i in letters], [self[i] for i in letters]
+            (start, now), note = self._shown([before, self])
+            table["start"], table["now"] = [start[i] for i in letters], [now[i] for i in letters]
             text = self._main_sentence() or self._sentence()
-        return Result(self.name, table, self.plot, text)
+        return Result(self.name, table, self.plot, text, note=note)
+
+    def _shown(self, models: list) -> tuple[list, str]:
+        """The numbers of several economies in one table, and a note about them."""
+        return models, ""
+
+    def _same_tools(self, *letters: str) -> str:
+        """A note for numbers of one year in which the tools stay as they are, in a model where they change over the years."""
+        return ""
 
     def _main_sentence(self) -> str:
         """A model with time, or with rates in percent, says what the change means, as its main graph does."""
@@ -323,6 +366,13 @@ class Model:
         islandia.table(k=[1, 8, 27])        three experiments, one in each row
         islandia.table(years=50)            fifty years, for a model with time
         islandia.table("y", years=50, every=10)     only income, and only every tenth year
+        islandia.table(years=9, s={1: 0.3})         a shock: s is 0.3 in year 1, and then it is over
+        islandia.change(s=0.3).table()              the start and now, side by side
+
+        letters: only some of the letters. Without them, you get all.
+        years: how many years. A model that counts months, such as pm.jobs(), also takes months.
+        every: every=10 shows every tenth year, and every=1 all of them. Without it, a long table chooses a step.
+        values: one letter with several values in square brackets, or, with years, the years of a shock.
         """
         result = self.solve() if years is None and not values else self.simulate(years, **values)
         return result.table(*letters, every=every)
@@ -501,7 +551,7 @@ class Model:
         then = self.change(**new) if new else self
         year, when_words = then._moment(y, after)
         d = Drawing(then, plan=then._plan()) if year is not None else then._drawing(then._across(y, list(new)), y)
-        first = _verdict(d, y, value, year, when_words)
+        first = words(_verdict(d, y, value, year, when_words), then._doubt(d, y, year))
         number = None if isinstance(value, str) else value
         special = then._predicted(y, number, first)
         if special is not None:
@@ -539,6 +589,10 @@ class Model:
             raise ValueError(f"after= needs a number of {self.time}s, such as after=20.")
         when_ = int(when_)
         return when_, f" in {self.time} 1" if when_ == 1 else f" after {when_} {self.time}s"
+
+    def _doubt(self, d: Drawing, y: str, year: int | None) -> object:
+        """Words after a prediction when the answer of the model cannot be true."""
+        return ""
 
     def _predicted(self, y: str, guess: float | None, first: object) -> Graph | None:
         """A model can show a prediction in its own main graph."""
@@ -580,15 +634,24 @@ class Model:
         y: str | list[str] | None = None,
         sliders: list[str] | None = None,
         country: str | None = None,
+        guide: bool = False,
+        steps: bool = False,
     ) -> Graph:
         """An interactive graph with a slider for each number of the model. Move them and watch.
 
         graph: the name of a key graph of the model. Without a name, you get the main one.
-        x and y: your own graph, for example plot(x="k", y="y"). y can also be an expression such as "s y",
-            or several of them in square brackets.
-        sliders: only some of the sliders, for example sliders=["A"].
+        x and y: your own graph, for example plot(x="k", y="y"). x is a number that you can move. y can also be an
+            expression such as "s y", or several of them in square brackets. Leave out the name of a graph then.
+        sliders: only some of the sliders, for example sliders=["A"], or sliders=[] for a graph without any.
         country: the country with a name in a graph of the world, for example plot("world", country="Bolivia").
+        steps: True opens the graph with the button Step by step pressed. One change is told in small steps: which line
+            shifts, how the economy moves along the other one, and where the new equilibrium is. Without it, the
+            graph opens as usual, and a student can press the button. Graphs without steps refuse it.
+        guide: True asks a question first, and then opens four linked graphs one after the other:
+            pm.saving().plot("gifts", guide=True).
         """
+        if graph is not None and (x is not None or y is not None):
+            raise ValueError(f'A graph with a name has its own axes. Write .plot("{graph}"), or your own graph such as .plot(x="k", y="y"), and not both.')  # fmt: skip
         if country is not None:
             if graph not in self.worlds or graph not in self.graphs:
                 own = [i for i in self.worlds if i in self.graphs]
@@ -600,6 +663,14 @@ class Model:
             made = getattr(self, self.graphs[graph])(country)
         else:
             made = self._plot(graph, x, y)
+        if guide:
+            if made._picture.guide is None:
+                raise ValueError(self.guides.get(graph, self.no_guide))
+            made._picture.guided = True
+        if steps:
+            if not made.has_steps:
+                raise ValueError(self.no_steps)
+            made._picture.stepped = True
         if sliders is not None:
             wanted = [eq.GREEK.get(i, i) for i in ([sliders] if isinstance(sliders, str) else sliders)]
             can = [s["letter"] for s in made._picture.sliders]
@@ -641,7 +712,7 @@ class Model:
             raise ValueError(
                 f"The horizontal axis needs one of your numbers: {', '.join(self._numbers)}. {x!r} is not one of them."
             )
-        d = Drawing(self)
+        d = self._drawing(x, eq.GREEK.get(y, y) if single else "")
         if single:
             return d.curve(x, eq.GREEK.get(y, y))
         return d.curves(x, [y] if isinstance(y, str) else list(y))
@@ -687,23 +758,29 @@ class Model:
                 f"Choose one letter and its values, for example .simulate({self._keyword(self.inputs[0])}=[1, 2, 3])."
             )
         letter, chosen = next(iter(values.items()))
+        if letter not in self.inputs and letter not in self._values:
+            raise ValueError(f"You can give values to {self._keywords_said()}, and not to {letter!r}.{suggest(letter, [*self.inputs, 'years'])}")
         if isinstance(chosen, (int, float, str, dict)):
             raise ValueError(f"Write the values in square brackets, for example {self._keyword(letter)}=[1, 2, 3].")
         chosen = [float(v) for v in chosen]
         models = [self.change(**{letter: v}) for v in chosen]
-        letters = [i for i in self._letters() if i != letter and len({m[i] for m in models}) > 1]
-        table = pd.DataFrame({i: [m[i] for m in models] for i in letters}, index=pd.Index(chosen, name=letter))
+        rows = [m._values for m in models]  # the points of the curve below
+        letters = [i for i in self._letters() if i != letter and len({row[i] for row in rows}) > 1]
+        table = pd.DataFrame({i: [row[i] for row in rows] for i in letters}, index=pd.Index(chosen, name=letter))
 
         def draw(y: str | None = None) -> Graph:
             """Draw one letter of the table."""
             y = self._column(table, y)
             before = copy.copy(self)
             before._before = None
-            return before._drawing(letter, y).curve(letter, y, values=chosen)
+            made = before._drawing(letter, y).curve(letter, y, values=chosen)
+            made._picture.source = f"{made._picture.source} {self._same_tools(y)}".strip()
+            return made
 
         return Result(
-            f"{self.place}, with several values of {letter}", table, draw, "", self.meaning, self._usual(table)
-        )
+            f"{self.place}, with several values of {letter}", table, draw, "", self.meaning, self._usual(table),
+            note=self._same_tools(*letters),
+        )  # fmt: skip
 
     def _how_long(self, years: int | None, more: dict) -> int | None:
         """The number of years, or of months in a model that counts months. The word years works in every model."""
@@ -747,7 +824,7 @@ class Model:
                 raise ValueError(
                     f"Write a shock with its years, for example {self._keyword(self.inputs[0])}={{1: 2}}. You can use: {self._keywords_said()}."
                 )
-            plan[letter] = {"years": {str(int(t)): float(v) for t, v in when_and_how.items()}, "rest": self[letter]}
+            plan[letter] = {"years": {str(int(t)): float(v) for t, v in when_and_how.items()}, "rest": None if letter in eq.moves(self._lines) else self[letter]}
         stocks = [i for i in eq.moves(self._lines) if not i.startswith("past ")]
         path = Engine(self._lines, self._numbers, plan).path(self._numbers, years)
         main = {y for _, y in self.axes if not y.endswith("*")} | set(self.columns)
@@ -777,16 +854,17 @@ class Model:
                 raise ValueError(
                     f"{o.name if isinstance(o, Model) else repr(o)} is a different kind of model, so there is nothing to compare."
                 )
-        models = [self, *others]
+        models = _apart([self, *others])
         letters = [i for i in self._letters() if all(i in m._letters() for m in models)]
-        table = pd.DataFrame({m.name: [m[i] for i in letters] for m in models}, index=pd.Index(letters))
+        shown, note = self._shown(models)
+        table = pd.DataFrame({m.name: [one[i] for i in letters] for m, one in zip(models, shown)}, index=pd.Index(letters))
         table.insert(0, "meaning", [self.meaning.get(i, "") for i in letters])
         time = "path" in self.graphs and bool(eq.moves(self._lines))
         if len(others) == 1 and time and type(others[0]) is type(self):
-            draw = lambda: self._draw_beside(others[0])  # noqa: E731
+            draw = lambda: models[0]._draw_beside(models[1])  # noqa: E731
         else:
             draw = lambda y=None: self._draw_bars(models, y)  # noqa: E731
-        return Result(" and ".join(m.name for m in models), table, draw)
+        return Result(" and ".join(m.name for m in models), table, draw, note=note)
 
     def _draw_beside(self, other) -> Graph:
         """The paths of two economies in one graph. The sliders move this one."""
@@ -806,16 +884,25 @@ class Model:
         if any(rows != same[0] or m.inputs != self.inputs for rows, m in zip(same, models, strict=True)):
             raise ValueError("These economies have different equations, so no graph shows all of them. Use .table() to see their numbers.")  # fmt: skip
         me = copy.copy(self)
-        me._before = None
-        d = Drawing(me)
+        me._before, me._two = None, True
+        plan = me._plan() if eq.moves(self._lines) else {}
+        me._two = False
+        # a shock of year 1 stays in year 1, also in the bars for a later year
+        d = Drawing(me, plan=None if any("years" in p for p in plan.values()) else plan)
         results = [i for i in self._letters() if i not in self._numbers]
         y = self._column(pd.DataFrame(columns=results), y)
         own = [i for i in self.inputs if len({m[i] for m in models}) > 1]
         late = {"year": self.years} if eq.moves(self._lines) and not y.endswith("*") else {}
+        if late and plan:  # a short shock is over in the last year, so the bars show year 1 when only this year is different
+            ends = [Engine(m._lines, m._numbers, d.engine.plan).path(m._numbers, self.years) for m in models]
+            spread = [max(abs(path[t][y] - ends[0][t][y]) for path in ends) for t in (1, self.years)]
+            late = {"year": 1} if spread[1] < 0.05 * spread[0] else late
         now, start = ([d.now(y, at={i: m[i] for i in own}, **late, **more) for m in models] for more in ({}, {"start": True}))  # fmt: skip
         letters = [i for i in d.needs(y) if i not in own]
         d.shift = letters
         names = [m.name for m in models]
+        d.frame(names, start, now, width=0.67, cliponaxis=False)
+        d.layout["barmode"] = "overlay"
         d.data += [
             {
                 "type": "bar",
@@ -828,25 +915,15 @@ class Model:
                 "cliponaxis": False,
                 "hovertemplate": f"%{{x}}<br>{y} = %{{y:.3~g}}<extra></extra>",
             },
-            {
-                "type": "scatter",
-                "mode": "markers",
-                "x": names,
-                "y": start,
-                "marker": {"symbol": "line-ew", "size": 40, "line": {"color": INK, "width": 2.4}},
-                "hovertemplate": "<b>start</b><br>%{y:.3~g}<extra></extra>",
-                "visible": when(letters, True, False),
-            },
         ]
         d.layout["xaxis"] = axis("", showgrid=False)
         d.layout["yaxis"] = axis(d.axis(y), range=d.range(start, now, 1.3))
         d.layout["margin"] |= {"r": 24}
         what = self.meaning.get(y) or y
-        when_ = f" after {self.years} {self.time}s" if late else ""
+        when_ = "" if not late else f" in {self.time} 1" if late["year"] == 1 else f" after {self.years} {self.time}s"
         still = "Move a slider. Which of them changes most?" if letters else "Which one is higher, and why?"
-        note = {"moved": letters, "text": "The black marks show the start."}
         return d.finish(
-            f"{capital(what)}{when_}, side by side", d.story([], letters, still, [note]), d.sliders(letters)
+            f"{capital(what)}{when_}, side by side", d.story([], letters, still, []), d.sliders(letters)
         )
 
     def check(self) -> Check:
@@ -873,9 +950,9 @@ class Model:
                 changed = [
                     i
                     for i in fast.inputs
-                    if other[i] != fast[i] and i in (self._numbers if x.is_open else eq.letters_in(x.right))
+                    if other._values[i] != fast._values[i] and i in (self._numbers if x.is_open else eq.letters_in(x.right))
                 ][:2]
-                with_ = " and ".join(f"{i} = {show(other[i])}" for i in changed) or "other numbers"
+                with_ = " and ".join(f"{i} = {show(other._values[i])}" for i in changed) or "other numbers"
                 rows += [
                     f"≠ {x.name} = {show(self._values[x.name])} is right here, but only for these numbers.",
                     f"   With {with_}, {mine_too} gives {show(mine)}, and {library} gives {show(right)}.",
@@ -883,7 +960,7 @@ class Model:
             else:
                 rows += [
                     f"≠ {capital(mine_too)} gives {x.name} = {show(self._values[x.name])}.",
-                    f"   The library uses {library}, which gives {x.name} = {show(fast[x.name])}.",
+                    f"   The library uses {library}, which gives {x.name} = {show(fast._values[x.name])}.",
                 ]
             if graph is None:
                 graph = self._both(fast, x.name)
@@ -911,7 +988,7 @@ class Model:
                     ]
                 else:
                     mine = eq.calculate(x.right, known)
-                right = other[x.name]
+                right = other._values[x.name]
             except (ValueError, ZeroDivisionError, OverflowError):
                 continue
             if abs(mine - right) > 1e-7 * max(1, abs(right)):
@@ -923,11 +1000,11 @@ class Model:
     def _both(self, fast: Model, y: str) -> Graph | None:
         mine, theirs = copy.copy(self), copy.copy(fast)
         rows = [eq.text(x) for x in self._lines if x.is_number]
-        for m, name in ((mine, "your equation"), (theirs, "the library")):
-            m._read("\n".join(rows + [_row(x) for x in m._lines if not x.is_number]))
-            m.name = m.place = name
-            m._before = None
         try:
+            for m, name in ((mine, "your equation"), (theirs, "the library")):
+                m._read("\n".join(rows + [_row(x) for x in m._lines if not x.is_number]))
+                m.name = m.place = name
+                m._before = None
             x = mine._across(y, [])
             d = Drawing(mine, before=theirs, named=True)
             told = words(
@@ -941,6 +1018,7 @@ class Model:
             )
             made = d.curve(x, y, title=f"{capital(self.meaning.get(y) or y)}: two equations", first=told)
             made._picture.story |= {"still": "", "outcomes": [], "notes": []}
+            made._picture.data, made._picture.layout = _same_numbers([made._picture.data, made._picture.layout])
             return made
         except (ValueError, KeyError):
             return None
@@ -950,6 +1028,29 @@ class Model:
 
     def _repr_html_(self) -> str:
         return self.solve()._repr_html_()
+
+
+def _apart(models: list) -> list:
+    """Two economies with the same name get a number: Islandia (1) and Islandia (2)."""
+    names, places = [m.name for m in models], [m.place for m in models]
+    apart = []
+    for k, m in enumerate(models, 1):
+        m = copy.copy(m)
+        m.name += f" ({k})" if names.count(m.name) > 1 else ""
+        m.place += f" ({k})" if places.count(m.place) > 1 else ""
+        apart.append(m)
+    return apart
+
+
+def _same_numbers(recipe: object) -> object:
+    """The graph of two equations: both use the numbers of now, so that only the equation is different."""
+    if isinstance(recipe, list):
+        return [_same_numbers(x) for x in recipe]
+    if not isinstance(recipe, dict):
+        return recipe
+    old = recipe.get("start")
+    other = {"start": ["equation"]} if recipe.get("$") != "name" and (old is True or "equation" in (old or ())) else {}
+    return {k: _same_numbers(v) for k, v in recipe.items()} | other
 
 
 LONG = 1500  # after so many years, a model that comes to rest is at rest

@@ -171,7 +171,7 @@ def prices_line(country: str) -> Graph:
             "hovertemplate": words("<b>", NAME, "</b><br>best line: %{y:.2f}<extra></extra>"),
         }
     )
-    d.line([-1, len(order)], [rise, rise], INK, "", panel="2", width=1.6, dash="dash")
+    d.line([-1, len(order)], [rise, rise], INK, "", panel="2", width=1.6, dash="dot")
     d.layout["barmode"] = "overlay"
     d.layout["xaxis"] = axis("Output gap, x (percent)", range=ends)
     d.layout["yaxis"] = axis("Change of inflation (points)", range=[minus(top), top])
@@ -183,11 +183,15 @@ def prices_line(country: str) -> Graph:
     d.note(-1, rise, "the rule", INK, "2", xanchor="left", yanchor="bottom", xshift=3, yshift=2)
     up, middle = sum(v > 0 for v in slopes.values()), float(np.median(list(slopes.values())))
     far = calc("-", rise, best)
-    first = words("The line is a rule: one more point of the gap raises inflation by ", rise, if_positive(calc("size", calc("-", rise, 1)), " points", " point"), ", as v does in the model.")  # fmt: skip
+    first = if_positive(
+        calc("+", rise, 1e-9),
+        words("The line is a rule: one more point of the gap raises inflation by ", rise, if_positive(calc("size", calc("-", rise, 1)), " points", " point"), ", as v does in the model."),
+        words("The line is a rule: one more point of the gap lowers inflation by ", minus(rise), " points. In the model, v is never below zero."),
+    )  # fmt: skip
     found = if_positive(
         calc("-", 0.021, calc("size", far)),
         words("You found it: the best line for ", THE_NAME, " has ", best, f". The best line rises in {up} of {len(order)} countries, and the one in the middle has {middle:.2f}."),
-        if_positive(far, "A flatter line fits better.", "A steeper line fits better."),
+        if_positive(far, "A line that rises less fits better, or one that falls.", "A line that rises more fits better, or one that falls less."),
     )  # fmt: skip
     still = "Does one half fit this country? Move the slider until the line runs through the middle of the points."
     d.source = f"Each point is one year, {LINE_FROM} to {LINE_TO}. The gaps are estimates. Countries with inflation above {CALM:.0f} percent are left out. Data: {PENN}; {BANK}"  # fmt: skip

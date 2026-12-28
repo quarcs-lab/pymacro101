@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from pymacro101._draw import Drawing
 from pymacro101._live import Graph, calc, if_positive, level, when, words
-from pymacro101._look import ALONG, BLUE, GRAY, INK, QUIET, SHIFT, axis
+from pymacro101._look import ALONG, BLUE, INK, QUIET, SHIFT, axis
 from pymacro101._model import Model
 from pymacro101._say import goes, minus, tenth
 from pymacro101._words import typed
 from pymacro101.models._make import fast
+from pymacro101.models.curvesteps import limit_steps, trade_steps
 from pymacro101.models.island import bars
 from pymacro101.models.prices import _ask
 from pymacro101.models.realtrade import RealTrade, real_trade, trade_world
@@ -77,9 +78,9 @@ class Trade(Model):
         """Exports and imports of real countries."""
         return trade_world(country)
 
-    def _deal(self, d: Drawing) -> tuple[dict, dict, dict]:
+    def _deal(self, d: Drawing, start: object = ()) -> tuple[dict, dict, dict]:
         """The two limits of the price, and a number that is positive when both countries win from trade."""
-        here, there, p = d.now("price here"), d.now("price there"), d.now("p")
+        here, there, p = (d.now(i, start=start) for i in ("price here", "price there", "p"))
         low, high = calc("least", here, there), calc("most", here, there)
         return low, high, calc("-", calc("least", calc("-", p, low), calc("-", high, p)), TINY)
 
@@ -98,8 +99,8 @@ class Trade(Model):
                     "nobody wants to make shoes, so the two countries do not trade",
                     if_positive(
                         calc("-", p, calc("/", calc("+", low, high), 2)),
-                        words("this is what a pair costs in ", dear, " without trade, so ", dear, " wins nothing and has no reason to trade"),
-                        words("this is what a pair costs in ", cheap, " without trade, so ", cheap, " wins nothing and has no reason to trade"),
+                        words("the world price is just what a pair costs in ", dear, " without trade, so ", dear, " wins nothing and has no reason to trade, but also none against it, and ", cheap, " would win the most"),
+                        words("the world price is just what a pair costs in ", cheap, " without trade, so ", cheap, " wins nothing and has no reason to trade, but also none against it, and ", dear, " would win the most"),
                     ),
                 ),
             ),
@@ -121,11 +122,15 @@ class Trade(Model):
             wide, tall = level(wide0, calc("*", best_f, 1.1)), level(tall0, calc("*", best_s, 1.15))
             hover = "fish: %{x:.3~g} baskets<br>shoes: %{y:.3~g} pairs"
             traded = if_positive(deal, True, False)
+            was_f, was_s, was_p, was_deal = d.start(fish), d.start(shoes), d.start("p"), self._deal(d, True)[2]
+            was_best = [if_positive(was_deal, calc("most", was_f, calc("*", was_p, was_s)), was_f), if_positive(was_deal, calc("most", was_s, calc("/", was_f, was_p)), was_s)]  # fmt: skip
+            d.old([was_best[0], 0], [0, was_best[1]], ([best_f, 0], [0, best_s]), BLUE, f"{name} with trade<br>{hover}", panel, visible=if_positive(was_deal, True, False))  # fmt: skip
+            d.old([was_f, 0], [0, was_s], ([own_f, 0], [0, own_s]), INK, f"{name} alone<br>{hover}", panel)
             d.line([own_f, 0], [0, own_s], INK, f"{name} alone<br>{hover}", panel)
             d.line([best_f, 0], [0, best_s], BLUE, f"{name} with trade<br>{hover}", panel, visible=traded)
-            d.arrow([alone[0], win[0]], [alone[1], win[1]], SHIFT, 1, panel, short=0.03)
-            d.dot(*alone, color=QUIET, hollow=True, panel=panel, hover=words("half of each good, alone<br>", fish_of(alone[0]), "<br>", shoes_of(alone[1])))  # fmt: skip
-            d.dot(*win, color=INK, panel=panel, hover=words("half of each good, with trade<br>", fish_of(win[0]), "<br>", shoes_of(win[1])), visible=traded)  # fmt: skip
+            d.arrow([alone[0], win[0]], [alone[1], win[1]], SHIFT, 1, panel)
+            d.dot(*alone, color=INK, panel=panel, hover=words("half of each good, alone<br>", fish_of(alone[0]), "<br>", shoes_of(alone[1])))  # fmt: skip
+            d.dot(*win, color=BLUE, panel=panel, hover=words("half of each good, with trade<br>", fish_of(win[0]), "<br>", shoes_of(win[1])), visible=traded)  # fmt: skip
             d.note(0, tall, f"<b>One worker of {name}</b>", INK, panel, xanchor="left", yanchor="bottom", yshift=4)
             d.note(own_f, 0, "alone", INK, panel, xanchor="right", yanchor="bottom", xshift=-10, yshift=4)
             # the name of the blue line stands at the end that moved
@@ -136,6 +141,11 @@ class Trade(Model):
             d.layout["yaxis" + panel] = axis("Shoes (pairs)", range=[0, tall]) | ({"anchor": "x2"} if panel else {})
         d.two_panels()
         d.layout["margin"] = d.layout["margin"] | {"r": 24, "t": 30}
+        if self._as_taught():
+            best = {}
+            for who, fish, shoes in ((self.place, "fish", "shoes"), (self.other, "foreign fish", "foreign shoes")):
+                best[who] = calc("most", d.now(fish), calc("*", p, d.now(shoes))), calc("most", d.now(shoes), calc("/", d.now(fish), p))  # fmt: skip
+            trade_steps(d, self.place, self.other, deal, self._deal(d, True)[2], self._nobody(d, low, high), low, high, best)
         makes = if_positive(
             calc("-", d.now("price here"), d.now("price there")),
             f"{self.place} sells fish, {self.other} sells shoes",
@@ -144,7 +154,12 @@ class Trade(Model):
         n = d.start_numbers
         better = n["foreign fish"] > n["fish"] and n["foreign shoes"] > n["shoes"]
         first = f"A worker of {self.other} catches more fish and makes more shoes than a worker of {self.place}." if better else ""  # fmt: skip
-        first = when("any", "", words(first, if_positive(deal, "", " At this price, nobody trades yet.")))
+        none = " At this price, nobody trades yet."
+        costs = {self.place: d.start_values("price here"), self.other: d.start_values("price there")}
+        calm = [who for who, cost in costs.items() if abs(cost - n["p"]) < TINY]
+        if len(calm) == 1:  # one country does not care, and the other one would win the most
+            none = f" At this price, nobody trades yet: {calm[0]} would win nothing, and {next(i for i in costs if i != calm[0])} would win the most."
+        first = when("any", "", words(first, if_positive(deal, "", none)))
         still = f"Can both {'still ' if better else ''}have more than alone? Move the price p."
         tell = [if_positive(deal, words(makes, ", and both can have more than alone"), self._nobody(d, low, high))]
         story = d.story([], d.shift, still, [], first, tell)
@@ -167,17 +182,25 @@ class Trade(Model):
             d.line([at, at], [0, tall], QUIET, width=1.4, dash="dot")
             empty = "nobody<br>makes<br>shoes" if side == "right" else "nobody<br>fishes"
             d.note(at, tall, if_positive(opened, empty, ""), QUIET, xanchor=side, yanchor="top", xshift=-8 if side == "right" else 8, yshift=-4)  # fmt: skip
+        was_low, was_high, was_deal = self._deal(d, True)
+        was_open = if_positive(calc("-", calc("-", was_high, was_low), TINY), True, False)
+        for k, color in (("price here", BLUE), ("price there", INK)):
+            d.old(d.sweep("p", was_low, was_high, "p"), d.sweep("p", was_low, was_high, gains[k], start=True), (d.sweep("p", low, high, "p"), d.sweep("p", low, high, gains[k])), color, "price: %{x:.3~g} baskets<br>up to %{y:.0f} percent more", visible=was_open)  # fmt: skip
+            d.old_dot(d.start("p"), d.start(gains[k]), (p, if_positive(deal, d.now(gains[k]), 0)), color, visible=if_positive(was_deal, True, False))  # fmt: skip
         for k, color, name in (("price here", BLUE, self.place), ("price there", INK, self.other)):
             d.line(d.sweep("p", low, high, "p"), d.sweep("p", low, high, gains[k]), color, f"{name}<br>price: %{{x:.3~g}} baskets<br>up to %{{y:.0f}} percent more", visible=if_positive(opened, True, False))  # fmt: skip
             d.dot(if_positive(deal, p, 0), if_positive(deal, d.now(gains[k]), 0), color=color, hover=words(f"{name}: up to ", tenth(d.now(gains[k])), " percent more"), visible=if_positive(deal, True, False))  # fmt: skip
             # each name stands at the high end of its line, where this country wins the most
             top = if_positive(calc("-", d.now(k), calc("/", calc("+", low, high), 2)), low, high)
             d.note(top, most, if_positive(opened, name, ""), color, xanchor="center", yanchor="bottom", yshift=3)
-        d.line([p, p], [0, tall], ALONG, width=1.6, dash="dash")
+        d.old([d.start("p")] * 2, [0, tall], ([p, p], [0, tall]), ALONG, width=1.6)
+        d.line([p, p], [0, tall], ALONG, width=1.8)
         d.note(p, 0, "p", ALONG, xanchor="left", yanchor="bottom", xshift=4, yshift=2)
         d.layout["xaxis"] = axis("World price of a pair (baskets of fish)", range=[0, wide])
         d.layout["yaxis"] = axis("Gain of a worker (percent)", range=[0, tall])
         d.layout["margin"] |= {"r": 24}
+        if self._as_taught():
+            limit_steps(d, self.place, self.other, deal, was_deal, self._nobody(d, low, high), low, high)
         turned = calc("-", d.now("price here"), d.now("price there"))
         own, theirs = (
             if_positive(turned, d.now("fish"), calc("*", p, d.now("shoes"))),
@@ -211,14 +234,15 @@ class Trade(Model):
         d = Drawing(self)
         d.shift = ["n", "m"]
         fish, shoes = d.now("extra fish"), d.now("extra shoes")
-        bars(d, ["fish (baskets)", "shoes (pairs)"], [0, 0], [fish, shoes], [BLUE, INK])
+        bars(d, ["fish (baskets)", "shoes (pairs)"], [0, 0], [fish, shoes], [BLUE, INK], start=([0, 0], [d.start("extra fish"), d.start("extra shoes")]))
         size = level(12, calc("*", calc("most", calc("size", fish), calc("size", shoes)), 1.25))
         d.layout["xaxis"] = axis("", showgrid=False, zeroline=False)
         d.layout["yaxis"] = axis("Extra goods in one week", range=[calc("*", size, -1), size], zerolinewidth=1.6)
         d.layout["margin"] = d.layout["margin"] | {"r": 24}
         both = calc("-", calc("least", fish, shoes), TINY)
         good = calc("-", calc("most", fish, shoes), TINY)
-        note = if_positive(both, "The world has more of both goods, and nobody works more.", if_positive(good, "The world has more of one good and less of the other one.", ""))  # fmt: skip
+        less = if_positive(calc("+", calc("least", fish, shoes), TINY), "The world has more of one good, and as much as before of the other one.", "The world has more of one good and less of the other one.")  # fmt: skip
+        note = if_positive(both, "The world has more of both goods, and nobody works more.", if_positive(good, less, ""))
         more = _more(fish, "basket", "baskets", "of fish"), _more(shoes, "pair", "pairs", "of shoes")
         tell = [words("in one week, the world has ", more[0]), more[1]]
         still = "Nobody works more. Can the world have more fish and also more shoes? Move n and m."
@@ -275,25 +299,28 @@ def winners_graph(two: Trade) -> Graph:
     model = Pier("\n".join([*(f"{i} = {typed(float(v))}" for i, v in numbers.items()), *rows]), two.place)
     d = Drawing(model)
     p, landed, here, there = (d.now(i) for i in ("p", "landed", "price here", "price there"))
-    deal = calc("-", calc("least", calc("-", p, there), calc("-", here, landed)), TINY)
-    price = [if_positive(deal, landed, here), if_positive(deal, p, there)]  # what a pair costs in each country now
-    pay = [
-        [d.now("fish"), calc("*", price[0], d.now("shoes"))],
-        [calc("*", price[1], d.now("foreign shoes")), d.now("foreign fish")],
-    ]
-    cost = [
-        calc("+", calc("/", d.now(f), 2), calc("*", price[k], calc("/", d.now(s), 2)))
-        for k, (f, s) in enumerate((("fish", "shoes"), ("foreign fish", "foreign shoes")))
-    ]
+
+    def market(start: object = ()) -> tuple[dict, list, list]:
+        """Is there trade, what does each person earn, and what does the old shopping cost?"""
+        p, landed, here, there = (d.now(i, start=start) for i in ("p", "landed", "price here", "price there"))
+        deal = calc("-", calc("least", calc("-", p, there), calc("-", here, landed)), TINY)
+        price = [if_positive(deal, landed, here), if_positive(deal, p, there)]  # what a pair costs in each country now
+        f, s, their_f, their_s = (d.now(i, start=start) for i in ("fish", "shoes", "foreign fish", "foreign shoes"))
+        pay = [[f, calc("*", price[0], s)], [calc("*", price[1], their_s), their_f]]
+        cost = [calc("+", calc("/", a, 2), calc("*", price[k], calc("/", b, 2))) for k, (a, b) in enumerate(((f, s), (their_f, their_s)))]  # fmt: skip
+        return deal, pay, cost
+
+    (deal, pay, cost), (_, was_pay, was_cost) = market(), market(True)
     sets = (
         ("", two.place, ["fisher", "shoemaker<br>who stays"], pay[0], [BLUE, ALONG], 5),
         ("2", two.other, ["shoemaker", "fisher<br>who stays"], pay[1], [BLUE, ALONG], 30),
     )
     for k, (panel, name, who, paid, colors, tall0) in enumerate(sets):
-        bars(d, [0, 1], [0, 0], paid, colors, panel=panel)
+        bars(d, [0, 1], [0, 0], paid, colors, start=([0, 0], was_pay[k]), panel=panel)
         d.data[-1] |= {"hovertemplate": "%{customdata} baskets in one week<extra></extra>", "textposition": "inside", "insidetextanchor": "middle", "textfont": {"color": "white", "size": 14}}  # fmt: skip
         tall = level(tall0, calc("*", calc("most", paid[0], paid[1]), 1.25))
-        d.line([-0.5, 1.5], [cost[k]] * 2, INK, words("the old shopping costs ", fish_of(cost[k])), panel, width=2, dash="dash")  # fmt: skip
+        d.old([-0.5, 1.5], [was_cost[k]] * 2, [cost[k]] * 2, INK, words("the old shopping: ", fish_of(was_cost[k])), panel)  # fmt: skip
+        d.line([-0.5, 1.5], [cost[k]] * 2, INK, words("the old shopping costs ", fish_of(cost[k])), panel, width=2)  # fmt: skip
         d.note(1.5, cost[k], words("old shopping: ", _hundredth(cost[k])), INK, panel, xanchor="right", yanchor="bottom", yshift=2)  # fmt: skip
         d.note(-0.5, tall, f"<b>{name}</b>", INK, panel, xanchor="left", yanchor="bottom", yshift=4)
         d.layout["xaxis" + panel] = axis("", range=[-0.55, 1.55], tickvals=[0, 1], ticktext=who, showgrid=False, zeroline=False, tickangle=0) | ({"anchor": "y2"} if panel else {})  # fmt: skip
@@ -305,6 +332,8 @@ def winners_graph(two: Trade) -> Graph:
     fishers = calc("+", MAKERS, d.now("n"))
     stay = calc("-", MAKERS, d.now("n"))
     all_win, all_lose = calc("*", win, fishers), calc("*", lose, stay)
+    missing = " Then the island needs all its shoemakers again: with fewer of them, there are too few shoes for the old shopping."  # fmt: skip
+    learned = calc("-", d.now("n"), 0.5)
     told = if_positive(
         deal,
         words(
@@ -315,10 +344,15 @@ def winners_graph(two: Trade) -> Graph:
         ),
         if_positive(
             calc("-", calc("least", calc("-", p, there), calc("-", here, p)), TINY),
-            "With this tariff, foreign shoes cost as much as those of the island, or more. So the ships stay away, and everybody can do the old shopping again, but nobody has anything left.",
-            "At this price, the two countries do not trade. Everybody can do the old shopping, and nobody has anything left.",
+            words("With this tariff, foreign shoes cost as much as those of the island, or more. So the ships stay away", if_positive(learned, "." + missing, ", and everybody can do the old shopping again, but nobody has anything left.")),
+            if_positive(
+                calc("-", calc("least", calc("-", p, here), calc("-", there, p)), TINY),
+                f"Now a pair is cheaper on {two.place} than on {two.other}, so {two.place} would sell shoes and buy fish. This graph shows only the other case. Make shoes more expensive at home: move fish up.",
+                words("At this price, the two countries do not trade.", if_positive(learned, missing, " Everybody can do the old shopping, and nobody has anything left.")),
+            ),
         ),
     )  # fmt: skip
+    d.source = "People can also buy more of what became cheaper. This gain is not in the picture."
     still = "Who wins, and who loses? Move n: how many shoemakers have to learn to fish, so that the winners win more than the losers lose?"  # fmt: skip
     return d.finish(
         "Winners and losers when the ships come",
@@ -373,9 +407,14 @@ class Worker(Model):
         if trades:  # a worker makes the good that is worth more abroad, and buys the other one
             p = d.now(world)
             best_f, best_s = calc("most", fish, calc("*", shoes, p)), calc("most", shoes, calc("/", fish, p))
+            was_f, was_s, was_p = d.start(f), d.start(s), d.start(world)
+            old_f, old_s = calc("most", was_f, calc("*", was_s, was_p)), calc("most", was_s, calc("/", was_f, was_p))
+            d.old([old_f, 0], [0, old_s], ([best_f, 0], [0, best_s]), BLUE, f"with trade<br>{hover}")
             d.line([best_f, 0], [0, best_s], BLUE, f"with trade<br>{hover}")
             d.note(0, best_s, "with trade", BLUE, xanchor="left", yanchor="bottom", xshift=10)
-        d.line([d.start(f), 0], [0, d.start(s)], GRAY, dash="dash", width=2, visible=when([f, s], True, False))
+        before = d.old([d.start(f), 0], [0, d.start(s)], ([fish, 0], [0, shoes]), INK, hover)
+        larger = calc("-", calc("+", calc("/", fish, d.start(f)), calc("/", shoes, d.start(s))), 2)
+        d.old_name(before, d.start(f"0.5 × {f}"), d.start(f"0.5 × {s}"), "before", INK, xanchor=if_positive(larger, "right", "left"), yanchor=if_positive(larger, "top", "bottom"), xshift=if_positive(larger, -4, 4))  # fmt: skip
         d.line([fish, 0], [0, shoes], INK, f"alone<br>{hover}")
         d.note(fish, 0, "alone", INK, xanchor="right", yanchor="bottom", xshift=-10, yshift=4)
         d.dot(fish, 0, color=INK, hover=words("only fish: ", fish_of(fish)))
@@ -428,7 +467,7 @@ def trade(
     pm.trade(country="Kenya").plot()             exports and imports of a real country, year by year
     pm.trade().plot("world", country="Kenya")    who sells more than it buys?
 
-    p: the world price of a pair of shoes, in baskets of fish
+    p: the world price of a pair of shoes, in baskets of fish. You choose it: it does not come from what people want to buy.
     fish, shoes: what one worker of Islandia can make in a week, fish or shoes
     foreign_fish, foreign_shoes: what one worker of Mainland can make in a week
     n, m: workers who change their job, for the graphs "workers" and "winners"

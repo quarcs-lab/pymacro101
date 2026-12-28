@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from pymacro101._draw import Drawing
-from pymacro101._live import Graph, calc, if_positive, level, when, words
+from pymacro101._live import Graph, calc, if_positive, level, words
 from pymacro101._look import ALONG, BLUE, GAP, GRAY, INK, QUIET, SHIFT, axis
 from pymacro101._model import Model
 from pymacro101._say import minus, percent, tenth
 from pymacro101._words import typed
+from pymacro101.models.curvesteps import ways_steps
 from pymacro101.models.island import bars
 from pymacro101.models.prices import _ask
 
@@ -101,11 +102,16 @@ def _points(x: object) -> dict:
 
 
 def _column(
-    d: Drawing, x: int, parts: list[tuple[object, str, str, object]], top: object, unit: str, tight: bool = False
-) -> None:
+    d: Drawing, x: int, parts: list[tuple[object, str, str, object]], top: object, unit: str, tight: bool = False, olds: list | None = None
+) -> None:  # fmt: skip
     """One column of a stack. A part that is too thin for its name has it above the column. A `tight` name has two lines."""
     under: object = 0
     thin = []
+    was_under: object = 0
+    now_under: object = 0
+    for (tall, *_), old in zip(parts, olds or [], strict=False):  # each part as it was, as a frame behind the column
+        d.frame([x], [old], [tall], [was_under], [now_under], width=0.99 if tight else 0.88, visible=if_positive(calc("-", old, 1e-6), True, False))  # fmt: skip
+        was_under, now_under = calc("+", was_under, old), calc("+", now_under, tall)
     for tall, text, color, said in parts:
         d.data.append({"type": "bar", "x": [x], "y": [tall], "base": [under], "width": 0.94 if tight else 0.8, "marker": {"color": color, "line": {"color": "white", "width": 2}}, "hovertemplate": words(f"{text}: ", said, f" {unit}<extra></extra>")})  # fmt: skip
         inside = calc("-", tall, calc("*", top, 0.055))
@@ -125,8 +131,9 @@ def haircut_graph(name: str) -> Graph:
     d = Drawing(_side(name, numbers, rows))
     here, there = d.now("here"), d.now("there")
     top = level(9, calc("*", calc("+", calc("most", here, there), TAKES), 1.15))
-    for x, cost in ((0, here), (1, there)):
-        _column(d, x, [(TAKES, "fish", BLUE, TAKES), (cost, "haircuts", ALONG, tenth(cost))], top, "baskets of fish")
+    for x, cost, old in ((0, here, d.start("here")), (1, there, d.start("there"))):
+        parts = [(TAKES, "fish", BLUE, TAKES), (cost, "haircuts", ALONG, tenth(cost))]
+        _column(d, x, parts, top, "baskets of fish", olds=[TAKES, old])
     d.layout["barmode"] = "overlay"
     d.layout["xaxis"] = axis("", range=[-0.55, 1.55], tickvals=[0, 1], ticktext=[words("on ", d.place()), "abroad"], showgrid=False, zeroline=False, tickangle=0)  # fmt: skip
     d.layout["yaxis"] = axis("Price of the list (baskets of fish)", range=[0, top])
@@ -154,11 +161,16 @@ def haircut_graph(name: str) -> Graph:
 
 def jump_graph(name: str, now: dict[str, float]) -> Graph:
     """A coin falls or rises at once, and then it moves back to the value that the prices ask for."""
-    same = abs(now["foreign i"] - now["own i"]) < 1e-9
-    numbers = {"foreign i": now["foreign i"] + (1 if same else 0), "own i": now["own i"], "years": 5}
-    side = _side(name, numbers, [f"E = {VALUE:g} × ((1 + own i / 100) / (1 + foreign i / 100))^years"])
-    d = Drawing(side)
-    path = f"{VALUE:g} × ((1 + own i / 100) / (1 + foreign i / 100))^(years − t)"
+    # interest that only pays for faster prices at home does not move the coin, so it is taken away
+    extra = now["π"] - now["foreign π"]
+    own, abroad = now["own i"] - extra, now["foreign i"]
+    own, abroad = max(0.0, own), abroad + max(0.0, -own)
+    same = abs(abroad - own) < 1e-9
+    numbers = {"foreign i": abroad + (1 if same else 0), "own i": own, "years": 5}
+    value = round(now["normal E"], 6)
+    calm = f"{typed(value)} × ((1 + own i / 100) / (1 + foreign i / 100))"
+    d = Drawing(_side(name, numbers, [f"E = {calm}^years"]))
+    path = f"{calm}^(years − t)"
     years, first, end = d.now("years"), d.now("E"), 12
 
     def along(**more) -> tuple[dict, dict]:
@@ -166,18 +178,20 @@ def jump_graph(name: str, now: dict[str, float]) -> Graph:
         last = d.start("years") if more else years
         return d.sweep("t", 0, last, "t", **n), d.sweep("t", 0, last, path, **n, **more)
 
-    d.line([-2, 0], [VALUE, VALUE], BLUE, "before the news<br>%{y:.4~g} notes")
-    d.line([0, 0], [VALUE, first], BLUE, width=1.6, dash="dot")
+    d.line([-2, 0], [value, value], BLUE, "before the news<br>%{y:.4~g} notes")
+    d.line([0, 0], [value, first], BLUE, width=1.6, dash="dot")
     old = along(start=True)
-    d.line(*old, GRAY, "start, year %{x:.1f}<br>%{y:.2f} notes", dash="dash", width=2, visible=when("any", True, False))
+    d.timed = True
+    d.old(*old, along(), BLUE, "year %{x:.1f}<br>%{y:.2f} notes")
     d.line(*along(), BLUE, "year %{x:.1f}<br>%{y:.2f} notes")
-    d.line([years, end], [VALUE, VALUE], BLUE, "after these years<br>%{y:.4~g} notes")
+    d.line([years, end], [value, value], BLUE, "after these years<br>%{y:.4~g} notes")
+    d.old_dot(0, d.start("E"), (0, first), ALONG, words("today: ", d.start("E"), " notes"))
     d.dot(0, first, color=ALONG, hover=words("today: ", first, " notes"))
-    lower = calc("-", VALUE, first)
+    lower = calc("-", value, first)
     d.note(0, first, words("today: ", first), ALONG, xanchor="left", xshift=9, yanchor=if_positive(lower, "top", "bottom"), yshift=if_positive(lower, -4, 4))  # fmt: skip
-    away = level(8, calc("*", calc("size", lower), 1.25))
+    away = level(0.08 * value, calc("*", calc("most", calc("size", lower), calc("size", calc("-", value, d.start("E")))), 1.25))
     d.layout["xaxis"] = axis("Years after the news", range=[-2, end], dtick=2)
-    d.layout["yaxis"] = axis("Value of a coin (notes)", range=[calc("-", VALUE, away), calc("+", VALUE, away)])
+    d.layout["yaxis"] = axis("Value of a coin (notes)", range=[calc("-", value, away), calc("+", value, away)])
     d.layout["margin"] |= {"r": 20}
     save, gives = d.now("100 × (1 + own i / 100)"), d.now("100 × (1 + foreign i / 100)")
     next_ = d.now(path, at={"t": 1})
@@ -192,14 +206,17 @@ def jump_graph(name: str, now: dict[str, float]) -> Graph:
             words(
                 "The interest rate abroad is ", _points(gap), if_positive(gap, " higher", " lower"),
                 if_positive(calc("-", years, 1.5), words(" for ", years, " years"), " for one year"), ", so the coin ",
-                if_positive(gap, "falls", "rises"), " at once from 100 to ", first, " notes. Then it ", if_positive(gap, "climbs", "slides"), " back. ",
+                if_positive(gap, "falls", "rises"), " at once from ", value, " to ", first, " notes. Then it ", if_positive(gap, "climbs", "slides"), " back. ",
                 "A saver with 100 coins has ", save, " coins after one year at home, and ", back, " with notes from abroad. So nobody has to run.",
             ),
-            "Nobody expects the difference to last, so the coin stays at 100 notes.",
+            words("Nobody expects the difference to last, so the coin stays at ", value, " notes."),
         ),
-        "The two interest rates are equal, so the coin stays at 100 notes.",
+        words("The two interest rates are equal, so the coin stays at ", value, " notes."),
     )  # fmt: skip
     still = "Which slider makes the jump larger? Then make the rate of the island higher than the one abroad."
+    d.source = "Prices rise equally fast on both sides here, so they ask for the same value of the coin before and after."
+    if abs(extra) > 1e-9:
+        d.source += " A part of the interest that only pays for faster prices would not move the coin. So it is left out here."
     return d.finish(
         words("The coin of ", d.place(), " jumps, and then it moves back"),
         d.story([], [], "", [], _ask(told, still)),
@@ -219,29 +236,37 @@ def ways_graph(name: str, now: dict[str, float]) -> Graph:
     numbers = {"R": now["R"] if abs(now["R"] - r) > 1e-9 else r + 1, "loans": now["loans"], "trade": now["trade"]}
     rows = [f"still = 0 − loans × (R − {typed(r)})", f"moves = 0 − (loans + trade) × (R − {typed(r)})"]
     d = Drawing(_side(name, numbers, rows))
-    low, high = -2.0, 6.0
+    low, high = -2.0, 8.0
     for text, letter, color in (("the coin stands still", "still", INK), ("the coin moves", "moves", BLUE)):
-        ends = [d.now(_right(rows, letter), at={"R": v}) for v in (low, high)]
+        ends, was_ends = ([d.now(_right(rows, letter), at={"R": v}, start=s) for v in (low, high)] for s in ((), True))
+        d.old(was_ends, [low, high], (ends, [low, high]), color, f"{text}<br>x = %{{x:.3~g}}<br>real rate = %{{y:.3~g}}")
         d.line(ends, [low, high], color, f"{text}<br>x = %{{x:.3~g}}<br>real rate = %{{y:.3~g}}")
+        d.old_dot(d.start(letter), d.start("R"), (d.now(letter), d.now("R")), color, words("x = ", d.start(letter)))
         d.dot(d.now(letter), d.now("R"), color=color, hover=words(f"{text}: x = ", d.now(letter)))
     d.line([-60, 60], [d.now("R")] * 2, GRAY, width=1.4, dash="dot")
-    wide = level(14, calc("*", d.now("loans + trade"), 4.4))
+    wide = level(14, calc("most", calc("*", d.now("loans + trade"), 4.4), calc("*", calc("size", d.now("moves")), 1.08)))
     d.layout["xaxis"] = axis("Output gap, x (percent)", range=[minus(wide), wide], zerolinewidth=1.6)
     d.layout["yaxis"] = axis("Real interest rate, R (percent)", range=[low, high + 0.6])
     d.layout["margin"] |= {"r": 20, "t": 44}
     at = {"xref": "paper", "yref": "paper", "xanchor": "left", "yanchor": "bottom"}
     d.note(0, 1, words("the coin moves: b = ", d.now("loans + trade")), BLUE, **at, yshift=20)
     d.note(0, 1, words("the coin stands still: b = ", d.now("loans")), INK, **at, yshift=3)
+    ways_steps(d)
     away, still, moves = calc("-", d.now("R"), r), d.now("still"), d.now("moves")
     more = calc("size", calc("-", moves, still))
     told = words(
         "The real rate is ", _points(away), if_positive(away, " above", " below"), " normal. Loans ",
-        if_positive(away, "take away ", "add "), calc("size", still), " percent of output. When the coin moves too, trade ",
-        if_positive(away, "takes away ", "adds "), more, " more, so the gap is ", moves, " and not ", still, ".",
+        if_positive(away, "take away ", "add "), calc("size", still), " percent of output. ",
+        if_positive(
+            calc("-", d.now("trade"), 1e-9),
+            words("When the coin moves too, trade ", if_positive(away, "takes away ", "adds "), more, " more, so the gap is ", moves, " and not ", still, "."),
+            "Foreign buyers do not react to the coin (trade = 0), so both lines are the same.",
+        ),
     )  # fmt: skip
     told = if_positive(
         calc("-", calc("size", away), SMALL), told, "At the normal rate, both lines meet and output is normal."
     )
+    d.source = "The real rate abroad is normal here, and there is no shock."
     ask = (
         "A higher rate makes the coin stronger, so foreign buyers stay away. Move trade: what happens to the blue line?"
     )
@@ -266,17 +291,23 @@ def choice_graph(name: str, now: dict[str, float]) -> Graph:
     """A flexible coin on the left and a fixed coin on the right: what loans, trade, and the shock do to output."""
     own = now["own i"] - now["π"]
     numbers = {"foreign R": now["foreign R"], "a": now["a"], "R": own, "aim": 0, "loans": now["loans"], "trade": now["trade"]}  # fmt: skip
-    r = typed(now["r"])
+    r, lowest = typed(now["r"]), typed(-now["π"])
+    faster = round(now["π"] - now["foreign π"], 6)  # a fixed coin brings the interest rate of others, and not their real rate
+    held = f"(foreign R − {typed(faster)})" if faster else "foreign R"
     rows = [
-        # without any answer of spending to the interest rate, the bank can only keep its own rate
-        f"chosen = R + aim × ((a + loans × {r} + trade × foreign R) / max(loans + trade, 0.000001) − R)",
+        # without any answer of spending to the interest rate, the bank keeps its own rate, and no rate is below zero
+        f"best = (a + loans × {r} + trade × foreign R) / max(loans + trade, 0.000001)",
+        f"chosen = R + aim × min(1, 1000000 × (loans + trade)) × (max({lowest}, best) − R)",
         f"loans one = 0 − loans × (chosen − {r})",
         "trade one = 0 − trade × (chosen − foreign R)",
         "gap one = a + loans one + trade one",
-        f"loans two = 0 − loans × (foreign R − {r})",
+        f"loans two = 0 − loans × ({held} − {r})",
         "gap two = a + loans two",
     ]
-    d = Drawing(_side(name, numbers, rows))
+    side = _side(name, numbers, rows)
+    cash = "People would keep cash, because cash pays 0."
+    side.limits = side.limits | {"R": (-now["π"], None, cash), "foreign R": (-now["foreign π"], None, cash)}
+    d = Drawing(side)
     names = ["shock", "loans", "trade", "output<br>gap, x"]
     sides = []
     for panel, letters in (("", ("a", "loans one", "trade one", "gap one")), ("2", ("a", "loans two", "0 × a", "gap two"))):  # fmt: skip
@@ -300,9 +331,19 @@ def choice_graph(name: str, now: dict[str, float]) -> Graph:
         ),
         "the coin keeps its value",
     )
+    aims, reacts = calc("-", d.now("aim"), 0.5), calc("-", d.now("loans + trade"), 1e-6)
+    limit = if_positive(
+        aims,
+        if_positive(reacts, if_positive(calc("-", -now["π"] - 1e-6, d.now("best")), " It announces a rate of zero, and it cannot go lower.", ""), " Nobody reacts to the interest rate, so the bank keeps its own rate."),
+        "",
+    )  # fmt: skip
+    takes = words("the bank has to take the ", abroad, " percent from abroad. ")
+    if faster:
+        why = f"prices rise {typed(abs(faster))} {'point' if abs(faster) == 1 else 'points'} {'faster' if faster > 0 else 'more slowly'} than abroad"
+        takes = words(f"the bank has to take the interest rate from abroad. But {why}, so its real rate is ", d.now(held), " percent. ")
     told = words(
-        "With a flexible coin, the bank has a real rate of ", here, " percent, and ", coin, ". ", _gap(sides[0][0][3]),
-        " With a fixed coin, the bank has to take the ", abroad, " percent from abroad. ", _gap(sides[1][0][3]),
+        "With a flexible coin, the bank has a real rate of ", here, " percent, and ", coin, ".", limit, " ", _gap(sides[0][0][3]),
+        " With a fixed coin, ", takes, _gap(sides[1][0][3]),
     )  # fmt: skip
     ask = (
         "Bad news from abroad: move foreign R to 3. Which island has a busy year? Put it back, and try a shock at home."
@@ -312,7 +353,7 @@ def choice_graph(name: str, now: dict[str, float]) -> Graph:
         d.story([], [], "", [], _ask(told, ask)),
         d.sliders(["foreign R", "a", "R", "aim", "loans", "trade"]),
         [],
-        "x = a − loans (R − r) − trade (R − foreign R). With a fixed coin, R = foreign R.",
+        "x = a − loans (R − r) − trade (R − foreign R). With a fixed coin, R = foreign R when prices rise equally fast.",
         height=420,
     )
 
@@ -331,6 +372,14 @@ def _gap(x: object) -> dict:
 
 
 # Three goals ---------------------------------------------------------------------------------------
+
+
+def priced(d: Drawing, space: str = "") -> dict:
+    """A fixed coin that is not worth what prices ask for: x holds only the coin that interest moves."""
+    away = calc("-", calc("/", d.now("E"), d.now("normal E")), 1)
+    seen = calc("least", calc("-", d.now("fixed"), 0.5), calc("-", calc("size", away), SMALL))
+    told = lambda much, sells: f"{space}The island is now {much} than abroad, so it will sell {sells}. This graph leaves that out."  # noqa: E731  # fmt: skip
+    return if_positive(seen, if_positive(away, told("more expensive", "less"), told("cheaper", "more")), "")
 
 
 def goals_graph(model: Model) -> Graph:
@@ -365,7 +414,7 @@ def goals_graph(model: Model) -> Graph:
     facts = words(
         " With ", d.now("foreign i"), " percent abroad, the island has an interest rate of ", d.now("i"), " percent, ",
         if_positive(calc("-", calc("size", coin), 0.05), words("its coin is ", tenth(calc("size", coin)), " percent ", if_positive(coin, "stronger", "weaker"), " than normal,"), "its coin has its normal value,"),
-        " and its output gap is ", _two(d.now("x")), ".",
+        " and its output gap is ", _two(d.now("x")), ".", priced(d, " "),
     )  # fmt: skip
     told = if_positive(
         free,
@@ -398,12 +447,19 @@ def box_graph(name: str) -> Graph:
     alive = calc(
         "sum", holds
     )  # net exports only fall, so an empty box stays empty: this is the first year without notes
-    ends = calc("-", LONG + 0.5, alive)
+    starts = calc("-", d.now("box"), 1e-6)
+    ends = if_positive(starts, calc("-", LONG + 0.5, alive), -1)  # an empty box has no year in which it becomes empty
     shown = calc("*", path, holds)
     seen = calc("*", trade, holds)
+    d.timed = True
+    was_holds = calc("above", old, 1e-6)
+    was_shown, was_alive = calc("*", old, was_holds), calc("sum", was_holds)
+    d.frame(years, calc("*", d.years(LONG, "NX", start=True), was_holds), seen, width=0.8)
+    d.layout["barmode"] = "overlay"
     d.data.append({"type": "bar", "x": years, "y": seen, "width": 0.62, "marker": {"color": GAP, "opacity": 0.75}, "hovertemplate": "year %{x}<br>net exports: %{y:.1f} units<extra></extra>"})  # fmt: skip
-    d.line(years, calc("most", old, 0), GRAY, "start, year %{x}<br>notes: %{y:.1f} units", dash="dash", width=2, visible=when("any", True, False))  # fmt: skip
+    d.old(years, was_shown, shown, BLUE, "year %{x}<br>notes: %{y:.1f} units")
     d.line(years, shown, BLUE, "year %{x}<br>notes: %{y:.1f} units", mode="lines+markers", marker={"size": 6})
+    d.old_dot(was_alive, 0, (alive, 0), ALONG, words("the box is empty in year ", was_alive), visible=if_positive(calc("-", LONG + 0.5, was_alive), True, False))  # fmt: skip
     d.dot(
         alive, 0, color=ALONG, hover=words("the box is empty in year ", alive), visible=if_positive(ends, True, False)
     )
@@ -420,20 +476,38 @@ def box_graph(name: str) -> Graph:
     d.note(0, 1, "bars: net exports of each year", GAP, **at, yshift=3)
     level_ = calc("last", d.years(alive, "real"))
     most = calc("max", shown)
+    grew = calc("-", most, calc("+", d.now("box"), 1e-6))
+    calm, last = d.now("calm"), d.now("calm − lost × (real − 1)", year=LONG)
+    dear = words(
+        "In year ", alive, ", the island is ", calc("round", percent(calc("-", level_, 1))), " percent too expensive, and prices say that a coin is worth only ",
+        calc("round", calc("/", VALUE, level_)), " notes and not 100.",
+    )  # fmt: skip
     told = if_positive(
-        calc("-", d.now("box"), 1e-6),
+        starts,
         if_positive(
             ends,
             words(
-                "The box is empty in year ", alive, ". Before that, it held up to ", calc("round", most), " units, so it looked safe. ",
-                "In year ", alive, ", the island is ", calc("round", percent(calc("-", level_, 1))), " percent too expensive, and prices say that a coin is worth only ",
-                calc("round", calc("/", VALUE, level_)), " notes and not 100.",
+                "The box is empty in year ", alive, ". ",
+                if_positive(
+                    minus(calm), "From the start, the island bought more than it sold, so notes left the box each year.",
+                    words(if_positive(grew, words("Before that, it held up to ", calc("round", most), " units, so it looked safe. "), ""), if_positive(calc("-", level_, 1.005), dear, "Prices rise faster than abroad, so the island sold less and less.")),
+                ),
             ),
-            words("After ", LONG, " years, the box still holds ", calc("round", calc("last", path)), " units, so the bank can keep its promise."),
+            words(
+                "After ", LONG, " years, the box still holds ", calc("round", calc("last", path)), " units",
+                if_positive(
+                    calc("+", last, 1e-9),
+                    if_positive(calc("-", calc("*", d.now("speed"), d.now("lost")), 1e-9), ". But net exports fall each year, so it will be empty in a later year.", ", and it does not lose notes, so the bank can keep its promise."),
+                    ". But the island buys more than it sells now, so it will be empty in a later year.",
+                ),
+            ),
         ),
-        "The box is empty from the start, so the bank cannot promise anything.",
+        if_positive(
+            minus(calm), never := "The box is empty from the start, so the bank cannot promise anything.",
+            if_positive(calm, words("The box is empty in year 0, so the bank cannot keep a promise in this year. Then net exports fill it.", if_positive(calc("-", LONG - 0.5, alive), words(" In year ", calc("+", alive, 1), ", it is empty again."), "")), never),
+        ),
     )  # fmt: skip
-    ask = "Is a full box a sign that the coin is safe? Move speed, and find out how fast prices may rise."
+    ask = "Is a full box a sign that the coin is safe? Move speed: how fast may prices rise, if the box has to last for 20 years? And for ever?"  # fmt: skip
     d.source = "Nobody moves savings in this graph. In real life, people see the end coming, and they run to the bank before the box is empty."  # fmt: skip
     return d.finish(
         words("A promise and its box of notes: the fixed coin of ", d.place()),
@@ -455,10 +529,10 @@ def debt_graph(name: str) -> Graph:
     d = Drawing(_side(name, numbers, rows))
     home, before, after, total = (d.now(i) for i in ("home", "before", "after", "all"))
     top = level(1.0, calc("*", calc("most", total, d.now("debt")), 1.15))
-    for x, notes in ((0, before), (1, after)):
+    for x, notes, old in ((0, before, d.start("before")), (1, after, d.start("after"))):
         parts = [(home, "coins", BLUE, _short(home)), (notes, "notes", ALONG, _short(notes))]
-        _column(d, x, parts, top, "of output")
-    d.line([-0.55, 1.55], [FULL, FULL], INK, width=1.6, dash="dash")
+        _column(d, x, parts, top, "of output", olds=[d.start("home"), old])
+    d.line([-0.55, 1.55], [FULL, FULL], INK, width=1.6, dash="dot")
     d.note(-0.53, FULL, "tipping point", INK, xanchor="left", yanchor="bottom", yshift=2)
     d.layout["barmode"] = "overlay"
     d.layout["xaxis"] = axis("", range=[-0.55, 1.55], tickvals=[0, 1], ticktext=["a coin is worth<br>100 notes", words("a coin is worth<br>", d.now("E"), " notes")], showgrid=False, zeroline=False, tickangle=0)  # fmt: skip

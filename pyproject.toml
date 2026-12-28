@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pymacro101"
-version = "0.24.0"
+version = "0.25.0"
 description = "Macroeconomic models for a first course: write the equations to learn, or simulate in one line."
 readme = "README.md"
 license = "MIT"
@@ -45,6 +45,7 @@ include = ["src/pymacro101", "tests", "README.md", "LICENSE", "CHANGELOG.md"]
 [tool.ruff]
 line-length = 120
 target-version = "py311"
+extend-exclude = ["tests/economics", "tests/economics_harness.py"]  # short scripts, one for each finding of the review of the economics
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM"]

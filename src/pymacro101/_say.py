@@ -21,6 +21,10 @@ def tenth(x: object) -> dict:
     return calc("/", calc("round", calc("*", x, 10)), 10)
 
 
+def hundredth(x: object) -> dict:
+    return calc("/", calc("round", calc("*", x, 100)), 100)
+
+
 def goes(d, what: str, now: object, start: object, unit: str = "") -> dict:
     """the wage falls from 6 to 5"""
     if d.named:

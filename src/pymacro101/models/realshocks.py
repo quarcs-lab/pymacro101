@@ -60,8 +60,8 @@ def shocks_world(country: str) -> Graph:
         }
     )  # fmt: skip
     middle = [[clean(round(float(t.loc[y].median()), 2)) for y in years] for t in (x, p)]
-    d.dot(*(pick(CLOCK, i) for i in middle), "", color=INK, symbol="diamond", hover=words("the middle of all countries<br>gap: ", pick(CLOCK, middle[0]), "<br>inflation: ", pick(CLOCK, middle[1])))  # fmt: skip
-    d.dot(*mine, "", color=BLUE, visible=if_positive(here, True, False), hover=words("<b>", NAME, "</b><br>gap: ", tenth(mine[0]), "<br>inflation: ", tenth(mine[1])))  # fmt: skip
+    d.dot(*(pick(CLOCK, i) for i in middle), "", color=INK, symbol="diamond", hover=words("the middle of all countries<br>change of the gap: ", pick(CLOCK, middle[0]), " points<br>change of inflation: ", pick(CLOCK, middle[1]), " points"))  # fmt: skip
+    d.dot(*mine, "", color=BLUE, visible=if_positive(here, True, False), hover=words("<b>", NAME, "</b><br>change of the gap: ", tenth(mine[0]), " points<br>change of inflation: ", tenth(mine[1]), " points"))  # fmt: skip
     d.data[-1]["marker"]["size"] = 13
     d.note(*mine, if_positive(here, words("<b>", NAME, "</b>"), ""), BLUE, yanchor="bottom", yshift=9)
     corner = {"size": 13}
@@ -90,7 +90,7 @@ def shocks_world(country: str) -> Graph:
         if_positive(here, words(" In ", THE_NAME, ", the gap changed by ", tenth(mine[0]), " points and inflation by ", tenth(mine[1]), "."), words(" ", THE_NAME, " has no point in this year.")),
     )  # fmt: skip
     still = "Is this a year of a price shock, or a year of less demand? Then go one year further. What changes?"
-    d.source = f"The black diamond is the country in the middle. Each year can have several shocks, and the gaps are estimates. Countries with inflation above {CALM:.0f} percent are left out. Data: {PENN}; {BANK}"  # fmt: skip
+    d.source = f"The black diamond is the country in the middle. The corners are right for the first year of a new shock. The way back from an old shock looks different: after a price shock, the gap closes and prices slow down, as with cheap fuel. Each year can have several shocks, and the gaps are estimates. Countries with inflation above {CALM:.0f} percent are left out. Data: {PENN}; {BANK}"  # fmt: skip
     return d.finish(
         words("What changed in ", year, "?"),
         d.story([], [], still, [], first),
@@ -101,6 +101,16 @@ def shocks_world(country: str) -> Graph:
         clock={"last": len(years) - 1, "zero": years[0], "unit": "", "pace": 1100},
         height=480,
     )
+
+
+def _sign(x: object) -> dict:
+    """1 when prices rose, and -1 when they fell."""
+    return calc("side", x, -0.05)
+
+
+def _rose(x: object) -> dict:
+    """Prices rose by 2.1, or they fell by 1.4."""
+    return words(if_positive(_sign(x), "rose", "fell"), " by ", tenth(calc("size", x)))
 
 
 def bank_rule(country: str) -> Graph:
@@ -149,7 +159,7 @@ def bank_rule(country: str) -> Graph:
         )
     )
     shown = pick(turn, paper.table("shown", rows_of(rate, ready, names)))
-    paper.line(spots, heights, ALONG, "%{x}<br>the rule asks for %{y:.1f} percent", width=2.2, dash="dash")
+    paper.line(spots, heights, ALONG, "%{x}<br>the rule asks for %{y:.1f} percent", width=2.2, dash="dot")
     paper.line(years, shown, BLUE, "December %{x}<br>rate of the bank: %{y:.2f} percent")
     here = calc("+", CLOCK, years[0])
     i, want, ok = pick(CLOCK, true), pick(CLOCK, rule), pick(CLOCK, known)
@@ -177,14 +187,19 @@ def bank_rule(country: str) -> Graph:
     lower = calc("sum", calc("above", all_, 0))
     many = pick(CLOCK, [int(v) for v in whole.sum(axis=1)])
     year = pick(CLOCK, [str(t) for t in years])
+    news, old = pick(CLOCK, now), pick(CLOCK, before)
     said = if_positive(
         ok,
-        words("In ", year, ", prices rose by ", tenth(pick(CLOCK, now)), " percent in ", THE_NAME, ", and by ", tenth(pick(CLOCK, before)), " percent in the year before. The rule asks for a rate of ", tenth(want), " percent. In December, the rate was ", tenth(i), " percent. "),
+        words(
+            "In ", year, ", prices ", _rose(news), " percent in ", THE_NAME, if_positive(calc("*", _sign(news), _sign(old)), ", and by ", words(", and they ", _rose(old))),
+            if_positive(calc("*", _sign(news), _sign(old)), tenth(calc("size", old)), ""), " percent in the year before. The rule asks for a rate of ", tenth(want), " percent. ",
+            if_positive(calc("-", -0.05, want), "This is below zero, where most banks do not go. ", ""), "In December, the rate was ", tenth(i), " percent. ",
+        ),
         words("For ", year, ", the tables have no rate or no inflation for ", THE_NAME, ". "),
     )  # fmt: skip
     said = words(said, "In this year, ", lower, " of ", many, " central banks were below the rule.")
     still = "In which years does the bank move in the direction of the rule, and in which years does it not?"
-    paper.source = f"The rule uses a target and a normal real rate that you choose, and a real bank looks at much more. So compare the directions. Data: {RATES}; {BANK}. {READ}."  # fmt: skip
+    paper.source = f"You choose the target and the normal real rate of this rule. It expects the inflation of last year, and it does not look at output, although many other rules do. The blue line is the rate of December, so when prices slow down quickly, the rule is too high for this reason alone. Compare the directions. Data: {RATES}; {BANK}. {READ}."  # fmt: skip
     return paper.finish(
         words("The central bank of ", THE_NAME, " and a simple rule"),
         paper.story([], letters, still, [], said),

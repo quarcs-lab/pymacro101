@@ -27,7 +27,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import build_llms
 import plotly.graph_objects as go
-from build_notebook import AGAIN, INSTALL
+from build_notebook import AGAIN, INSTALL, NOTEBOOKS
+from edition import BEFORE, KEPT, VERSION
+from reference_content import COMMANDS as COMMAND_WORDS
+from reference_content import TOOLS as TOOL_WORDS
 from site_content import COLAB, EXAMPLES, LESSONS, LIVE, MACRO102, MODELS, REPO, TOPICS
 
 import pymacro101 as pm
@@ -38,8 +41,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 GRAPHS = DOCS / "graphs"
 FOLDERS = ["lessons", "models", "reference", "graphs", "_live"]
-TOOLS = ["data", "table", "save"]
-COMMANDS = ["plot", "table", "predict", "change", "compare", "simulate", "steps", "equations", "check", "python"]
+TOOLS = list(TOOL_WORDS)  # data, table, save
+COMMANDS = list(COMMAND_WORDS)  # plot, table, predict, and the other commands that every model has
 QUARTO_MD = "markdown-superscript-subscript-citations+lists_without_preceding_blankline"
 
 
@@ -148,10 +151,12 @@ def help_of(name: str) -> dict:
         elif re.match(r"(\w+ = )?pm\.|ghana\.", line):
             parts = re.split(r"\s{2,}", line.strip(), maxsplit=1)
             examples.append((parts[0], parts[1] if len(parts) > 1 else ""))
+        elif line.startswith("  ") and numbers and lines[i - 1].strip():
+            before, more = numbers[-1][1], line.strip()
+            stop = "." if before[-1] not in ".,;:?!" and (more[0].isupper() or more[0] == ".") else ""
+            numbers[-1][1] = f"{before}{stop} {more}"
         elif found := re.match(r"([\w, ]+?): (.+)", line):
             numbers.append([found[1], found[2]])
-        elif line.startswith("    ") and numbers and lines[i - 1].strip():
-            numbers[-1][1] += " " + line.strip()
         else:
             other.append(line)
         i += 1
@@ -256,7 +261,7 @@ LAST = re.compile(
     r"^(The graph of your|Every table|Test it|The library agrees|The same way of|The same change|You can also)"
 )
 NOTE = """::: {.pm-note}
-**How to use this page.** Read the question, say your answer aloud, and then move a slider. After that, open the box *What happened?*. A wrong prediction is useful, because it shows you where the model surprises you. To change the code, open the lesson in Google Colab. You need nothing on your computer.
+**How to use this page.** Read the question, say your answer aloud, and then move a slider. After that, open the box *What happened?*. A wrong prediction is useful, because it shows you where the model surprises you. To change the code, open the lesson in Google Colab. You need nothing on your computer.{more}
 :::
 
 """
@@ -286,8 +291,8 @@ def hide_answers(text: str, code_follows: bool) -> str:
 
 
 def lesson_page(name: str) -> str:
-    book = json.loads((ROOT / "notebooks" / f"{name}.ipynb").read_text(encoding="utf-8"))
-    cells = [(c["cell_type"], "".join(c["source"])) for c in book["cells"]]
+    # not from the file: a kept lesson still has the words for the graphs of the version before this one
+    cells = [("markdown", c) if isinstance(c, str) else ("code", c[1]) for c in NOTEBOOKS[name]]
     lesson, names = LESSONS[name], {}
     parts = cells[0][1].split("\n\n")
     title = parts[0].removeprefix("# ")
@@ -297,7 +302,7 @@ def lesson_page(name: str) -> str:
         front(title, description=lesson.words),
         f"::: {{.pm-actions}}\n{colab(name)} {links}\n:::\n\n",
         intro + "\n\n",
-        NOTE,
+        NOTE.replace("{more}", OLDER if name in KEPT else ""),
     ]
     has_parts = any(kind == "markdown" and re.search(r"^# ", text, re.M) for kind, text in cells[1:])
     for i, (kind, text) in enumerate(cells[1:], 1):
@@ -378,6 +383,11 @@ def reference_page(name: str) -> str:
         out.append(f"## {head}\n\n" + numbers_table(told["numbers"]).replace("| Number |", "| Name |"))
     if told["other"]:
         out.append(told["other"] + "\n\n")
+    if name in MODELS:
+        out.append(
+            f"**Its graphs:** `.plot()` draws the main one. [All {len(find(name)().graphs)} graphs of `pm.{name}()`]"
+            f"(../graphs-and-tables.qmd#graphs-{name}) have a name. [The ten commands](commands.qmd) work here too.\n\n"
+        )
     out.append("## Examples\n\n::: {.pm-examples}\n")
     for i, (source, words) in enumerate(told["examples"]):
         text = f"{words[0].upper()}{words[1:]}" if words else ""
@@ -386,6 +396,39 @@ def reference_page(name: str) -> str:
         keep = i == 0 or name.startswith("learn.") or name in TOOLS
         out.append((text + "\n\n" if text else "") + code(source) + "\n" + (result if keep else "") + "\n")
     out.append(":::\n")
+    return "".join(out)
+
+
+OLDER = (
+    f"\n\nThis page draws its graphs with version {VERSION} of the library. The notebook still loads version {BEFORE}, so some "
+    "lines there have another look, and the button **Step by step** is missing."
+)
+
+
+def command_page(name: str) -> str:
+    """One command of every model: what it takes, and what it shows."""
+    guide, names = COMMAND_WORDS[name], {"pm": pm}
+    call = f".{name}" + re.sub(r"(: |-> )'([^']*)'", r"\1\2", str(inspect.signature(getattr(Model, name)))).replace("(self, ", "(").replace("(self)", "()")
+    if len(call) > 90:
+        inside, _, back = call.partition("(")[2].rpartition(")")
+        call = f".{name}(\n" + "".join(f"    {p},\n" for p in re.split(r", (?=\w+:|\*)", inside)) + ")" + back
+    links = [colab(f"reference/command-{name}"), button("All commands", "commands.qmd")]
+    if name in ("plot", "table"):
+        links.append(button("Every argument", f"../graphs-and-tables.qmd#{name}"))
+    out = [
+        front(f".{name}()", description=f"The command .{name}() of every model in pymacro101, with examples."),
+        guide.words + "\n\n",
+        f"::: {{.pm-actions}}\n{' '.join(links)}\n:::\n\n",
+        "```{.python .pm-signature}\n" + call + "\n```\n\n",
+        "It works with every model. In the examples, a model stands before the point.\n\n",
+    ]
+    if guide.takes:
+        rows = "".join(f"| **{letters}** | {words} |\n" for letters, words in guide.takes)
+        out.append("## What it takes\n\n| Name | What it means |\n|:---|:---|\n" + rows + '\n: {tbl-colwidths="[25,75]"}\n\n')
+    out.append("## Examples\n\n")
+    for head, words, source in guide.cells:
+        out.append(f"### {head}\n\n{words}\n\n" + cell(source, names, "../"))
+    out.append("## Good to know\n\n" + "".join(f"- {k}\n" for k in guide.know))
     return "".join(out)
 
 
@@ -405,18 +448,35 @@ def commands_page() -> str:
     }
     out = [
         front("The commands of every model", description="Ten commands that work with every model of pymacro101."),
-        "Every model has the same commands. Learn them once, and use them everywhere. The examples begin with two "
-        "islands:\n\n::: {.pm-no-colab}\n",
+        "Every model has the same commands. Learn them once, and use them everywhere. [Graphs and tables]"
+        "(../graphs-and-tables.qmd) explains every argument of `.plot()` and `.table()`.\n\n",
+        command_rows(),
+        "This page has one example of each. The examples begin with two islands:\n\n::: {.pm-no-colab}\n",
         code("islandia = pm.production(A=2, k=8)\nisland = pm.saving(k=1)"),
         "\n",
     ]
     for name in COMMANDS:
         first, _, rest = inspect.getdoc(getattr(Model, name)).partition("\n")
         out.append(f"## .{name}()\n\n{first}\n\n")
+        out.append(f"{button('More about .' + name + '()', f'command-{name}.qmd')} {to_colab(f'reference/command-{name}')}\n\n")
         if rest.strip():
             out.append(code(rest, "text") + "\n")
         out.append(cell(live[name], names, "../"))
     return "".join(out) + ":::\n"
+
+
+def to_colab(notebook: str) -> str:
+    """A button in a table or a list. Only the button of a page itself is the one that the code boxes use."""
+    return button("Open in Colab", f"{COLAB}/{notebook}.ipynb", "colab")
+
+
+def command_rows() -> str:
+    head = "| Command | What it does | Notebook |\n|:---|:---|:---|\n"
+    rows = "".join(
+        f"| [`.{c}()`](command-{c}.qmd) | {inspect.getdoc(getattr(Model, c)).partition(chr(10))[0]} | {to_colab(f'reference/command-{c}')} |\n"
+        for c in COMMANDS
+    )
+    return head + rows + '\n: {tbl-colwidths="[24,52,24]"}\n\n'
 
 
 def functions() -> list[str]:
@@ -427,7 +487,7 @@ def functions() -> list[str]:
 def indexes() -> dict[str, str]:
     """The pages that list lessons, models, and functions, and the parts of the page of the start."""
     lessons = [
-        front("Lessons", subtitle="19 lessons with graphs that move. You need no Python to begin.", toc=True),
+        front("Lessons", subtitle="20 lessons with graphs that move. You need no Python to begin.", toc=True),
         "Begin with [Start here](start-here.qmd). After that, follow the order of this page, or take the question "
         "that interests you. Each lesson is a page to read and a notebook for Google Colab.\n\n",
     ]
@@ -447,17 +507,19 @@ def indexes() -> dict[str, str]:
             f"{t.question}\n\n[**Models:** {links}]{{.pm-small}}\n\n"
             f"::: {{.pm-card__links}}\n{button('Begin the lesson', f'lessons/{t.lessons[0]}.qmd')}\n:::\n:::\n"
         )
-    table = "| Function | What it does |\n|:---|:---|\n"
+    table = "| Function | What it does | Notebook |\n|:---|:---|:---|\n"
 
-    widths = '\n: {tbl-colwidths="[28,72]"}\n\n'
+    widths = '\n: {tbl-colwidths="[26,50,24]"}\n\n'
 
     def rows(names: list[str]) -> str:
-        return table + "".join(f"| [`pm.{n}`]({slug(n)}.qmd) | {help_of(n)['first']} |\n" for n in names) + widths
+        return table + "".join(f"| [`pm.{n}`]({slug(n)}.qmd) | {help_of(n)['first']} | {to_colab('reference/' + slug(n))} |\n" for n in names) + widths
 
     reference = [
         front("Reference", subtitle="Every function of the library.", toc=True),
-        "`import pymacro101 as pm` loads the library. All models share [the same ten commands](commands.qmd), such as "
-        "`.plot()`, `.change()`, and `.predict()`.\n\n::: {.pm-index}\n\n",
+        "`import pymacro101 as pm` loads the library. Each function has a page and a notebook of its own. The notebook shows this "
+        "function alone: open it in Google Colab, press the ▶ buttons, and change the numbers.\n\n::: {.pm-index}\n\n",
+        "## Every model: ten commands\n\nAll models share them, so learn them once. [All ten on one page](commands.qmd).\n\n",
+        command_rows(),
         "## Simulate: models in one line\n\n",
         *[f"### {t.name}\n\n" + rows(t.models) for t in TOPICS],
         "## Learn: models that you write\n\n",
@@ -527,7 +589,7 @@ def sidebars() -> str:
             "Reference",
             "All functions",
             [
-                ("Every model", ["commands"]),
+                ("Every model", ["commands", *(f"command-{c}" for c in COMMANDS)]),
                 ("Simulate", [m for t in TOPICS for m in t.models]),
                 ("Learn", learn),
                 ("Data, tables, and files", TOOLS),
@@ -554,7 +616,7 @@ def ink(text: str) -> str:
 def write(job: tuple[str, str, str]) -> str:
     """One page. The pages do not depend on each other, so several of them can run at the same time."""
     file, kind, name = job
-    makers = {"lesson": lesson_page, "model": model_page, "reference": reference_page, "live": live}
+    makers = {"lesson": lesson_page, "model": model_page, "reference": reference_page, "command": command_page, "live": live}
     makers |= {"commands": lambda _: commands_page(), "macro102": lambda _: macro102_page()}
     with tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder):  # pm.save writes files
         text = ink(makers[kind](name))
@@ -569,6 +631,7 @@ def main() -> None:
     jobs = [(f"lessons/{x}.qmd", "lesson", x) for x in LESSONS]
     jobs += [(f"models/{x}.qmd", "model", x) for x in MODELS]
     jobs += [(f"reference/{slug(x)}.qmd", "reference", x) for x in functions()]
+    jobs += [(f"reference/command-{x}.qmd", "command", x) for x in COMMANDS]
     jobs += [(f"_live/{x}.md", "live", x) for x in LIVE]
     jobs += [("reference/commands.qmd", "commands", ""), ("macro102.qmd", "macro102", "")]
     with ProcessPoolExecutor(max_workers=min(6, os.cpu_count() or 1)) as pool:

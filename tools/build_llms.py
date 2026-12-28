@@ -5,6 +5,7 @@ tools/build_site.py calls it, so there is no need to run it alone.
 
 import inspect
 import json
+import re
 from pathlib import Path
 
 from site_content import INSTALL, LESSONS, MODELS, REPO, SITE, TOPICS
@@ -34,6 +35,12 @@ Rules:
 
 - Begin with .plot(), a graph with sliders. .table() shows numbers, and .data holds them for pandas.
 - Named graphs are words, such as pm.saving().plot("rest"). Use only the names in the help of a model.
+- .plot() takes graph, x, y, sliders, country, steps, and guide. A name, or x and y, but not both.
+- .table() takes letters, years, every, and one letter with several values: .table("y", years=50, every=10).
+- New in version 0.25.0: steps=True, and guide=True for the story pm.saving().plot("gifts"). The notebooks of the
+  reference load it. Most lessons still load version 0.24.0. There, do not use steps or guide.
+- pm.saving().change(s=0.3).plot(steps=True) explains the change of a graph in small steps. .steps() is another command:
+  it shows each equation with its numbers.
 - An experiment is a copy: pm.saving().change(s=0.3).plot() keeps the start in the graph.
 - pm.saving().predict(s=0.3, y=5, after="rest") shows a prediction beside the answer.
 - Interest rates, inflation, and gaps are in percent, so 2 is 2 percent. Shares are parts of one, so a saving rate of
@@ -61,6 +68,7 @@ def short() -> str:
         "\n## Other pages\n",
         f"- [Reference]({SITE}/reference/index.html): every function",
         f"- [Commands]({SITE}/reference/commands.html): .plot(), .table(), .predict(), .change(), and the others",
+        f"- [Graphs and tables]({SITE}/graphs-and-tables.html): every argument of .plot() and .table(), and all graphs",
         f"- [How to write an equation]({SITE}/equations.html)",
         f"- [Data]({SITE}/data.html): tables, sources, and licenses",
         f"- [For teachers]({SITE}/teachers.html): an order for the lessons, and a game for a class",
@@ -81,6 +89,10 @@ def full() -> str:
     out = [short(), "\n## Commands of every model\n"]
     commands = ["plot", "table", "predict", "change", "compare", "simulate", "steps", "equations", "check", "python"]
     out += [entry(f".{c}", getattr(Model, c)) for c in commands]
+    guide = (DOCS / "graphs-and-tables.qmd").read_text(encoding="utf-8").split("---\n", 2)[2]
+    guide = re.sub(r"\]\(([\w/-]+)\.qmd", rf"]({SITE}/\1.html", guide)
+    out.append("\n## Graphs and tables: the guide\n")
+    out.append(re.sub(r"^#", "##", re.sub(r"^: \{tbl.*\}\n|<!--.*-->\n| \{#[\w-]+\}", "", guide, flags=re.M), flags=re.M))
     out.append("\n## Simulate\n")
     out += [entry(f"pm.{m}", getattr(pm, m)) for m in models]
     out.append("\n## Learn\n")

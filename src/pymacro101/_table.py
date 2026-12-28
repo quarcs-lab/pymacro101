@@ -172,12 +172,17 @@ class Data(pd.DataFrame):
         return Data
 
     def table(self, every: int | None = None) -> Table:
-        """The rows as a table for people. A long table shows only its first rows."""
+        """The rows as a table for people. A long table shows only its first 12 rows.
+
+        every: every=1 shows all rows, and every=10 every tenth one. `.head(20).table(every=1)` shows the first 20.
+        """
+        if every is not None and (int(every) != every or every < 1):
+            raise ValueError(f"every= needs a number of rows, such as every=10, not {every!r}.")
         t = self.reset_index() if self.index.name else self
         t = t.drop(columns=["code"]) if {"country", "code"} <= set(t) else t
-        some = pd.DataFrame(t.head(ROWS if every is None else len(t)))
+        some = pd.DataFrame(t.head(ROWS) if every is None else t.iloc[:: int(every)])
         some.index = [""] * len(some)
-        note = f"The first {len(some)} of {len(t):,} rows." if len(some) < len(t) else ""
+        note = f"{'The first ' if every is None else ''}{len(some):,} of {len(t):,} rows." if len(some) < len(t) else ""
         source = f"Data: {self.attrs['source']}" if self.attrs.get("source") else ""
         return _Rows(
             self.attrs.get("title", ""),

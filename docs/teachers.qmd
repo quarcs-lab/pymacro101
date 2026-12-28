@@ -1,6 +1,6 @@
 ---
 title: "For teachers"
-subtitle: "19 lessons, 20 models, and one game for the whole class."
+subtitle: "20 lessons, 20 models, and one game for the whole class."
 description-meta: "An order for the lessons, and ideas for using the graphs of pymacro101 in class."
 ---
 
@@ -27,8 +27,10 @@ The lessons follow the topics of a first course. The order is a suggestion, and 
 ## One graph in class
 
 - **Ask first.** Show a graph, read its question aloud, and let students vote before you move the slider.
-- **Go back.** The button *Back to the start* brings the first numbers back.
+- **Go back.** The button *Back to the start* brings back the picture that the graph opened with.
 - **Put the prediction in the graph.** `pm.growth(1, 3).predict(gap=2)` draws what the class expects beside the answer.
+- **Go through a change step by step.** Move one slider, press **Step by step**, and ask before each **Next**: which line shifts, and where is the new equilibrium? `pm.shocks().change(e=3).plot(steps=True)` opens a graph in this way. [This table](graphs-and-tables.qmd#steps) explains the words and the colors.
+- **Keep only the sliders that you need.** `pm.saving().plot("rest", sliders=["s"])` leaves one.
 - **Use a country that students know.** Most models take a country, such as `pm.cycle(country="Peru").plot()`. Graphs of the world have a list of countries.
 
 Every [model page](models/index.qmd) has all graphs of one model. You can project it without any code.
@@ -59,9 +61,15 @@ pip install "pymacro101[print] @ git+https://github.com/quarcs-lab/pymacro101@e2
 
 `pm.saving(k=1).python()` gives the same calculation in plain Python. This is useful for a class that also learns to program.
 
+## The trend of real countries
+
+`pm.cycle(country="Japan")` draws a trend through the data, and the slider **bend** says how much it may bend. The usual value, `bend = 2`, is a Hodrick-Prescott filter on logarithms with λ = 200. `bend = 3` is λ = 50, and `bend = 4` is λ = 12. They lie around the usual values for yearly data, 100 and 6.25. With a smaller λ, the trend follows output more closely, so the output gaps are smaller: in Spain in 2007, 6.8 percent with 200, and 5.8 with 100.
+
 ## Your course keeps its numbers
 
-Every lesson loads version 0.24.0 of the library, and not the newest one. So a graph shows the same numbers in each class, also after we change the library. Do not mix versions: in your own notebook, copy the first cell of a lesson.
+Every notebook loads a fixed version of the library, and not the newest one. So a graph shows the same numbers in each class, also after we change the library. The notebooks of the reference and the lesson [Which gift lasts](lessons/boats-or-ideas.qmd) load version 0.25.0. For now, the 19 older lessons still load the version before, 0.24.0. So a few lines in their graphs have another look, and they have no button **Step by step**. Later, they will move to the new version too.
+
+Do not mix versions: in your own notebook, copy the first cell of the lesson that you use.
 
 ## Tell us
 

@@ -74,6 +74,20 @@ NAME, START_NAME, CLOCK = {"$": "name"}, {"$": "name", "start": True}, {"$": "cl
 THE_NAME = {"$": "name", "article": True}  # the United States
 
 
+def was(otherwise: str) -> dict:
+    """The name of the other economy when two of them stand in the graph, and "before" when one economy changed."""
+    return {"$": "name", "start": True, "or": otherwise}
+
+
+def fit(data: list[dict], layout: dict, legend: list[dict]) -> list[dict]:
+    """The last step, when all numbers are filled in: a name stands only beside a line that is in the picture,
+    and the key explains only the lines and points that are there."""
+    for note in layout.get("annotations", []):
+        if "of" in note:
+            note["visible"] = data[note.pop("of")].get("visible") is not False
+    return [one for one in legend if any(data[i].get("visible") is not False for i in one.get("traces", [])) or one.get("show")]  # fmt: skip
+
+
 # The model behind the picture ------------------------------------------------------------------
 
 
@@ -171,7 +185,7 @@ class Engine:
                 if "letters" in p:  # one number for each year, such as the decisions of a game
                     now[letter] = numbers[p["letters"][t - 1]] if 1 <= t <= len(p["letters"]) else p["rest"]
                 elif "years" in p:
-                    now[letter] = p["years"].get(str(t), p["rest"])
+                    now[letter] = p["years"].get(str(t), now[letter] if p["rest"] is None else p["rest"])  # a stock goes on from its new number
                 else:
                     now[letter] = numbers[letter] if number(p["first"]) <= t <= number(p["last"]) else number(p["rest"])
             v = self.run(dict(now))
@@ -206,8 +220,8 @@ def _walk(a: list[float]) -> list[float]:
 
 
 ONE = {
-    "max": lambda a: max(x for x in a if math.isfinite(x)),
-    "min": lambda a: min(x for x in a if math.isfinite(x)),
+    "max": lambda a: max((x for x in a if math.isfinite(x)), default=-math.inf),
+    "min": lambda a: min((x for x in a if math.isfinite(x)), default=math.inf),
     "sum": sum,
     "last": lambda a: a[-1],
     "walk": _walk,
@@ -249,6 +263,9 @@ class Scene:
 
     def __init__(self, engine: Engine, before: Engine | None, state: State):
         self.engine, self.before, self.state = engine, before or engine, state  # `before` has other equations
+        self.also: list[Scene] = []  # the other steps of one change: an axis has room for all of them
+        self.sizes: dict[int, float] | None = None  # and so it has the same size in all of them
+        self.found: dict[int, object] | None = None
 
     def moved(self, which: list[str] | str) -> list[str]:
         now, start = self.state.now, self.state.start
@@ -291,10 +308,29 @@ class Scene:
             return r
         if "$" not in r:
             return {k: self.resolve(x) for k, x in r.items()}
-        return getattr(self, "_" + r["$"])(r)
+        if self.found is None:
+            return getattr(self, "_" + r["$"])(r)
+        if id(r) not in self.found:  # in the steps each recipe is worked out once for each scene
+            x = getattr(self, "_" + r["$"])(r)
+            if isinstance(x, dict) or (isinstance(x, list) and x and isinstance(x[0], (dict, list))):
+                return x
+            self.found[id(r)] = x
+        return self.found[id(r)]
 
     def _value(self, r):
         return clean(value(r["of"], self._lookup(r)))
+
+    def _spot(self, r):
+        """A place on a line for its name: where the line would leave the picture, the place moves along the line."""
+
+        def height(x: float) -> float:
+            return self._value({**r["line"], "at": {r["x"]: x}})
+
+        (low, high), (least, most), place = self.resolve(r["ends"]), self.resolve(r["inside"]), self.resolve(r["place"])
+        climb, y = (height(high) - height(low)) / (high - low), height(place)
+        if abs(climb) > 1e-6:
+            place += (min(most, max(least, y)) - y) / climb
+        return height(place) if r["part"] else clean(place)
 
     def _sweep(self, r):
         xs = r.get("in")
@@ -321,6 +357,8 @@ class Scene:
     def _calc(self, r):
         a, do = self.resolve(r["a"]), r["do"]
         if "b" not in r:
+            if do in ("max", "min") and not isinstance(a, list):
+                return a
             return (
                 [ONE[do](x) for x in a]
                 if isinstance(a, list) and do in ("round", "log2", "size", "root")
@@ -331,11 +369,18 @@ class Scene:
             return b[a.index(ONE["max"](a))]
         f = TWO[do]
         if isinstance(a, list):
-            return [f(x, b[i] if isinstance(b, list) else b) for i, x in enumerate(a)]
+            return [f(x, (b[i] if i < len(b) else NAN) if isinstance(b, list) else b) for i, x in enumerate(a)]
         return [f(a, y) for y in b] if isinstance(b, list) else f(a, b)
 
     def _level(self, r):
-        need, ten = self.resolve(r["for"]), 1
+        if self.sizes is None:
+            return self._size(r)
+        if id(r) not in self.sizes:
+            self.sizes[id(r)] = self._size(r)
+        return self.sizes[id(r)]
+
+    def _size(self, r):
+        need, ten = max(one.resolve(r["for"]) for one in self.also or [self]), 1
         while ten < 1e12:
             for f in LEVELS:
                 if r["base"] * f * ten >= need:
@@ -360,6 +405,8 @@ class Scene:
         return self.resolve(r["then"] if self.resolve(r["test"]) > 0 else r["else"])
 
     def _name(self, r):
+        if "or" in r and not self.state.named:
+            return r["or"]
         name = self.state.start_name if r.get("start") else self.state.name
         return the(name) if r.get("article") else name
 
@@ -399,15 +446,17 @@ class Scene:
         tell = [self.resolve(t) for t in s.get("tell", [])]
         if any(not math.isfinite(o["now"]) for o in outcomes) or any("?" in t for t in tell):
             return " ".join([*told, "The model has no answer for these numbers. Move a slider back."])
+        new = [s["new"]] if s.get("new") else []  # the sentence compares with the old equation, so this is a cause too
         both = [(start[i["letter"]], now[i["letter"]]) for i in inputs] + [(o["start"], o["now"]) for o in outcomes]
         if outcomes and not tell and s["speak"] == "times" and all(a > 0 and b > 0 for a, b in both):
-            gives = join([times(start[i["letter"]], now[i["letter"]], i["words"]) for i in inputs])
+            gives = join(new + [times(start[i["letter"]], now[i["letter"]], i["words"]) for i in inputs])
             brings = join([times(o["start"], o["now"], o["words"]) for o in outcomes])
             than = f" of {the(self.state.start_name)}" if self.state.named else ""
             told.append(f"With {gives}, {the(self.state.name)} has {brings}{than}{s.get('late', '')}.")
         elif outcomes or tell:
             gives = join(
-                [
+                new
+                + [
                     i["said"][int(now[i["letter"]])]
                     if "said" in i
                     else f"{i['letter']} = {said(now[i['letter']])} instead of {said(start[i['letter']])}"
@@ -437,6 +486,8 @@ def times(a: float, b: float, what: str) -> str:
         return f"the same {what}"
     if abs(r - 0.5) < 0.00025:
         return f"half the {what}"
+    if 0.995 <= r < 1.005:  # with two decimals, this would be "1 times the income"
+        return f"almost the same {what}"
     if r < 0.995:
         part = 100 * r
         return f"{show(math.floor(part + 0.5) if part >= 1 else part)} percent of the {what}"
@@ -463,6 +514,14 @@ class Picture:
     source: str = ""
     game: dict | None = None  # one decision for each year
     ratio: str = ""  # "offer" shows a switch for a ratio scale, and "on" also starts with it
+    guide: dict | None = None  # the story of four pictures: a question first, and then one picture after the other
+    guided: bool = False  # True when the graph opens with this story
+    legend: list[dict] = field(default_factory=list)  # every kind of line and point in four pictures
+    moves: list[dict] = field(default_factory=list)  # what each line did: it moved, it turned, or it stayed
+    cards: list[dict] = field(default_factory=list)  # the equations of four pictures, one card for each picture
+    chain: list[dict] = field(default_factory=list)  # one number for each of four pictures: each result enters the next picture
+    steps: dict | None = None  # one change told slowly: a line shifts, and the economy moves along the other one
+    stepped: bool = False  # True when the graph opens with these steps
 
 
 class Graph:
@@ -489,6 +548,78 @@ class Graph:
         return self._scene.story(self._picture.story)
 
     @property
+    def steps(self) -> list[dict]:
+        """The change in small steps, as text: the name of each step and its explanation. Without a change, it is only the start."""
+        found = self._walk()
+        return [{"name": one["name"], "text": one["text"]} for one in found]
+
+    @property
+    def has_steps(self) -> bool:
+        """Can this graph tell a change step by step? Two economies in one graph, or two different equations, have no steps."""
+        return self._picture.steps is not None and self._before is None and not self._state.named
+
+    def _walk(self) -> list[dict]:
+        """The steps that are true for the numbers of now. Each one has the scene in which its picture is drawn."""
+        s, here = self._picture.steps, self._scene
+        if s is None or here.resolve(s["able"]) <= 0:
+            return []
+        changed = here.moved("any")
+        known = {i for r in s["rounds"] for i in r["letters"]} | set(s["quiet"])
+        if set(changed) - known or self._before is not None or self._state.named:
+            return []
+        now, poses = self._state.now, []
+        start = self._state.start | {i: now[i] for i in s["quiet"] if i in now}
+        before = dict(start)
+        active = [r for r in s["rounds"] if any(i in changed for i in r["letters"])]
+        for r in active:
+            after = before | {i: now[i] for i in r["letters"] if i in now}
+            poses.append((r, after, dict(start) if s["since"] else before))
+            before = after
+        if active and s["rounds"][-1].get("whole"):
+            poses.append((s["rounds"][-1], before, dict(start)))
+
+        def scene(numbers: dict, old: dict) -> Scene:
+            year = here.state.year if s["year"] is None else s["year"]
+            return Scene(self._engine, self._before, State(**{**here.state.__dict__, "now": numbers, "start": old, "year": year}))
+
+        made = [(r, scene(after, old), scene(old, old)) for r, after, old in poses]
+        calm = scene(dict(start), dict(start))
+        every = [calm, *(x for _, a, b in made for x in (a, b))]
+        sizes: dict[int, float] = {}
+        for one in every:
+            one.also, one.sizes, one.found = every, sizes, {}
+        found = [{"step": s["first"], "scene": calm, "old": calm, "name": calm.resolve(s["first"]["name"]), "text": calm.resolve(s["first"]["text"])}]
+        for n, (r, new, old) in enumerate(made):
+            years = {None: new}  # a dynamic model goes on after the first year: the same numbers, seen some years later
+            for step in r["steps"]:
+                t = step.get("year")
+                if t not in years:
+                    years[t] = later = Scene(self._engine, self._before, State(**{**new.state.__dict__, "year": t}))
+                    later.also, later.sizes, later.found = every, sizes, {}
+                at = years[t]
+                if "if" in step and not at.resolve(step["if"]) > 0:
+                    continue
+                last = n == len(active) - 1
+                more = [step.get("again", "") if n else "", step["text"], step.get("last", "") if last else step.get("more", "")]
+                text = " ".join(" ".join(at.resolve(i) for i in more).split())
+                found.append({"step": step, "scene": at, "old": old, "name": at.resolve(step["name"]), "text": text})
+        return found
+
+    def _step_picture(self, one: dict) -> tuple[list[dict], dict, list[dict]]:
+        """The lines and the layout of one step. The browser draws the same."""
+        p, step, new, old = self._picture, one["step"], one["scene"], one["old"]
+        data = [{**(old if i in step["old"] else new).resolve(t), **({"visible": False} if i in step["hide"] else {})} for i, t in enumerate(p.data)]
+        layout = new.resolve({k: v for k, v in p.layout.items() if k != "annotations"})
+        notes = [(old if i in step["old_notes"] else new).resolve(a) for i, a in enumerate(p.layout.get("annotations", [])) if i not in step["hide_notes"]]
+        layout["annotations"] = notes + new.resolve(step["notes"])
+        for name, shape in p.layout.items():
+            if name[1:5] == "axis" and "range" in shape:
+                ends = [x.resolve(shape["range"]) for x in new.also]
+                layout[name]["range"] = [min(e[0] for e in ends), max(e[1] for e in ends)]
+        data += new.resolve(step["add"])
+        return data, layout, fit(data, layout, new.resolve(p.legend))
+
+    @property
     def figure(self) -> go.Figure:
         scene, p = self._scene, self._picture
         layout = scene.resolve(p.layout)
@@ -497,17 +628,33 @@ class Graph:
             for note in layout["annotations"]:
                 if note.get("yref") == "y":
                     note["y"] = math.log10(note["y"]) if note["y"] > 0 else -3
-        fig = go.Figure(data=scene.resolve(p.data), layout=layout)
+        data = scene.resolve(p.data)
+        legend = fit(data, layout, scene.resolve(p.legend))
+        fig = go.Figure(data=data, layout=layout)
         if p.source:
             fig.add_annotation(
                 text=p.source, xref="paper", yref="paper", x=0, y=0, yshift=-62, xanchor="left", yanchor="top",
                 showarrow=False, font=dict(size=11, color=QUIET),
             )  # fmt: skip
             fig.update_layout(margin_b=82)
+        four = "xaxis4" in layout  # four panels keep the names that stand above them
+        row, left, top = 0, 0, 62 if four else layout["margin"]["t"] + 2
+        for one in legend:  # a page writes this row itself, with real lines
+            wide = 24 + 6.4 * len(one["text"])
+            if left and left + wide > 640:
+                row, left = row + 1, 0
+            sign = {"now": "— ●", "past": "- - ○", "shift": "→", "along": "→", "line": "—", "dash": "- -", "dots": "···", "bar": "▮", "point": "●", "ring": "○", "frame": "▯", "square": "■"}[one["mark"]]
+            fig.add_annotation(
+                name="key", text=f"{sign} {one['text']}", xref="paper", yref="paper", x=0, y=1, xshift=left - 22,
+                yshift=top + (-17 if four else 17) * row, xanchor="left", yanchor="bottom", showarrow=False,
+                font=dict(color=one["color"], size=12),
+            )  # fmt: skip
+            left += wide
+        more = 72 if four else max(0, top + 17 * row + 20 - 26) if legend else 0
         fig.update_layout(
             width=720,
-            height=p.height + 80,
-            margin_t=90,
+            height=p.height + 80 + (40 if four else more),
+            margin_t=90 + more,
             title=dict(text=self.title, subtitle=dict(text=p.subtitle, font=dict(size=14)), x=0, xref="paper", y=0.95),
         )
         return fig
@@ -532,6 +679,12 @@ class Graph:
             "height": p.height,
             "source": p.source,
             "ratio": p.ratio,
+            "guide": p.guide if p.guided else None,
+            "steps": p.steps and self.has_steps and {"open": p.stepped} | _shared(p.steps),
+            "cards": p.cards,
+            "legend": p.legend,
+            "moves": p.moves,
+            "chain": p.chain,
         }
         web = files("pymacro101") / "web"
         text = json.dumps(_whole(page), ensure_ascii=False, allow_nan=False).replace("<", "\\u003c")
@@ -548,7 +701,7 @@ class Graph:
     def _repr_html_(self) -> str:
         p = self._picture
         rows = len(p.sliders) + bool(p.places) + bool(p.clock) + bool(p.game)
-        height = p.height + 175 + 36 * rows + 26 * len(p.equations)
+        height = p.height + 175 + 36 * rows + 26 * len(p.equations) + 330 * bool(p.cards) + 24 * bool(p.legend) + 60 * bool(p.moves) + 44 * bool(p.steps)
         return (
             f'<iframe srcdoc="{html.escape(self.page())}" title="{html.escape(self.title)}" '
             f'style="width:100%;max-width:820px;height:{height}px;border:0;border-radius:8px;background:#fff"></iframe>'
@@ -574,6 +727,65 @@ class Graph:
 
     def __repr__(self) -> str:
         return f"{self.title}\n{self.text}\n(A graph with sliders. Run it in a notebook, or add .show())"
+
+
+def _shared(x: object) -> dict:
+    """The steps of a graph name the same lines and numbers many times. The page writes each part once.
+
+    ``parts`` are in order: a part needs only parts before it. ``{"$": "=", "n": 3}`` stands for part 3.
+    """
+    ids: dict[object, int] = {}  # a part, told by its own numbers and the numbers of what is in it
+    nodes: list[tuple[object, int]] = []  # the part with numbers in place of its parts, and its length as text
+    uses: list[int] = []
+    known: dict[int, int] = {}  # the same object of Python is read once
+
+    def read(y: object) -> object:
+        if not isinstance(y, (dict, list, tuple, np.ndarray)):
+            return y
+        if id(y) in known:
+            uses[known[id(y)]] += 1
+            return _Part(known[id(y)])
+        if isinstance(y, dict):
+            made: object = {str(k): read(v) for k, v in y.items()}
+            key: object = ("{", *((k, type(v), v) for k, v in made.items()))
+            size = sum(len(k) + 4 + _long(v, nodes) for k, v in made.items())
+        else:
+            made = [read(v) for v in y]
+            key = ("[", *((type(v), v) for v in made))
+            size = sum(2 + _long(v, nodes) for v in made)
+        n = ids.setdefault(key, len(nodes))
+        if n == len(nodes):
+            nodes.append((made, size + 2))
+            uses.append(0)
+        uses[n] += 1
+        known[id(y)] = n
+        return _Part(n)
+
+    top, parts, places = read(x), [], {}
+
+    def write(y: object) -> object:
+        if isinstance(y, _Part):
+            made, size = nodes[y]
+            if uses[y] < 2 or size < 40:
+                return write(made)
+            if y not in places:
+                whole = write(made)
+                places[y] = len(parts)
+                parts.append(whole)
+            return {"$": "=", "n": places[y]}
+        if isinstance(y, dict):
+            return {k: write(v) for k, v in y.items()}
+        return [write(v) for v in y] if isinstance(y, list) else y
+
+    return {"of": write(top), "parts": parts}
+
+
+class _Part(int):
+    """The number of a part in ``_shared``."""
+
+
+def _long(x: object, nodes: list) -> int:
+    return nodes[x][1] if isinstance(x, _Part) else len(str(x)) + 2
 
 
 def _whole(x: object) -> object:

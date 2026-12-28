@@ -397,4 +397,7 @@ def currency(text: str, name: str = "Islandia") -> Model:
         x = -2 (R - r) - 1 (R - foreign R)
     ''').plot()
     """
-    return _typed(_world.Currency, text, name, _world.currency)
+    made = _typed(_world.Currency, text, name, _world.currency)
+    if "fixed" not in made._values:  # a coin without a promise follows the prices
+        made._fast = lambda numbers, simple=made._fast: simple(numbers | {"fixed": 0.0})
+    return made

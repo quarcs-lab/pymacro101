@@ -57,7 +57,7 @@ def test_both_forms_give_the_same_path(island):
 
 
 def test_a_fixed_rate(island):
-    assert "Output grows faster than interest. The debt goes to 100 percent of output and rests there." in island.plot().text  # fmt: skip
+    assert "Output grows faster than the interest rate. The debt comes closer and closer to a rest, 100 percent of output." in island.plot().text  # fmt: skip
     late = island.change(g=0.03).plot().text
     assert "never rests" in late and "to 172.5 percent" in late and "tipping" not in late
     assert "at its resting point, 50 percent" in island.change(deficit=0.005).plot().text
@@ -69,7 +69,7 @@ def test_a_fixed_rate(island):
 def test_a_surplus_is_enough_only_for_a_small_debt(island):
     """With interest above growth, the border is surplus / (i − g)."""
     falls = island.change(i=0.06, deficit=-0.01).plot().text
-    assert "so the debt falls" in falls and "tipping point is 100 percent" in falls
+    assert "so the debt ratio falls" in falls and "tipping point is 100 percent" in falls
     climbs = island.change(i=0.06, deficit=-0.002).plot().text
     assert "never rests" in climbs and "tipping point is 20 percent" in climbs
 
@@ -77,7 +77,7 @@ def test_a_surplus_is_enough_only_for_a_small_debt(island):
 def test_nervous_lenders_take_the_resting_point_away(nervous):
     """The error of version 0.19: the words still said that the debt rests at 100 percent."""
     text = nervous.plot().text
-    assert "no resting point" in text and "100 percent" not in text
+    assert "never rests" in text and "100 percent" not in text
     assert line(nervous.plot(), 1) == near(path(0.5, 0.01, 0.05, 0.02, 0.04))
 
 
@@ -91,10 +91,10 @@ def test_two_points(nervous, deficit):
     tip_words = f"{round(100 * tip, 1):g} percent"
     assert f"The tipping point is {tip_words}" in below.text and "climbs without end" in below.text
     if rest > 0.001:
-        assert f"goes to {round(100 * rest, 1):g} percent of output and rests there" in below.text
+        assert f"comes closer and closer to a rest, {round(100 * rest, 1):g} percent of output" in below.text
     else:
         assert "slowly toward zero" in below.text
-    assert f"above the tipping point of {tip_words}" in above.text and "rests there" not in above.text
+    assert f"above the tipping point of {tip_words}" in above.text and "a rest, " not in above.text
     assert line(below, 1)[-1] < line(below, 1)[0] and line(above, 1)[-1] > line(above, 1)[0]
     lines = [t for t in below.figure.data if t.line.dash == "dot" and t.visible]
     assert [t.y[0] for t in lines] == near([rest, tip] if rest > 0.001 else [tip])
@@ -103,20 +103,20 @@ def test_two_points(nervous, deficit):
 def test_exactly_on_the_border(island):
     """0.05 debt² − 0.04 debt + 0.006 = 0.05 (debt − 0.2) (debt − 0.6)"""
     text = island.change("i = 0.01 + 0.05 debt", debt=0.6, deficit=0.006).plot().text
-    assert "exactly on the tipping point, 60 percent" in text and "goes to 20 percent" in text
+    assert "exactly on the tipping point, 60 percent" in text and "comes closer and closer to 20 percent" in text
 
 
 def test_the_two_points_meet(nervous):
     """The largest deficit that still has a resting point is 0.03² / (4 × 0.04)."""
     most = 0.03**2 / 0.16
-    assert "no resting point" in nervous.change(deficit=most + 1e-4, debt=0.1).plot().text
-    assert "rests there" in nervous.change(deficit=most - 1e-4, debt=0.1).plot().text
+    assert "never rests" in nervous.change(deficit=most + 1e-4, debt=0.1).plot().text
+    assert "closer to a rest" in nervous.change(deficit=most - 1e-4, debt=0.1).plot().text
 
 
 def test_the_words_follow_the_sliders(island, nervous):
     graph = island.change("i = 0.01 + 0.05 debt").plot()
-    assert "no resting point" in graph.text
-    assert "goes to 20 percent" in move(graph, deficit=0.006).text
+    assert "never rests" in graph.text
+    assert "closer to a rest, 20 percent" in move(graph, deficit=0.006).text
     assert "above the tipping point of 60 percent" in move(graph, deficit=0.006, debt=0.7).text
     assert "tipping point is 75 percent" in move(nervous.plot(), deficit=0.0).text
 
@@ -124,14 +124,14 @@ def test_the_words_follow_the_sliders(island, nervous):
 def test_a_rule_for_the_deficit():
     """Another equation of a student: the government saves more when it owes more."""
     text = pm.learn.debt("debt = 0.5, i = 0.06, g = 0.05 \n deficit = 0.02 - 0.03 debt \n Δdebt = (i - g) debt + deficit").plot().text  # fmt: skip
-    assert "The debt goes to 100 percent of output and rests there." in text
-    assert "faster than interest" not in text and "Interest grows" not in text  # here, this is not the reason
+    assert "The debt comes closer and closer to a rest, 100 percent of output." in text
+    assert "interest rate" not in text  # here, this is not the reason
 
 
 def test_an_equation_of_another_kind_gets_no_wrong_words():
     model = pm.learn.debt("debt = 0.5, deficit = 0.01, g = 0.05 \n i = 0.02 + 0.03 debt^3 \n Δdebt = (i - g) debt + deficit")  # fmt: skip
     text = model.plot().text
-    assert "rests" not in text and "tipping" not in text
+    assert "a rest" not in text and "tipping" not in text
     assert "percent of output" in model.change(deficit=0).plot().text
 
 
@@ -164,7 +164,7 @@ def test_three_forces(nervous):
 
 def test_several_starts(nervous):
     graph = nervous.change(deficit=0).plot("starts")
-    blue, orange = line(graph, 5), line(graph, 3)
+    blue, orange = line(graph, 9), line(graph, 5)
     assert orange == near(path(0.8, 0, 0.05, 0.02, 0.04, 80)) and blue == near(path(0.5, 0, 0.05, 0.02, 0.04, 80))
     assert blue[60] == pytest.approx(0.186, abs=5e-4) and orange[60] == pytest.approx(1.179, abs=5e-4)
     assert [line(pm.debt().plot("starts"), k)[80] for k in (0, 1, 2)] == near([path(s, 0.01, 0.05, 0.04, 0, 80)[80] for s in (0, 1, 1.5)])  # fmt: skip
@@ -172,13 +172,13 @@ def test_several_starts(nervous):
 
 def test_lenders(nervous):
     graph = pm.debt().plot("lenders")
-    assert "no resting point" in graph.text and "At a debt of 75 percent" in graph.text
+    assert "never rests" in graph.text and "At a debt of 75 percent" in graph.text
     for g in (graph, nervous.plot("lenders")):
-        paths = [t for t in g.figure.data if t.xaxis == "x2"][:2]
+        paths = [t for t in g.figure.data if t.xaxis == "x2" and t.line.dash != "dash"][:2]
         assert list(paths[0].y) == near(path(0.5, 0.01, 0.05, 0.04, 0, 80))
         assert list(paths[1].y) == near(path(0.5, 0.01, 0.05, 0.02, 0.04, 80))
     later = move(graph, debt=0.8, deficit=0.0)
-    calm = [t for t in later.figure.data if t.xaxis == "x2"][0]
+    calm = [t for t in later.figure.data if t.xaxis == "x2" and t.line.dash != "dash"][0]
     assert list(calm.y) == near(path(0.8, 0, 0.05, 0.02 + 0.04 * 0.8, 0, 80))
     with pytest.raises(ValueError, match="ask for more when the debt is higher"):
         nervous.change("i = 0.05 - 0.01 debt").plot("lenders")
@@ -191,7 +191,7 @@ def test_the_books_of_one_year():
     graph = move(pm.debt().plot("budget"), T=150.0)
     assert "pays back 10 units" in graph.text and "340 units" in graph.text
     heights = [0.0, 0.0]
-    for bar in graph.figure.data:
+    for bar in (t for t in graph.figure.data if t.hoverinfo != "skip"):  # without the gray frames of before
         heights[bar.x[0]] += bar.y[0]
     assert heights == near([150, 150])
 
@@ -206,7 +206,7 @@ def test_units_and_ratio():
 
 
 def test_a_gift_and_its_tax():
-    graph = pm.debt().plot("gift")
+    graph = move(pm.debt().plot("gift"), i=0.04)
     assert "7.28 units" in graph.text
     late = move(graph, years=30.0)
     assert f"{7 * 1.04**30:.1f} units" in late.text and "0.75 percent" in late.text
@@ -214,7 +214,7 @@ def test_a_gift_and_its_tax():
 
 def test_side_graphs_need_the_usual_equation():
     other = pm.learn.debt("debt = 0.5, deficit = 0.01, i = 0.04, g = 0.05 \n Δdebt = ((1 + i) / (1 + g) - 1) debt + deficit")  # fmt: skip
-    assert "rests there" in other.plot().text
+    assert "closer to a rest" in other.plot().text
     with pytest.raises(ValueError, match="is for the equation"):
         other.plot("forces")
 

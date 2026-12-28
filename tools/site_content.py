@@ -40,7 +40,7 @@ TOPICS = [
         "graph-up-arrow",
         "Why are some countries rich, and can the others catch up?",
         ["production", "growth", "saving", "ideas"],
-        ["try-the-production-model", "try-the-model-of-saving", "try-the-model-of-ideas"],
+        ["try-the-production-model", "try-the-model-of-saving", "try-the-model-of-ideas", "boats-or-ideas"],
     ),
     Topic(
         "Jobs, money, and prices",
@@ -130,6 +130,9 @@ LESSONS = {
         ["ideas", "saving", "growth"],
         "80 countries",
     ),
+    "boats-or-ideas": Lesson(
+        "One story in four linked graphs: a gift of tools, a gift of ideas, and the 40 years after them.", ["saving"]
+    ),
     "try-the-model-of-jobs": Lesson(
         "A market for labor, and people who lose and find jobs month after month.", ["labor", "jobs"], "144 countries"
     ),
@@ -190,7 +193,7 @@ MODELS = {
     "accounts": Page(
         "GDP and its parts",
         "What does a whole country make, and who buys it?",
-        """Gross domestic product (GDP) is the value of everything that a country makes in one year. Somebody buys each of these things. So we can count GDP by its buyers: families (C), firms (I), the government (G), and other countries (exports minus imports).
+        """Gross domestic product (GDP) is the value of all final goods and services that a country makes in one year. Somebody buys each of these things. So we can count GDP by its buyers: families (C), firms (I), the government (G), and other countries (exports minus imports).
 
 The model is one sum. It is still easy to make a mistake with it, and the graphs below show the most common ones.""",
         [
@@ -206,7 +209,7 @@ The model is one sum. It is still easy to make a mistake with it, and the graphs
             ),
             (
                 "What belongs to GDP?",
-                "A small game. Ten things happened on the island this year. Tick the ones that count.",
+                "A small game. Eleven things happened on the island this year. Tick the ones that count.",
                 'pm.accounts().plot("counts")',
             ),
         ],
@@ -256,7 +259,7 @@ So a country can be poor for two reasons. It has few tools, or it uses them less
                 'pm.production(A=2, K=800, L=100).plot("output")',
             ),
             (
-                "What does one more tool add?",
+                "What does each further tool add?",
                 "The next tool helps less than the one before. Economists call this a diminishing marginal product.",
                 'pm.production(A=2, K=800, L=100).plot("extra")',
             ),
@@ -274,7 +277,7 @@ So a country can be poor for two reasons. It has few tools, or it uses them less
             ),
             (
                 "All countries at once",
-                "The model gives every country the productivity of the United States. Most real countries lie below the line, so tools alone do not explain the gap.",
+                "The model gives every country the productivity of the United States. Most points lie above the line: the model predicts a higher income than the country has. So tools alone do not explain the gap.",
                 'pm.production().plot("world")',
             ),
         ],
@@ -334,13 +337,18 @@ So the island comes to rest. Many books call this resting point the *steady stat
             ),
             (
                 "Is more saving always better?",
-                "People can use only what they do not save. One saving rate gives the highest consumption at rest.",
+                "People can consume only what they do not save. One saving rate gives the highest consumption at rest.",
                 'pm.saving().plot("rest")',
             ),
             (
                 "People save more",
                 "An experiment keeps the start in the graph, so you can compare.",
                 "pm.saving().change(s=0.3).plot()",
+            ),
+            (
+                "Which gift lasts: boats or ideas?",
+                "One island gets eight times as many tools, and one gets better ideas. Four linked graphs follow both for 40 years.",
+                'pm.saving().plot("gifts")',
             ),
             (
                 "Two islands side by side",
@@ -361,7 +369,9 @@ So the island comes to rest. Many books call this resting point the *steady stat
         "Can growth go on forever?",
         """Only one person can use a tool at a time, but everybody can use the same idea at once. So new ideas make everybody more productive, and growth does not have to end.
 
-Ideas have a price. People who do research do not make goods in that time. More research means less income today and more income later. Many books call this the *Romer model*.""",
+Ideas have a price. People who do research do not make goods in that time. More research means less income today and more income later. Many books call this the *Romer model*.
+
+In the first model of Paul Romer, old ideas also help to find new ones, so more research makes growth faster forever. This version goes back to Charles Jones (1995).""",
         [
             (
                 "More people do research",
@@ -423,7 +433,9 @@ The rate at which it stops is the *natural rate of unemployment*. It depends on 
         "Who pays for a bad year?",
         """Firms want fewer workers when the wage is high, and more people want to work. The wage settles where both numbers are equal.
 
-In a bad year, firms need fewer people. If the wage can fall, everybody keeps a job at a lower wage. If a law or a contract holds the wage up, some people earn as much as before, and others lose their job.""",
+In a bad year, firms need fewer people. If the wage can fall, some people stop working, and the others earn less. But everybody who still wants a job at the lower wage has one. If a law or a contract holds the wage up, some people earn as much as before, and more people lose their job.
+
+In this model, all firms are small. A large firm that sets the wage itself can react in another way, and economists still debate how many jobs a lowest wage costs.""",
         [
             (
                 "Demand and supply",
@@ -576,7 +588,7 @@ Output can grow and still be too low. So a year can be bad although output does 
             ),
             (
                 "Does a bad year cost the same number of jobs everywhere?",
-                "Many books use a rule: 2 percent less output brings 1 point more unemployment. Test it.",
+                "Many books use a rule: output that is 2 percent below its trend brings 1 point more unemployment. Test it.",
                 'pm.cycle(country="Spain").plot("jobs")',
             ),
             (
@@ -630,7 +642,7 @@ At the end, output is lower. Other books call this line of spending the *IS curv
             ),
             (
                 "Saving and new tools",
-                "At rest, what people save is what firms use for new tools.",
+                "Output changes until saving leaves just as much as firms want for new tools.",
                 'pm.spending().plot("saving")',
             ),
             (
@@ -646,7 +658,7 @@ At the end, output is lower. Other books call this line of spending the *IS curv
                 'pm.spending(country="Spain").plot()',
             ),
             (
-                "One year in 80 countries",
+                "One year in 81 countries",
                 "Countries below the line lost more investment than consumption.",
                 'pm.spending().plot("world", country="Spain")',
             ),
@@ -691,7 +703,7 @@ The bank has limits. It sees the economy late, its help needs time, and its rate
             ),
             (
                 "Worried banks",
-                "In a crisis, banks ask for extra interest. The rate of the central bank no longer reaches the builder.",
+                "In a crisis, banks ask for extra interest. The builder pays more, although the rate of the central bank is the same.",
                 "pm.policy(premium=2).plot()",
             ),
         ],
@@ -703,7 +715,7 @@ The bank has limits. It sees the economy late, its help needs time, and its rate
             ),
             (
                 "A real bank beside a simple rule",
-                "The rule knows only inflation and the gap. When did the bank do something else?",
+                "The rule knows only inflation, this year and last year. When did the bank do something else?",
                 'pm.policy(country="Chile").plot("rule")',
             ),
             (
@@ -840,7 +852,7 @@ The central bank can fight the first one without a problem. The second one gives
         "Can a government borrow forever?",
         """A government that borrows every year can still have a steady debt. What counts is the debt compared with the output of the country. Interest makes this number larger, and growth makes it smaller.
 
-When output grows faster than interest, the debt comes to rest. When interest wins, it grows without end. And when lenders become nervous, a debt that was safe can tip over.
+When output grows faster than the interest rate, the debt comes closer and closer to a rest. When the interest rate is higher, it can grow without end. And when lenders become nervous, a debt that was safe can tip over.
 
 The rates of this model are parts of one, because they multiply the debt: 0.04 is 4 percent.""",
         [
@@ -861,7 +873,7 @@ The rates of this model are parts of one, because they multiply the debt: 0.04 i
             ),
             (
                 "Nervous lenders",
-                "Lenders ask for more when the debt is higher. Now there is a tipping point.",
+                "Lenders ask for more when the debt is higher. The debt that came closer to a rest now climbs without end. Move **fear** down until a tipping point appears.",
                 'pm.debt().plot("lenders")',
             ),
             (
@@ -995,7 +1007,7 @@ A country can fix its coin. Then it has to give something up. It can have two of
             (
                 "What is a coin worth in the long run?",
                 "All prices on the island double: move **P** to 4.",
-                'pm.currency().plot("prices")',
+                'pm.currency(fixed=False).plot("prices")',
             ),
             (
                 "Fish travels, and a haircut does not",
@@ -1276,7 +1288,7 @@ EXAMPLES = {
     ],
     "currency": [
         ("pm.currency().plot()", "the coin and the interest rate abroad"),
-        ('pm.currency().plot("prices")', "what is a coin worth?"),
+        ('pm.currency(fixed=False).plot("prices")', "what is a coin worth?"),
         ("pm.currency(fixed=False).change(foreign=5).plot()", "a flexible coin, and the rate abroad rises"),
         ('pm.currency(country="Japan").plot()', "the money of a real country, in dollars"),
     ],

@@ -79,6 +79,9 @@ class Desk(Model):
     }
 
 
+BUILDERS = "In this island, builders look only at the interest rate. Real builders also stop when nobody buys, so real crises leave a larger mark."
+
+
 def _desk(name: str, numbers: dict[str, float], rows: list[str]) -> Desk:
     return Desk("\n".join([*(f"{i} = {typed(float(v))}" for i, v in numbers.items()), *rows]), name)
 
@@ -90,9 +93,9 @@ def _hundredth(x: object) -> dict:
 # One year --------------------------------------------------------------------------------------------
 
 
-def town_map(name: str, now: dict[str, float]) -> Graph:
+def town_map(name: str, now: dict[str, float], s_before: float) -> Graph:
     """Nine boxes for year 1. An arrow is a number that one part of the island hands to the next one."""
-    grown = now["s"] * now["path"] - now["d"] * now["K"]
+    grown = s_before * now["path"] - now["d"] * now["K"]
     path = now["A"] * now["path"] * (1 + now["growth"] / 100 + grown / now["K"] / 3)
     b, m, v, r, target, past = (typed(now[i]) for i in ("b", "m", "v", "r", "target", "past π"))
     numbers = {i: now[i] for i in ("e", "a", "premium")}
@@ -183,7 +186,7 @@ def town_map(name: str, now: dict[str, float]) -> Graph:
         d.story([], [], "", [], _ask(told, still)),
         d.sliders(["e", "a", "premium"]),
         [],
-        "year 1 of the island. New tools and inflation also travel into the next year.",
+        f"year 1 of the island. The central bank follows its rule: R = {r} + {m} (π − {target}).",
         height=470,
     )
 
@@ -226,7 +229,7 @@ def banks_graph(name: str) -> Graph:
     d.layout["margin"] |= {"r": 16, "b": 40}
     change = d.now("change")
     told = words(
-        "The owners have put ", d.now("own"), " percent of their own money into each loan. ",
+        "Of every 100 units of loans, ", d.now("own"), " are the own money of the owners, and the rest are savings of the families. ",
         "The banks lose ", d.now("loss"), " percent of the loans, or ", tenth(d.now("bad")), " units, and the families still want all their savings back. ",
         if_positive(
             calc("-", hole, 0.05),
@@ -278,8 +281,8 @@ def crisis_graph(name: str, now: dict[str, float]) -> Graph:
     n = 5
     time = list(range(n + 1))
     gaps, old = d.years(n, "x"), d.years(n, "x", start=True)
-    frame = {"color": CLEAR, "line": {"color": GRAY, "width": 1.6}}
-    d.data.append({"type": "bar", "x": time, "y": old, "width": 0.78, "marker": frame, "hovertemplate": "start, year %{x}<br>gap: %{y:.3~g} percent<extra></extra>", "visible": when("any", True, False)})  # fmt: skip
+    d.timed = True
+    d.frame(time, old, gaps, width=0.8)
     d.data.append({"type": "bar", "x": time, "y": gaps, "width": 0.62, "marker": {"color": BLUE}, "hovertemplate": "year %{x}<br>gap: %{y:.3~g} percent<extra></extra>"})  # fmt: skip
     for y in time[1:]:
         one = d.now("x", year=y)
@@ -295,10 +298,11 @@ def crisis_graph(name: str, now: dict[str, float]) -> Graph:
     points = {"mode": "lines+markers", "marker": {"size": 7}}
     tops, lows = [], []
     for letter, color, text in lines:
-        path = d.years(n, letter)
+        path, was = d.years(n, letter), d.years(n, letter, start=True)
+        d.old(time, was, path, color, f"year %{{x}}<br>{text}: %{{y:.3~g}} percent", "2")
         d.line(time, path, color, f"year %{{x}}<br>{text}: %{{y:.3~g}} percent", panel="2", **points)
-        tops.append(calc("max", path))
-        lows.append(minus(calc("min", path)))
+        tops.append(calc("most", calc("max", path), calc("max", was)))
+        lows.append(minus(calc("least", calc("min", path), calc("min", was))))
     roof = level(6, calc("*", calc("most", calc("most", tops[0], tops[1]), tops[2]), 1.6))
     d.layout["xaxis2"] = axis("Year", range=[-0.3, n + 0.3], dtick=1, zeroline=False, anchor="y2")
     d.layout["yaxis2"] = axis("Percent", range=[minus(level(2, calc("*", calc("most", 0, calc("most", lows[0], calc("most", lows[1], lows[2]))), 1.12))), roof], anchor="x2", zerolinewidth=1.6)  # fmt: skip
@@ -311,11 +315,21 @@ def crisis_graph(name: str, now: dict[str, float]) -> Graph:
     bad = calc("sum", calc("above", -0.005, gaps))  # how many years have a gap below zero
     last = calc("last", gaps)
     zero = calc("sum", calc("above", 0.005, calc("+", d.years(n, "i", first=1), 0)))
+    careful, afraid = minus(d.now("careful", year=n)), d.now("fear", year=n)
+    cause = if_positive(
+        calc("least", careful, afraid),
+        "the families are still careful and the banks are still afraid",
+        if_positive(careful, "the families are still careful", if_positive(afraid, "the banks are still afraid", "")),
+    )
     ends = if_positive(
         calc("-", -0.005, last),
         if_positive(
             calc("-", d.now("x", year=n - 1), last),
-            " The gap still grows: people expect falling prices, so even a rate of zero is too high. The crisis goes on, also without its cause.",
+            if_positive(
+                calc("+", careful, afraid),
+                words(" The gap still grows: ", cause, ", and the rate of the central bank cannot fall any more."),
+                " The gap still grows: people expect falling prices, so even a rate of zero is too high. The crisis goes on, also without its cause.",
+            ),
             " The crisis is not over yet.",
         ),
         " After that, the central bank can close the gap alone.",
@@ -326,9 +340,13 @@ def crisis_graph(name: str, now: dict[str, float]) -> Graph:
             words("Output is below normal in ", bad, f" of these {n} years, and the island loses ", tenth(lost), " percent of the output of one normal year.", ends),
             "The central bank can close the gap in every year.",
         ),
+        if_positive(calc("-", -15, calc("min", gaps)), " Falls this deep are rare in real countries. The model has no floor, so read the direction and not the size.", ""),
         if_positive(zero, words(" The rate of the central bank is at zero in ", zero, if_positive(calc("-", zero, 1), " years.", " year.")), ""),
     )  # fmt: skip
-    still = "The banks get help only when the fear is over. What changes when it comes in year 3 or even in year 2, and what does trust change?"  # fmt: skip
+    help_ = int(numbers["help"])
+    over = ", when the careful years of the families are over" if numbers["a"] < 0 and help_ > years else ""
+    sooner = "later" if help_ < 3 else "in year 2" if help_ == 3 else f"in year {help_ - 1} or even in year 2"
+    still = f"The banks get help only in year {help_}{over}. What changes when it comes {sooner}, and what does trust change?"
     return d.finish(
         words("A crisis of banks on ", d.place(), ", with a rate that cannot fall below zero"),
         d.story([], [], "", [], _ask(told, still)),
@@ -371,9 +389,10 @@ def players_graph(name: str, now: dict[str, float], number: int) -> Graph:
         f"rule = past rule + e + {v} gap",
     ]
     d = Drawing(_desk(name, numbers, rows), plan=shock_plan(number))
+    d.before = None  # every player meets the same surprises
 
-    def usual(source: str) -> dict:
-        return calc("/", calc("sum", calc("size", d.years(TURNS, source, first=1))), TURNS)
+    def usual(source: str, **more) -> dict:
+        return calc("/", calc("sum", calc("size", d.years(TURNS, source, first=1, **more))), TURNS)
 
     curve = [_distances(plan, now, k / 50) for k in range(51)]
     xs, ys = ([clean(round(p[k], 4)) for p in curve] for k in (0, 1))
@@ -381,22 +400,25 @@ def players_graph(name: str, now: dict[str, float], number: int) -> Graph:
     mine = usual("x"), usual(f"π − {target}")
     rule = usual("gap"), usual(f"rule − {target}")
     d.dot(*rule, "the rule", "middle right", GRAY, words("the rule<br>output: ", _hundredth(rule[0]), "<br>inflation: ", _hundredth(rule[1])))  # fmt: skip
+    d.old_dot(usual("x", start=True), usual(f"π − {target}", start=True), mine, BLUE, "this player")
     d.dot(*mine, "this player", "top right", BLUE, words("this player<br>output: ", _hundredth(mine[0]), "<br>inflation: ", _hundredth(mine[1])))  # fmt: skip
     yours = d.now("your gap"), d.now("your inflation")
     shown = if_positive(calc("+", *yours), True, False)
-    d.dot(*yours, "<b>you</b>", "bottom right", ALONG, "you", symbol="diamond", visible=shown)
+    d.dot(*yours, "<b>you</b>", "top right", ALONG, "you", symbol="diamond", visible=shown)
     d.data[-1]["marker"] |= {"size": 14}
     wide = level(max(2.2, 1.25 * max(xs)), calc("*", calc("most", calc("most", rule[0], yours[0]), mine[0]), 1.25))
     tall = level(max(3.4, 1.1 * max(ys)), calc("*", calc("most", calc("most", rule[1], yours[1]), mine[1]), 1.12))
-    d.layout["xaxis"] = axis("Usual distance of output from its path (percent)", range=[0, wide])
-    d.layout["yaxis"] = axis("Usual distance of inflation from its target (points)", range=[0, tall])
+    d.layout["xaxis"] = axis("Output: usual distance from its path (percent)", range=[0, wide])
+    d.layout["yaxis"] = axis("Inflation: usual distance from its target (points)", range=[0, tall])
     d.layout["margin"] |= {"r": 20}
-    d.note(xs[0], ys[0], "protects jobs", QUIET, xanchor="left", yanchor="bottom", xshift=8, yshift=2)
+    d.note(xs[0], ys[0], "protects jobs", QUIET, xanchor="left", yanchor="bottom", xshift=8, yshift=18)
     d.note(xs[-1], ys[-1], "protects prices", QUIET, xanchor="left", yanchor="bottom", xshift=6, yshift=6)
     worst = calc("/", minus(calc("min", d.years(TURNS, "x"))), 2)
     last = d.now("π", year=TURNS)
     told = words(
-        "This player sees each demand shock in time and cancels it. Of a price shock, the player fights ", calc("round", percent(d.now("answer"))), " percent at once. ",
+        "This player sees each demand shock in time and cancels it. ",
+        if_positive(d.now("pass"), "Of expensive fuel", "Of a price shock"), ", the player fights ", calc("round", percent(d.now("answer"))), " percent at once",
+        if_positive(d.now("pass"), ", and cheap fuel may pass. ", ". "),
         "On average, output is ", _hundredth(mine[0]), " percent away from its path, and inflation ", _hundredth(mine[1]), " points away from its target. ",
         "The highest unemployment is ", tenth(calc("+", UNEMPLOYED, calc("most", 0, worst))), " percent, and inflation in the last year is ", tenth(last), " percent.",
     )  # fmt: skip
@@ -468,10 +490,9 @@ def plans_graph(name: str, now: dict[str, float], number: int) -> Graph:
             inside = calc("-", 0.35, value)
             d.note(calc("most", 0, value), place, words(short(shown), unit), if_positive(inside, INK, "white"), xanchor=if_positive(inside, "left", "right"), xshift=if_positive(inside, 4, -5), bgcolor=CLEAR, font={"size": 12, "color": if_positive(inside, INK, "white")})  # fmt: skip
         d.note(0, y + 0.13, f"<b>{text}</b>", INK, xanchor="left", yanchor="bottom", yshift=1, bgcolor=CLEAR)
-        moved = calc("*", calc("-", new, old), good)
-        small = calc("*", calc("size", old), 0.004)
-        better.append(if_positive(calc("-", moved, small), 1, 0))
-        worse.append(if_positive(calc("-", minus(moved), small), 1, 0))
+        moved = calc("*", calc("-", short(new), short(old)), good)  # what the bars show counts, and nothing smaller
+        better.append(if_positive(calc("-", moved, 1e-9), 1, 0))
+        worse.append(if_positive(calc("-", minus(moved), 1e-9), 1, 0))
     d.layout["barmode"] = "overlay"
     d.layout["xaxis"] = axis("", range=[0, level(1.25, calc("*", longest, 1.03))], showticklabels=False, showgrid=False, zeroline=False)  # fmt: skip
     d.layout["yaxis"] = axis("", range=[-0.55, len(results) - 0.45], showticklabels=False, showgrid=False, zeroline=False)  # fmt: skip
@@ -489,7 +510,7 @@ def plans_graph(name: str, now: dict[str, float], number: int) -> Graph:
         if_positive(up, if_positive(down, "Who gains, who pays, and when? The model cannot say whose life counts more.", "Look again: who pays for this plan before the 20 years are over?"), ""),
     )  # fmt: skip
     still = "You govern the island for 20 years, and the surprises are the same for every plan. Choose a plan: more new tools (s), lower taxes (deficit), or a strict bank (m). Which results get better, and which ones get worse?"  # fmt: skip
-    d.source = "Lenders stay calm in this graph, whatever the debt is. When the government collects less, families consume the difference and less goes to other countries."  # fmt: skip
+    d.source = "Lenders stay calm in this graph, whatever the debt is. When the government collects less, families consume the difference and less goes to other countries. The central bank keeps the output gap as it is."  # fmt: skip
     return d.finish(
         words("Your plan for 20 years on ", d.place()),
         d.story([], [], "", [], if_positive(when("any", 1, -1), told, still)),

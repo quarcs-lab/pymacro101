@@ -3,7 +3,8 @@
     Y = A K^(1/3) L^(2/3)      the whole economy
     y = A k^(1/3)              one person, with y = Y / L and k = K / L
 
-Each tool earns its extra output, the rent r. Each person earns their extra output, the wage w.
+All tools earn the same rent r: the extra output of the last tool. All people earn the same wage w: the extra output
+of the last person.
 """
 
 from __future__ import annotations
@@ -11,14 +12,28 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from pymacro101 import _equations as eq
 from pymacro101._data import PENN, YEAR, data, find_country
 from pymacro101._draw import Drawing
-from pymacro101._live import THE_NAME, Graph, calc, digits, if_positive, labels, level, when, words
-from pymacro101._look import ALONG, BLUE, GRAY, INK, QUIET, axis
+from pymacro101._live import THE_NAME, Engine, Graph, calc, digits, if_positive, labels, level, was, when, words
+from pymacro101._look import ALONG, BLUE, GRAY, INK, axis
 from pymacro101._model import Model, Result
 from pymacro101._words import clean, show, the, typed
+from pymacro101.models.crosssteps import market_steps
 
 EXTRA = 10  # tools in the graph of extra output
+
+
+LESS = "Each further tool adds less than the one before."
+LOST = "The fewer tools are left, the more each lost tool costs."
+FAR = "The distance to the old curve is small where there are few tools, and larger where there are many."
+REASONS = {  # the words of the steps: for a rise, for a fall, and what the movement teaches
+    "k": ("Each person has more tools", "Each person has fewer tools", LESS, LOST),
+    "K": ("The economy has more tools", "The economy has fewer tools", LESS, LOST),
+    "A": ("People produce more with the same tools", "People produce less with the same tools", FAR),
+    "L": ("More people work with the tools", "Fewer people work with the tools", FAR),
+    "later": " It takes years to build tools, but the curve is the same in all these years.",
+}
 
 
 class Typed(Model):
@@ -54,10 +69,65 @@ class Typed(Model):
                 "Add its equation, or start with pm.production(A=2, K=800, L=100)."
             )
 
+    def _as_taught(self) -> bool:
+        """Output comes from tools and people as in the book."""
+        usual = {"y": ("A k^(1/3)", "Y / L"), "Y": ("A K^(1/3) L^(2/3)",)}
+
+        def written(right: str) -> str:
+            return eq.text(eq.read("\n".join(["A = 1", "k = 1", "K = 1", "L = 1", "Y = 1", f"new = {right}"]))[-1].right)
+
+        def same(m: Model) -> bool:
+            found = {x.name: eq.text(x.right) for x in m._lines if x.name in usual and x.right is not None and not x.is_number}
+            return bool(found) and all(said in map(written, usual[i]) for i, said in found.items())
+
+        return all(same(m) for m in (self, self._before) if m is not None)
+
+    def _pays_the_last(self) -> bool | None:
+        """True when the rent is the extra output of the last tool, and the wage the one of the last person. None: not known."""
+        engine = Engine(self._lines, self._numbers)
+
+        def extra(x: str, y: str) -> float:
+            here, step = self._numbers[x], 1e-4 * self._numbers[x]
+            more, less = (engine.run(self._numbers | {x: v})[y] for v in (here + step, here - step))
+            return (more - less) / (2 * step)
+
+        v = self._values
+        if {"K", "L"} <= set(self._numbers) and {"Y", "r", "w"} <= set(v):
+            right = extra("K", "Y"), extra("L", "Y")
+        elif "k" in self._numbers and {"y", "r", "w"} <= set(v):
+            right = (rent := extra("k", "y")), v["y"] - rent * v["k"]  # one person gets what the tools leave
+        else:
+            return None
+        near = 0.015  # a student can also type 0.33
+        return all(abs(a - v[i]) <= near * abs(v[i]) for a, i in zip(right, ("r", "w"), strict=True))
+
+    def _warning(self) -> str:
+        """A new equation of output needs new equations for the rent and the wage."""
+        pays = self._pays_the_last() if {"r", "w"} <= set(self._values) else True
+        if pays or (pays is None and self._before is None):
+            return ""
+        said = "Here r and w are not the extra output of the last tool and of the last person."
+        if self._before is None:
+            return said
+        same = ([eq.text(x) for x in m._lines if not x.is_number] for m in (self, self._before))
+        if next(same) == next(same):
+            return ""
+        whole = "Y" in self._values
+        half = "r = 1/2 × Y / K and w = 1/2 × Y / L" if whole else "r = 1/2 × y / k and w = 1/2 × y"
+        return (
+            f"{said} A new equation for {'Y' if whole else 'y'} "
+            f"also needs new lines for r and w. With the power 1/2, they are {half}."
+        )
+
+    def solve(self) -> Result:
+        result = super().solve()
+        result.text = " ".join(i for i in (result.text, self._warning()) if i)
+        return result
+
     def _draw_income(self) -> Graph:
         """Income per person against tools per person."""
         if "k" in self._numbers and "y" in self._values:
-            return self._drawing("k", "y").curve("k", "y")
+            return self._drawing("k", "y").curve("k", "y", reasons=REASONS)
         if "K" in self._numbers and "Y" in self._values:
             return self._draw_output()
         x, y = next((a, b) for a, b in self._pairs())
@@ -71,7 +141,7 @@ class Typed(Model):
     def _draw_output(self) -> Graph:
         """Output of the economy against the number of tools, with the same people."""
         self._has("output", "K", "L", "Y")
-        return Drawing(self).curve("K", "Y")
+        return Drawing(self).curve("K", "Y", reasons=REASONS)
 
     def _draw_extra(self) -> Graph:
         """What each of the first ten tools adds to output, with the same people."""
@@ -97,21 +167,17 @@ class Typed(Model):
                 "customdata": d.at("K", tools, "Y"),
                 "hovertemplate": "tool %{x} adds %{y:.2f}<br>output is now %{customdata:.2f}<extra></extra>",
             },
-            {
-                "type": "scatter",
-                "mode": "markers",
-                "x": tools,
-                "y": old,
-                "marker": {"symbol": "line-ew", "size": 30, "line": {"color": INK, "width": 2.4}},
-                "hovertemplate": "<b>start</b><br>tool %{x} added %{y:.2f}<extra></extra>",
-                "visible": when(d.shift, True, False),
-            },
         ]
+        d.frame(tools, old, new, width=0.84)
+        d.data.reverse()  # the frames lie behind the bars
+        d.layout["barmode"] = "overlay"
         d.layout["xaxis"] = axis("Tool", range=[0.4, EXTRA + 0.6], tickvals=tools, showgrid=False)
         d.layout["yaxis"] = axis("Extra output", range=[0, d.range([old], [new])[1]])
         d.layout["margin"] = d.layout["margin"] | {"r": 24}
         first, last = calc("sum", extra_of(d, 1)), calc("sum", extra_of(d, EXTRA))
-        still = words("The first tool adds ", first, f" to output, and tool {EXTRA} adds ", last, ".")
+        has = d.now("K")
+        all_tools = if_positive(calc("-", has, EXTRA + 0.5), words(" The island has ", has, " tools, and the last one adds ", calc("-", d.now("Y"), d.now("Y", at={"K": calc("-", has, 1)})), "."), "")  # fmt: skip
+        still = words("The first tool adds ", first, f" to output, and tool {EXTRA} adds ", last, ".", all_tools)
         old = [calc("sum", extra_of(d, t, start=True)) for t in (1, EXTRA)]
         told = words(
             "Now the first tool adds ",
@@ -122,10 +188,11 @@ class Typed(Model):
             last,
             " instead of ",
             old[1],
-            ". The black marks show the start.",
+            ".",
+            all_tools,
         )
         story = d.story([], ["A", "L"], still, [{"moved": d.shift, "text": told}])
-        title = f"What does one more tool add in {self.place}?"
+        title = f"What does each of the first {EXTRA} tools add in {self.place}?"
         return d.finish(title, story, d.sliders(["A", "L"]), [], "extra output = Y with the new tool − Y without it")
 
     def _draw_markets(self) -> Graph:
@@ -133,83 +200,68 @@ class Typed(Model):
         self._has("markets", "K", "L", "Y", "r", "w")
         d = Drawing(self)
         d.shift = ["A", "K", "L", "equation"]
+        pays = self._pays_the_last()
         for panel, x, price in (("", "K", "r"), ("2", "L", "w")):
-            others = [i for i in d.shift if i != x]
             high = level(2.05 * d.start_numbers[x], calc("*", d.now(x), 1.12))
-            low = calc("*", high, 0.03)
+            low, what = calc("*", high, 0.03), "tools" if x == "K" else "people"
             top = level(2.4 * d.number(price), calc("*", d.now(price), 1.25))
-            d.line(
-                d.sweep(x, low, high, x),
-                d.sweep(x, low, high, price, start=True),
-                GRAY,
-                panel=panel,
-                dash="dash",
-                visible=when(others, True, False),
-            )
-            d.line(
-                d.sweep(x, low, high, x),
-                d.sweep(x, low, high, price),
-                BLUE,
-                f"{x} = %{{x:.3~s}}<br>extra output: %{{y:.3~g}}",
-                panel,
-            )
-            d.line(
-                [d.start(x)] * 2,
-                [0, calc("*", top, 0.9)],
-                GRAY,
-                panel=panel,
-                dash="dash",
-                visible=when([x], True, False),
-            )
-            d.line([d.now(x)] * 2, [0, calc("*", top, 0.9)], INK, panel=panel, width=2.2)
-            d.dot(
-                d.start(x),
-                d.start(price),
-                color=QUIET,
-                panel=panel,
-                hollow=True,
-                hover=words(f"<b>start</b><br>{price} = ", d.start(price)),
-            )
-            d.dot(
-                d.now(x),
-                d.now(price),
-                words(f"{price} = ", d.now(price)),
-                if_positive(calc("-", d.now(x), calc("*", high, 0.72)), "top left", "top right"),
-                panel=panel,
-                hover=words(f"{price} = ", d.now(price)),
-            )
-            d.note(d.now(x), calc("*", top, 0.9), "supply", INK, panel, yanchor="bottom")
-            d.note(
-                high,
-                d.now(price, at={x: high}),
-                "demand",
-                BLUE,
-                panel,
-                bgcolor="rgba(255,255,255,0.85)",
-                xanchor="right",
-                yanchor="top",
-                yshift=-6,
-            )
+            hover = f"{x} = %{{x:.3~s}}<br>{'extra output' if pays else 'rent' if x == 'K' else 'wage'}: %{{y:.3~g}}"
+            old = d.old(d.sweep(x, low, high, x), d.sweep(x, low, high, price, start=True), d.sweep(x, low, high, price), BLUE, panel=panel)  # fmt: skip
+            d.line(d.sweep(x, low, high, x), d.sweep(x, low, high, price), BLUE, hover, panel)
+            up = [0, calc("*", top, 0.9)]
+            was_there = d.old([d.start(x)] * 2, up, ([d.now(x)] * 2, up), INK, panel=panel)
+            d.line([d.now(x)] * 2, up, INK, panel=panel, width=2.2)
+            with d.part("was"):
+                d.old_dot(d.start(x), d.start(price), (d.now(x), d.now(price)), panel=panel, hover=words(f"{price} = ", d.start(price)))  # fmt: skip
+            with d.part("point"):
+                side = if_positive(calc("-", d.now(x), calc("*", high, 0.72)), "top left", "top right")
+                d.dot(d.now(x), d.now(price), words(f"{price} = ", d.now(price)), side, panel=panel, hover=words(f"{price} = ", d.now(price)))  # fmt: skip
+            right = calc("-", d.now(x), d.start(x))
+            side = {"yanchor": "bottom", "xshift": if_positive(right, 12, -12)}
+            d.note(d.now(x), up[1], "supply", INK, panel, **side | {"xanchor": if_positive(calc("size", right), if_positive(right, "left", "right"), "center"), "xshift": 0})  # fmt: skip
+            d.old_name(was_there, d.start(x), up[1], "before", INK, panel, yanchor="bottom", xanchor=if_positive(right, "right", "left"))  # fmt: skip
+            here, there = (d.now(price, at={x: high}, start=s) for s in ((), True))
+            higher = calc("-", here, there)
+            sides = {"xanchor": "right", "bgcolor": "rgba(255,255,255,0.85)"}
+            d.note(high, here, "demand", BLUE, panel, yanchor=if_positive(higher, "bottom", "top"), yshift=if_positive(higher, 12, -6), **sides)  # fmt: skip
+            d.old_name(old, high, there, "before", BLUE, panel, yanchor=if_positive(higher, "top", "bottom"), yshift=if_positive(higher, -4, 4), **sides)  # fmt: skip
+            d.told(f"the demand for {what}", BLUE, higher, calc("*", top, 0.008), "curve", panel)
+            d.told(f"the supply of {what}", INK, right, calc("*", high, 0.008), "line", panel, across=True)
             d.layout["xaxis" + panel] = axis(d.axis(x), range=[0, high], anchor="y" + panel)
             d.layout["yaxis" + panel] = axis(d.axis(price), range=[0, top], anchor="x" + panel)
         d.layout["xaxis"]["domain"], d.layout["xaxis2"]["domain"] = [0, 0.43], [0.57, 1]
         d.layout["margin"] = d.layout["margin"] | {"r": 24}
+        if taught := bool(pays) and self._as_taught():  # with other equations, a further tool can also add as much as the one before
+            market_steps(d)
+        each = calc("-", d.now("K / L"), d.start("K / L"))  # both prices depend on the tools of each person
         notes = [
             {
                 "moved": ["K"],
-                "text": if_positive(
+                "text": when(["A", "L", "equation"], "", if_positive(
                     calc("-", d.now("K"), d.start("K")),
                     "Tools are less scarce, so each one earns less. People work with more tools, so they earn more.",
                     "Tools are scarcer, so each one earns more. People work with fewer tools, so they earn less.",
-                ),
+                )),
             },
             {
                 "moved": ["L"],
-                "text": if_positive(
+                "text": when(["A", "K", "equation"], "", if_positive(
                     calc("-", d.now("L"), d.start("L")),
                     "People are less scarce, so each one earns less. Each tool has more people, so it earns more.",
                     "People are scarcer, so each one earns more. Each tool has fewer people, so it earns less.",
-                ),
+                )),
+            },
+            {
+                "moved": ["K"],
+                "text": when(["L"], if_positive(
+                    calc("-", calc("size", each), 1e-6),
+                    if_positive(
+                        each,
+                        "Each person now has more tools. This alone makes a tool cheaper and a person more expensive.",
+                        "Each person now has fewer tools. This alone makes a tool more expensive and a person cheaper.",
+                    ),
+                    "Each person has as many tools as before, so this alone changes neither the rent nor the wage.",
+                ), ""),
             },
             {"moved": ["A"], "text": "Productivity moves both demand curves in the same direction."},
         ]
@@ -217,14 +269,15 @@ class Typed(Model):
             [d.outcome("r"), d.outcome("w")],
             ["A", "K", "L"],
             "Move the number of tools, and watch the rent and the wage.",
-            notes,
+            notes if taught else [],
+            self._warning(),
         )
         return d.finish(
             f"What do a tool and a person earn in {self.place}?",
             story,
             d.sliders(["A", "K", "L"]),
             [*d.equation("r"), *d.equation("w")],
-            "r = 1/3 × Y / K &nbsp; and &nbsp; w = 2/3 × Y / L",
+            " &nbsp; and &nbsp; ".join(eq.write(row, "html") for row in d.lines if row.name in ("r", "w")),
         )
 
     def _draw_shares(self) -> Graph:
@@ -244,7 +297,7 @@ class Typed(Model):
                 {
                     "type": "bar",
                     "orientation": "h",
-                    "y": ["start", "now"],
+                    "y": [was("before"), {"$": "name", "or": "now"}],
                     "x": values,
                     "width": 0.62,
                     "marker": {"color": color, "opacity": [0.55, 1], "line": {"color": "white", "width": 2}},
@@ -269,8 +322,12 @@ class Typed(Model):
             d.now(rents),
             ". Can you move a slider so that the two shares change?",
         )
-        notes = [{"moved": letters, "text": "Look at the two shares: they stay at 67 and 33 percent."}]
-        story = d.story([d.outcome(all_of_it)], letters, still, notes)
+        part, was_part = (calc("/", f(wages), f(all_of_it)) for f in (d.now, d.start))
+        stays = calc("-", 5e-4, calc("size", calc("-", part, was_part)))
+        two = [calc("round", calc("*", calc("/", d.now(i), d.now(all_of_it)), 100)) for i in (wages, rents)]
+        look = words("Look at the two shares: they ", if_positive(stays, "stay at ", "are now "), two[0], " and ", two[1], " percent.")
+        notes = [{"moved": letters, "text": look}]
+        story = d.story([d.outcome(all_of_it)], letters, still, notes, self._warning())
         equations = [f"wages = {_plain(wages)} = {_holes(wages)}", f"rent = {_plain(rents)} = {_holes(rents)}"]
         return d.finish(
             f"Who earns the output of {self.place}?",
@@ -330,10 +387,25 @@ class Production(Typed):
         """The same economy, seen from one person."""
         return _write({"A": self.A, "k": self.k}, ["y = A k^(1/3)", "r = 1/3 × y / k", "w = 2/3 × y"])
 
+    def _per_person(self) -> str:
+        """The same economy with another equation: k is given now, and all tools follow from it."""
+        rows = [row.partition("#")[0].strip() for row in self._text().splitlines()]
+        new = {"K": f"k = {typed(self.k)}", "k": "K = k × L"}
+        return "\n".join(new.get(row.partition("=")[0].strip(), row) for row in rows)
+
     def _drawing(self, x: str, y: str, **more) -> Drawing:
         if x == "k" and "K" in self._numbers:
-            more["text"] = Production._one_person
+            more["text"] = Production._one_person if self._as_taught() else Production._per_person
         return Drawing(self, **more)
+
+    @staticmethod
+    def _only_per_person(d: Drawing) -> bool:
+        """At the same number of tools per person, does the number of people leave income per person where it is?"""
+        here = d.now_numbers
+        if "L" not in here:
+            return False
+        found = [d.value_of(d.now("y", at={"k": a * here["k"], "L": b * here["L"]}, start=s)) for s in ((), True) for a in (0.5, 2) for b in (0.5, 1, 3)]  # fmt: skip
+        return all(max(found[i : i + 3]) - min(found[i : i + 3]) <= 1e-9 * abs(found[i]) for i in range(0, 12, 3))
 
     def _across(self, y: str, changed: list[str]) -> str:
         if "k" in changed or (y in ("y", "w") and "K" in self._numbers and "K" not in changed and "L" not in changed):
@@ -346,7 +418,10 @@ class Production(Typed):
     def _draw_income(self) -> Graph:
         if self.other is not None and self._before is None:
             return self._draw_two(self.other)
-        graph = self._drawing("k", "y").curve("k", "y")
+        d = self._drawing("k", "y")
+        graph = d.curve("k", "y", reasons=REASONS)
+        if d.other and "L" not in d.others([]) and self._only_per_person(d):
+            graph._picture.sliders = [s for s in graph._picture.sliders if s["letter"] != "L"]
         if self.country:
             graph._picture.places, graph._picture.source = _places(), f"Data: {PENN}"
         return graph
@@ -369,6 +444,8 @@ class Production(Typed):
                 raise ValueError(
                     "A real country counts in shares of the United States, so compare it with other countries."
                 )
+        if not self.country and not all(m._as_taught() for m in (self, *others)):
+            return super().compare(*others)  # the two parts multiply only with the equation of the book
         table = pd.DataFrame(
             {
                 "income gap": [clean(self.y / o.y) for o in others],
@@ -447,7 +524,11 @@ class Production(Typed):
         for name, a, b, gap in zip(names, skill, tools, gaps):
             right = calc("+", calc("most", calc("log2", a), 0), calc("most", calc("log2", b), 0))
             d.note(right, name, words("<b>", digits(gap), "</b>"), xanchor="left", xshift=8)
-        ticks = list(range(-2, far + 1))
+        lefts = [calc("-", calc("+", calc("least", calc("log2", a), 0), calc("least", calc("log2", b), 0)), 0.2) for a, b in zip(skill, tools)]  # fmt: skip
+        least: object = -1.2  # bars that go to the left stay inside the picture
+        for one in lefts:
+            least = calc("least", least, one)
+        ticks = list(range(-9, far + 1))
         d.layout |= {
             "barmode": "relative",
             "uniformtext": {"mode": "hide", "minsize": 9},
@@ -457,7 +538,7 @@ class Production(Typed):
         d.layout["margin"] = d.layout["margin"] | {"r": 24, "t": 36}
         d.layout["xaxis"] = axis(
             "Times as high (each step is a doubling)",
-            range=[-1.2, far],
+            range=[least, far],
             tickvals=ticks,
             ticktext=[_ratio(t) for t in ticks],
         )
@@ -485,7 +566,7 @@ class Production(Typed):
         d, table = Drawing(self), data("production")
         ticks = [1 / 64, 1 / 16, 1 / 4, 1]
         ends = [0.009, 3.2]
-        d.line(ends, ends, INK, dash="dash", width=1.8)
+        d.line(ends, ends, INK, dash="dot", width=1.8)
         d.note(float(np.log10(0.05)), float(np.log10(0.04)), "prediction = actual income", xanchor="left")
         me = (table.index == self.place).tolist()
         for chosen, color, size in ((False, GRAY, 8), (True, BLUE, 13)):
@@ -581,13 +662,20 @@ def production(
     A real country:     pm.production(country="India")
     Two countries:      pm.production(country="United States", other="India").plot()
 
+    pm.production(k=8).plot("shares")                who earns the output?
+    pm.production(K=800, L=100).plot("output")       output, and one more tool or person
+    pm.production(K=800, L=100).plot("extra")        what does each of the first tools add?
+    pm.production(K=800, L=100).plot("markets")      the rent of a tool and the wage of a person
+    pm.production(k=8).plot("world", country="Peru")    real countries beside the model
+
     A: productivity
     k: tools per person
     K: number of tools
     L: number of people
     name: the name of the economy in tables and graphs. Without a name, it is Islandia.
     country: a country of pm.data("production"). Its income and tools are shares of the United States,
-        and its productivity follows from them: A = y / k^(1/3).
+        and its productivity follows from them: A = y / k^(1/3). So A is everything that tools do not explain: also
+        how many people work, their years at school, and oil or other gifts of nature.
     other: a second country, to compare with the first one
     """
     if other is not None and country is None:
@@ -626,7 +714,7 @@ def production(
     else:
         tools = given["K"] if K is not None else clean(given["k"] * given["L"])
         numbers = {"A": given["A"], "K": tools, "L": given["L"]}
-        equations = ["Y = A K^(1/3) L^(2/3)", "r = 1/3 × Y / K", "w = 2/3 × Y / L", "k = K / L", "y = A k^(1/3)"]
+        equations = ["Y = A K^(1/3) L^(2/3)", "r = 1/3 × Y / K", "w = 2/3 × Y / L", "k = K / L", "y = Y / L"]
         made = Production(_write(numbers, equations), name)
     made._note = note
     return made

@@ -38,6 +38,8 @@ website:
         menu:
           - text: "Data"
             file: data.qmd
+          - text: "Graphs and tables"
+            file: graphs-and-tables.qmd
           - text: "How to write an equation"
             file: equations.qmd
           - text: "Graphs of the book Macro 102"

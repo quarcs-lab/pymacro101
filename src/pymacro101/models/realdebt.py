@@ -111,7 +111,7 @@ def _lines(country: str, other: str | None, groups: bool = False) -> Graph:
         lines.append((other, _row(d[other]), INK))
     most = max([0.0, *(max(v for v in row if v is not None) for _, row, _ in lines)])
     top = pick(me, [round((1.42 if groups else 1.22) * max(float(d[c].max()), most, 60.0), 1) for c in names])
-    paper.line([years[0], years[-1]], [100, 100], QUIET, "", width=1.4, dash="dash")
+    paper.line([years[0], years[-1]], [100, 100], QUIET, "", width=1.4, dash="dot")
     for text, row, color in lines:
         paper.line(years, row, color, f"{text}<br>%{{x}}: %{{y:.1f}} percent of output", width=2)
     paper.line(years, shown, BLUE, "%{x}<br>debt: %{y:.1f} percent of output", width=3)

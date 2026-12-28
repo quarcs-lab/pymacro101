@@ -101,7 +101,7 @@
       for (let t = 0; t <= years; t++) {
         for (const [letter, p] of Object.entries(this.model.plan)) {
           if (p.letters) now[letter] = t >= 1 && t <= p.letters.length ? numbers[p.letters[t - 1]] : p.rest;   // a decision each year
-          else if (p.years) now[letter] = t in p.years ? p.years[t] : p.rest;
+          else if (p.years) now[letter] = t in p.years ? p.years[t] : p.rest === null ? now[letter] : p.rest;   // a stock goes on from its new number
           else now[letter] = t >= number(p.first) && t <= number(p.last) ? numbers[letter] : number(p.rest);
         }
         const v = this.run({ ...now });
@@ -129,8 +129,9 @@
 
   class Scene {
     constructor(model, before, state) {           // `before` has other equations, or it is the same model
-      this.engine = new Engine(model); this.before = before ? new Engine(before) : this.engine; this.state = state;
+      this.engine = new Engine(model); this.before = before ? new Engine(before) : this.engine; this.state = state; this.also = []; this.sizes = null; this.found = null;
     }
+    at(state) { return Object.assign(Object.create(Scene.prototype), { engine: this.engine, before: this.before, state, also: [], sizes: null, found: new Map(), kinds: this.kinds }); }
     moved(letters) {
       const { now, start } = this.state;
       return (letters === "any" ? Object.keys(now) : letters)
@@ -154,7 +155,14 @@
       } else v = this.engineOf(r).run(numbers);
       return Object.keys(free).length ? { ...v, ...free } : v;
     }
-    resolve(r) {
+    resolve(r) {                                  // in the steps each recipe is worked out once for each scene
+      if (!this.found || !isRecipe(r)) return this.work(r);
+      if (this.found.has(r)) return this.found.get(r);
+      const x = this.work(r);
+      if (x === null || typeof x !== "object" || (Array.isArray(x) && (x[0] === null || typeof x[0] !== "object"))) this.found.set(r, x);
+      return x;
+    }
+    work(r) {
       if (Array.isArray(r)) return r.map((x) => this.resolve(x));
       if (!isRecipe(r)) {
         if (r === null || typeof r !== "object") return r;
@@ -162,6 +170,14 @@
       }
       switch (r.$) {
         case "value": return clean(value(r.of, this.lookup(r)));
+        case "spot": {                            // a place on a line for its name: it moves along the line when the line would leave the picture
+          const height = (x) => clean(value(r.line.of, this.lookup({ ...r.line, at: { [r.x]: x } })));
+          const [low, high] = this.resolve(r.ends), [least, most] = this.resolve(r.inside);
+          let place = this.resolve(r.place);
+          const climb = (height(high) - height(low)) / (high - low), y = height(place);
+          if (Math.abs(climb) > 1e-6) place += (Math.min(most, Math.max(least, y)) - y) / climb;
+          return r.part ? height(place) : clean(place);
+        }
         case "sweep": {
           let xs = r.in;
           if (!xs) {
@@ -180,6 +196,7 @@
         case "pick": return this.resolve((isRecipe(r.from) ? this.resolve(r.from) : r.from)[Math.round(this.resolve(r.by))]);
         case "calc": {
           const a = this.resolve(r.a);
+          if (!("b" in r) && (r.do === "max" || r.do === "min") && !Array.isArray(a)) return a;
           if (!("b" in r)) return Array.isArray(a) && (r.do === "round" || r.do === "log2" || r.do === "size" || r.do === "root") ? a.map(ONE[r.do]) : ONE[r.do](a);
           const b = this.resolve(r.b), f = TWO[r.do];
           if (r.do === "where") return b[a.indexOf(ONE.max(a))]; // the place in b where the list a has its highest value
@@ -187,9 +204,11 @@
           return Array.isArray(b) ? b.map((y) => f(a, y)) : f(a, b);
         }
         case "level": {                           // an axis that stays, and grows in steps when it has to
-          const need = this.resolve(r.for);
-          for (let ten = 1; ten < 1e12; ten *= 10) for (const f of LEVELS) if (r.base * f * ten >= need) return r.base * f * ten;
-          return r.base;
+          if (this.sizes && this.sizes.has(r)) return this.sizes.get(r);
+          const keep = (x) => { if (this.sizes) this.sizes.set(r, x); return x; };
+          const need = this.also.length ? Math.max(...this.also.map((s) => s.resolve(r.for))) : this.resolve(r.for);   // room for all steps of a change
+          for (let ten = 1; ten < 1e12; ten *= 10) for (const f of LEVELS) if (r.base * f * ten >= need) return keep(r.base * f * ten);
+          return keep(r.base);
         }
         case "words": return r.parts.map((p) => (typeof p === "string" ? p : this.said(this.resolve(p)))).join("");
         case "labels": return this.resolve(r.of).map((x) => r.before + this.said(x) + r.after);
@@ -199,7 +218,7 @@
         }
         case "when": return this.resolve(this.moved(r.moved).length ? r.then : r.else);
         case "if": return this.resolve(this.resolve(r.test) > 0 ? r.then : r.else);
-        case "name": return r.start ? this.state.startName : r.article ? this.state.the : this.state.name;
+        case "name": return "or" in r && !this.state.named ? r.or : r.start ? this.state.startName : r.article ? this.state.the : this.state.name;
         default: throw new Error("unknown recipe " + r.$);
       }
     }
@@ -220,6 +239,7 @@
       const outcomes = s.outcomes.map((o) => ({ words: o.words, plain: o.plain, many: o.many, now: this.resolve(o.now), start: this.resolve(o.start) }));
       const tell = (s.tell || []).map((t) => this.resolve(t));
       if (outcomes.some((o) => !Number.isFinite(o.now)) || tell.some((t) => t.includes("?"))) return [...said, "The model has no answer for these numbers. Move a slider back."].join(" ");
+      const news = s.new ? [s.new] : [];         // the sentence compares with the old equation, so this is a cause too
       const both = [...inputs.map((i) => [start[i.letter], now[i.letter]]), ...outcomes.map((o) => [o.start, o.now])];
       if (outcomes.length || tell.length) {
         if (outcomes.length && !tell.length && s.speak === "times" && both.every(([a, b]) => a > 0 && b > 0)) {
@@ -227,30 +247,198 @@
             const r = b / a, is = (x) => Math.abs(r - x) < 0.0005 * x;
             if (is(1)) return "the same " + words;
             if (is(0.5)) return "half the " + words;
+            if (r >= 0.995 && r < 1.005) return "almost the same " + words;   // and not "1 times the income"
             if (r < 0.995) return show(100 * r >= 1 ? Math.floor(100 * r + 0.5) : 100 * r) + " percent of the " + words;
             return (is(2) ? "twice" : show(r) + " times") + " the " + words;
           };
           const than = this.state.named ? " of " + this.state.startThe : "";
-          said.push("With " + join(inputs.map((i) => times(start[i.letter], now[i.letter], i.words))) + ", " + this.state.the + " has "
+          said.push("With " + join(news.concat(inputs.map((i) => times(start[i.letter], now[i.letter], i.words)))) + ", " + this.state.the + " has "
             + join(outcomes.map((o) => times(o.start, o.now, o.words))) + than + (s.late || "") + ".");
         } else {
           const goes = (a, b, many) => (Math.abs(b - a) < 0.0005 * Math.max(1, Math.abs(a)) ? (show(a) !== show(b) ? "hardly change" + (many ? "" : "s") + " (" + show(b) + ", not " + show(a) + ")" : (many ? "stay at " : "stays at ") + show(b))
             : this.state.named ? (many ? "are " : "is ") + show(b) + " instead of " + show(a) : (b > a ? "rise" : "fall") + (many ? "" : "s") + " from " + show(a) + " to " + show(b));
-          said.push("With " + join(inputs.map((i) => i.said ? i.said[now[i.letter]] : i.letter + " = " + show(now[i.letter]) + " instead of " + show(start[i.letter]))) + ", "
+          said.push("With " + join(news.concat(inputs.map((i) => i.said ? i.said[now[i.letter]] : i.letter + " = " + show(now[i.letter]) + " instead of " + show(start[i.letter])))) + ", "
             + join(tell.length ? tell : outcomes.map((o) => o.plain + " " + goes(o.start, o.now, o.many))) + ".");
         }
       }
       for (const n of s.notes) if (this.moved(n.moved).length) said.push(this.resolve(n.text));
       return said.filter(Boolean).join(" ");
     }
-    equation(html) {                              // the letters of the equation become the numbers of now
+    equation(html, free) {                        // the letters of the equation become the numbers of now
+      if (free) html = html.replace(/ = \u27e6![^\u27e7]+\u27e7$/, "");   // the equation of a whole line: letters on the axes stay letters
       const v = this.state.year === null ? this.engine.run(this.state.now) : this.engine.path(this.state.now, this.state.year)[this.state.year];
       const changed = this.moved("any");
       return html.replace(/\u27e6(!?)(.+?)\u27e7/g, (_, last, i) => {
+        if (free && (free.includes(i) || !(i in this.state.now))) return "<i>" + i + "</i>";
         const s = show(v[i]);
         return "<b" + (changed.includes(i) ? ' class="moved ' + (this.kinds[i] || "") + '"' : "") + ">" + (s[0] === "\u2212" && !last ? "(" + s + ")" : s) + "</b>";
       });
     }
+  }
+
+  // The equations of four pictures: a card for each picture, and every number stands below its letter ------------
+  class Cards {
+    constructor(page, scene, box, later) {
+      const e = (tag, more, parent) => { const made = Object.assign(document.createElement(tag), more); parent.appendChild(made); return made; };
+      this.scene = scene; this.last = page.clock.last; this.holes = []; this.cards = []; this.wide = ""; this.turn = 0; this.seen = null;
+      this.key = e("p", { className: "key" }, box);
+      e("b", { textContent: "Orange" }, this.key);
+      this.key.append(" numbers are the orange points of this year. ");
+      e("b", { className: "new", textContent: "Green" }, this.key);
+      this.key.append(" letters are what changed.");
+      const points = page.cards.flatMap((c) => c.rows.filter((r) => r.point).map((r) => r.name).concat(c.also));
+      const stack = (parent, top, bottom, hole) => {
+        const both = e("span", { className: "stack" + (hole && points.includes(hole.i) ? " point" : "") + (hole && hole.up ? " up" : "") }, parent);
+        const letter = e("i", { textContent: top }, both), number = e("b", { textContent: bottom }, both);
+        if (hole) this.holes.push({ ...hole, both, letter, number });
+      };
+      const grid = e("div", { className: "cards" }, box);
+      for (const c of page.cards) {
+        const card = e("section", { className: "card at" + c.n + (c.label.length > 1 ? " two" : "") }, grid);
+        const head = e("h2", {}, card);
+        e("span", { className: "ring", textContent: c.label }, head);
+        head.append(c.title);
+        const said = e("p", { className: "said", hidden: true }, card);
+        if (c.rows[0].who) e("span", { className: "who", textContent: c.rows[0].who }, head);
+        const rows = c.rows.map((r, k) => {
+          const row = e("div", { className: "equation" + (r.small ? " small" : "") }, card);
+          if (r.who && k) e("span", { className: "who", textContent: r.who }, row);
+          const line = e("div", { className: "line" }, row);
+          const left = e("span", { className: "left" }, line);
+          stack(left, r.name, "", { i: r.name, of: r.of[r.name], result: true });
+          stack(left, " = ", " = ");
+          const right = e("span", { className: "right" }, line);
+          for (const t of r.terms) {
+            const term = e("span", { className: "term" }, right);
+            for (const s of t) {
+              if (s.i) stack(term, s.i, "", { i: s.i, by: (r.by || {})[s.i], of: r.of[s.i], up: s.up, places: r.places });
+              else if (s.quiet) stack(term, " ", s.quiet);
+              else stack(term, s.sign, s.sign, s.up ? { up: true } : null);
+            }
+          }
+          return { row, small: !!r.small };
+        });
+        if (c.means) e("p", { className: "means", textContent: c.means }, card);
+        const made = { n: c.n, both: c.label.length > 1, card, said, rows, open: false };
+        made.more = e("button", { type: "button", hidden: true, textContent: "Show the smaller equations" }, card);
+        made.more.addEventListener("click", () => { made.open = true; later(); });
+        this.cards.push(made);
+      }
+      this.holes = this.holes.filter((h) => h.i);
+    }
+    text(h, v) {
+      const { now } = this.scene.state, fixed = h.of === undefined && h.i in now && !(h.i in this.scene.engine.model.moves);
+      const x = h.of !== undefined ? this.scene.resolve(h.of) : v[h.i], ten = 10 ** (h.places || 2);
+      const s = show(fixed ? x : Math.round(x * ten) / ten, h.places && !h.result ? h.places : undefined);   // a result has two decimals
+      return s[0] === "\u2212" && !h.result ? "(" + s + ")" : s;
+    }
+    // `shown` are the pictures that are open, `fresh` is the newest one with its sentence, and `short` leaves out the small lines
+    update(shown, fresh, sentence, short, playing) {
+      const { state, engine } = this.scene, now = JSON.stringify(state.now);
+      if (this.wide !== now) {                    // room for the longest number of all years: nothing jumps while the years pass
+        this.wide = now;
+        const year = state.year, all = engine.path(state.now, this.last), most = this.holes.map(() => 1);
+        for (let t = 0; t <= this.last; t++) { state.year = t; this.holes.forEach((h, k) => { most[k] = Math.max(most[k], this.text(h, all[t]).length); }); }
+        state.year = year;
+        this.holes.forEach((h, k) => { h.number.style.minWidth = most[k] * 0.56 + "em"; });
+      }
+      const v = engine.path(state.now, state.year)[state.year], moved = this.scene.moved("any");
+      const flash = this.seen !== null && this.seen !== now && !playing;   // after a slider: show where the new number arrives
+      if (flash) this.turn = 1 - this.turn;
+      for (const h of this.holes) {
+        const s = this.text(h, v), old = h.number.textContent;
+        if (s !== old) h.number.textContent = s;
+        h.both.classList.toggle("moved", moved.includes(h.by || h.i));   // `by` is the slider behind a letter
+        for (const k of [0, 1]) h.number.classList.toggle("new" + k, flash && s !== old && k === this.turn);
+      }
+      this.seen = now;
+      this.key.hidden = !shown.length;
+      for (const c of this.cards) {
+        c.card.hidden = !(shown.includes(c.n) || (c.both && shown.includes(2)));
+        c.card.classList.toggle("fresh", c.n === fresh);
+        c.said.hidden = c.n !== fresh || !sentence;
+        c.said.textContent = c.said.hidden ? "" : sentence;
+        c.more.hidden = !short || c.open || !c.rows.some((r) => r.small);
+        for (const r of c.rows) r.row.hidden = short && r.small && !c.open;   // a phone keeps the sliders near the pictures
+      }
+    }
+  }
+
+  // The page writes a part that the steps use many times once: here each part gets its places back.
+  function shared(page) {
+    if (!page.steps || !page.steps.parts) return;
+    const { of, parts, open } = page.steps, found = [];
+    const fill = (x) => {
+      if (x === null || typeof x !== "object") return x;
+      if (x.$ === "=") return found[x.n];
+      if (Array.isArray(x)) return x.map(fill);
+      for (const k of Object.keys(x)) x[k] = fill(x[k]);
+      return x;
+    };
+    for (const p of parts) found.push(fill(p));
+    page.steps = { ...fill(of), open };
+  }
+
+  // One change in small steps: a line shifts, and the economy moves along the other line --------------
+  // Each step has a scene of its own. When two lines changed, the second one waits until the first one is told.
+  function walk(page, scene) {
+    shared(page);
+    const s = page.steps, { now, named } = scene.state, start = { ...scene.state.start };
+    if (!s || page.before || named || !(scene.resolve(s.able) > 0)) return [];
+    const changed = scene.moved("any"), known = [...s.rounds.flatMap((r) => r.letters), ...s.quiet];
+    if (changed.some((i) => !known.includes(i))) return [];
+    for (const i of s.quiet) if (i in now) start[i] = now[i];
+    const poses = [], active = s.rounds.filter((r) => r.letters.some((i) => changed.includes(i))), final = s.rounds[s.rounds.length - 1];
+    let before = { ...start };
+    for (const r of active) {
+      const after = { ...before };
+      for (const i of r.letters) if (i in now) after[i] = now[i];
+      poses.push([r, after, s.since ? { ...start } : before]);
+      before = after;
+    }
+    if (active.length && final.whole) poses.push([final, before, { ...start }]);
+    const at = (now_, start_) => scene.at({ ...scene.state, now: now_, start: start_, year: s.year === null ? scene.state.year : s.year });
+    const made = poses.map(([r, after, old]) => ({ r, scene: at(after, old), old: at(old, old) })), calm = at({ ...start }, { ...start });
+    const every = [calm, ...made.flatMap((m) => [m.scene, m.old])], sizes = new Map();
+    for (const x of every) { x.also = every; x.sizes = sizes; }
+    const found = [{ step: s.first, scene: calm, old: calm, name: calm.resolve(s.first.name), text: calm.resolve(s.first.text) }];
+    made.forEach(({ r, scene: here, old }, n) => {
+      const last = n === active.length - 1, years = {};   // a dynamic model goes on after the first year: the same numbers, seen some years later
+      for (const step of r.steps) {
+        const t = step.year, x = t === undefined ? here : (years[t] = years[t] || Object.assign(here.at({ ...here.state, year: t }), { also: every, sizes }));
+        if ("if" in step && !(x.resolve(step.if) > 0)) continue;
+        const text = [n ? step.again : "", step.text, last ? step.last : step.more].map((i) => (i ? x.resolve(i) : "")).join(" ").trim().replace(/ +/g, " ");
+        found.push({ step, scene: x, old, name: x.resolve(step.name), text });
+      }
+    });
+    return found;
+  }
+  function stepped(page, { step, scene, old }) {   // the lines, the layout, and the key of one step
+    const both = (list, k, hidden) => list.map((x, i) => (step[hidden].includes(i) ? null : (step[k].includes(i) ? old : scene).resolve(x)));
+    const data = page.data.map((t, i) => { const d = (step.old.includes(i) ? old : scene).resolve(t); if (step.hide.includes(i)) d.visible = false; return d; });
+    const { annotations, ...rest } = page.layout, layout = scene.resolve(rest);
+    layout.annotations = [...both(annotations || [], "old_notes", "hide_notes").filter(Boolean), ...scene.resolve(step.notes)];
+    for (const [name, shape] of Object.entries(page.layout)) if (name.slice(1, 5) === "axis" && shape.range) {
+      const ends = scene.also.map((x) => x.resolve(shape.range));   // the picture keeps its size in all steps
+      layout[name].range = [Math.min(...ends.map((e) => e[0])), Math.max(...ends.map((e) => e[1]))];
+    }
+    data.push(...scene.resolve(step.add));
+    return { data, layout, legend: finish(data, layout, scene.resolve(page.legend || [])) };
+  }
+  function alone(data, layout, panel) {            // one of two pictures gets the whole width
+    for (const t of data) if ((t.xaxis || "x") !== "x" + panel) t.visible = false;
+    layout.annotations = layout.annotations.filter((a) => a.xref === "x" + panel);
+    layout.plot_bgcolor = "rgba(0,0,0,0)";         // the white ground of the hidden picture must not cover this one
+    for (const name of Object.keys(layout)) if (name.slice(1, 5) === "axis") {
+      if (name.slice(5) === panel) layout[name].domain = [0, 1]; else layout[name].visible = false;
+    }
+  }
+
+  // The last step: a name stands only beside a line that is in the picture, and the key explains only what is there.
+  function finish(data, layout, legend) {
+    const there = (i) => data[i].visible !== false;
+    for (const a of layout.annotations || []) if ("of" in a) { a.visible = there(a.of); delete a.of; }
+    return legend.filter((l) => (l.traces || []).some(there) || l.show);
   }
 
   // A ratio scale: equal steps up are equal percentages.
@@ -268,6 +456,26 @@
     return layout;
   }
 
+  // Four pictures, one after the other ---------------------------------------------------------
+  const panelOf = (axis) => +(String(axis || "x").slice(1) || 1);
+  const panelOfNote = (a) => (/^x\d* domain$|^x\d*$/.test(a.xref) ? panelOf(a.xref.split(" ")[0]) : 0);  // 0: it belongs to all of them
+  function only(data, layout, shown, large, covers) {   // `shown` pictures stay, `large` fills the whole place, and a cover asks about the others
+    const all = [1, 2, 3, 4], name = (letter, n) => letter + "axis" + (n === 1 ? "" : n);
+    for (const t of data) if (!shown.includes(panelOf(t.xaxis))) t.visible = false;
+    layout.annotations = (layout.annotations || []).filter((a) => !panelOfNote(a) || shown.includes(panelOfNote(a)) || (!large && / domain$/.test(a.xref)));
+    layout.shapes = [];
+    if (large) layout.plot_bgcolor = "rgba(0,0,0,0)";      // the white ground of a hidden picture must not cover the large one
+    for (const n of all) {
+      const x = layout[name("x", n)], y = layout[name("y", n)], ref = n === 1 ? "" : n;
+      if (large === n) { x.domain = [0, 1]; y.domain = [0, 1]; }
+      if (shown.includes(n)) continue;
+      x.visible = y.visible = false;
+      if (large) continue;
+      layout.shapes.push({ type: "rect", xref: "x" + ref + " domain", yref: "y" + ref + " domain", x0: 0, x1: 1, y0: 0, y1: 1, fillcolor: "#f4f6f9", line: { color: "#c9c9c9", width: 1, dash: "dot" } });
+      layout.annotations.push({ xref: "x" + ref + " domain", yref: "y" + ref + " domain", x: 0.5, y: 0.5, showarrow: false, text: covers[n - 1], font: { color: "#595959", size: 14 } });
+    }
+  }
+
   // The page ---------------------------------------------------------------------------------
   function start(page, P) {
     const byId = (id) => document.getElementById(id), chart = byId("chart");
@@ -276,7 +484,12 @@
     scene.kinds = Object.fromEntries(page.sliders.map((c) => [c.letter, c.kind]));
     byId("source").textContent = page.source;
     const rows = [];
-    let waiting = false, narrow = null, scales = null;
+    let waiting = false, narrow = null, scales = null, timer = null, stop = () => {};
+    const guide = page.guide || null, panels = "xaxis4" in page.layout;
+    shared(page);
+    let told = page.steps && page.steps.open ? 0 : null;     // the number of the step that is told, or null for the usual graph
+    let step = guide ? 0 : null, chosen = null, large = 0, links = null;   // step 0 is the question, 1 to 4 open the pictures, 5 is the answer, null has no guide
+    const brief = !!guide && guide.steps.length === 1;      // a second question opens all four pictures at once
     if (page.ratio) {
       const row = make("label", { className: "scale" }, byId("scales"));
       scales = make("input", { type: "checkbox", checked: page.ratio === "on" }, row);
@@ -286,16 +499,27 @@
 
     function draw() {
       waiting = false;
-      byId("title").textContent = scene.resolve(page.title);
+      byId("title").textContent = guide && step !== null ? guide.question : scene.resolve(page.title);
       byId("story").textContent = scene.story(page.story);
-      byId("equations").innerHTML = page.equations.map((e) => "<div>" + scene.equation(e) + "</div>").join("");
+      if (guide) lead();
+      const way = page.steps ? walk(page, scene) : [], one = tell(way);   // one step of a change, or nothing in the usual graph
+      const here = one ? one.scene : scene, free = one && !["start", "end"].includes(one.step.kind) ? page.steps.free : null;
+      if (!cards) byId("equations").innerHTML = page.equations.map((e) => "<div>" + here.equation(e, free) + "</div>").join("");
       const small = document.body.clientWidth < 560;
-      const data = scene.resolve(page.data);
-      const layout = scales && scales.checked ? ratio(scene.resolve(page.layout), data) : scene.resolve(page.layout);
+      const drawn = one ? stepped(page, one) : null;
+      const data = drawn ? drawn.data : scene.resolve(page.data);
+      const layout = drawn ? drawn.layout : scales && scales.checked ? ratio(scene.resolve(page.layout), data) : scene.resolve(page.layout);
+      if (guide && guide.later && step !== null && step < 5) {      // the story does not tell its end before Play: the lines grow with the years
+        for (const i of guide.later.lines) for (const k of ["x", "y"]) data[i][k] = data[i][k].slice(0, state.year + 1);
+        layout.annotations = layout.annotations.filter((_, i) => !guide.later.notes.includes(i));
+      }
+      const legend = drawn ? drawn.legend : finish(data, layout, scene.resolve(page.legend));
+      if (drawn && page.steps.panel !== null) alone(data, layout, page.steps.panel);
+      if (page.legend.length || page.moves.length) lines(legend);
       layout.autosize = true;
       layout.height = page.height;
       if (small) {
-        layout.margin = { ...layout.margin, l: 48, r: Math.min(layout.margin.r, 78) };
+        layout.margin = { ...layout.margin, l: 48, r: Math.min(layout.margin.r, 96) };
         layout.font = { ...layout.font, size: 12 };
         for (const a of ["xaxis", "xaxis2"]) {    // a long title gets two lines
           const t = layout[a] && layout[a].title.text;
@@ -304,24 +528,197 @@
           layout[a].title.text = t.slice(0, cut) + "<br>" + t.slice(cut + 1);
           layout.margin.b += 16;
         }
-        if (layout.xaxis2) {                      // two graphs side by side stand below each other on a phone
+        if (layout.xaxis4) {                      // four small graphs keep their places, and the sliders stay near
+          layout.margin = { ...layout.margin, l: 28, r: 20 };
+          layout.height = page.height * 0.84;
+        }
+        else if (layout.xaxis2 && !(drawn && page.steps.panel !== null)) {                 // two graphs side by side stand below each other on a phone
           layout.xaxis.domain = [0, 1]; layout.xaxis2.domain = [0, 1];
           layout.yaxis.domain = [0.58, 1]; layout.yaxis2.domain = [0, 0.42];
           layout.height = page.height * 1.6;
         }
       }
+      chart.hidden = step === 0;
+      if (panels) {
+        const now = step !== null && step > 0 && step < 4 ? step : 0;
+        const one = small && (now || (step === null && large));      // on a phone, one picture gets the whole width
+        if (one) { only(data, layout, [one], one, []); layout.height = 330; layout.margin = { ...layout.margin, t: 50 }; }
+        else if (now) only(data, layout, [1, 2, 3, 4].slice(0, now), 0, guide.covers);
+        for (const a of layout.annotations || []) if (small && !one && (a.name || "").startsWith("short:")) a.text = a.name.slice(6);   // a small picture has room for one word
+        for (const e of byId("moves").children) e.hidden = !!one && +e.dataset.n !== one;
+        closer(small && step === null && !page.chain.length);
+        strip(small, step === null ? large : step < 4 ? step : 0);
+        if (cards) {                              // the same pictures, and their equations below them
+          const quiet = step === 4 && (timer || state.year !== first.year), fresh = step !== null && step < 5 && !quiet ? step : 0;
+          const told = fresh && !brief ? guide.steps[fresh - 1].read : "";
+          cards.update(one ? [one] : now ? [1, 2, 3, 4].slice(0, now) : step === 0 ? [] : [1, 2, 3, 4], fresh, told ? scene.resolve(told) : "", small && !one, !!timer);
+        }
+      }
       chart.style.height = layout.height + "px";
       if (narrow !== null && narrow !== small) P.purge(chart);
       narrow = small;
-      P.react(chart, data, layout, { responsive: true, displayModeBar: false, scrollZoom: false });
+      if (step !== 0) P.react(chart, data, layout, { responsive: true, displayModeBar: false, scrollZoom: false });
       for (const row of rows) row.update();
-      const home = first.named ? first.now : first.start;
-      byId("reset").disabled = state.year === first.year && Object.keys(home).every((i) => home[i] === state.now[i]);
+      byId("story").hidden = !!one; if (one) byId("moves").hidden = true;
+      byId("reset").disabled = !timer && state.year === first.year && state.name === first.name && (!scales || scales.checked === (page.ratio === "on"))
+        && Object.keys(first.now).every((i) => first.now[i] === state.now[i]);
       fit();
+    }
+    // How to read the lines: every mark of the pictures, and what each line did
+    function lines(shown) {
+      const legend = byId("legend"), moves = byId("moves"), changed = scene.moved("any").length > 0;
+      legend.hidden = step === 0 || !page.legend.length; moves.hidden = !page.moves.length || (panels && !changed) || (step !== null && step < 5 && !(step === 4 && (timer || state.year !== first.year)));
+      legend.replaceChildren(); moves.replaceChildren();
+      for (const l of shown) if (!l.n || !(step !== null && step < 4 && l.n > step)) {
+        const one = make("span", {}, legend), mark = make("i", { className: "mark " + (l.mark === "ring" ? "hollow" : l.mark) }, one);
+        mark.style.color = l.color; one.append(l.text);
+      }
+      if (!changed && !panels) { moves.append("Move a slider. Then you read here what each line does."); return; }
+      const told = {}, same = page.moves.map((m) => scene.resolve(m.text));
+      if (panels && same.length > 1 && same[0].startsWith("the line and the point are") && same.every((t) => t === same[0])) {
+        const where = [...new Set(page.moves.map((m) => m.n))];
+        make("p", { textContent: "In " + (where.length > 1 ? "graphs " : "graph ") + where.join(" and ") + ", all lines and points are where they would be without the change." }, moves);
+        return;
+      }
+      for (const m of page.moves) (told[m.n] ||= []).push(m);
+      for (const [n, all] of Object.entries(told)) {
+        const row = make("p", {}, moves);
+        row.dataset.n = n;
+        if (panels) row.append("Graph " + n + ". ");
+        for (const m of all) { const name = make("b", { textContent: m.name + ": " }, row); name.style.color = m.color; row.append(scene.resolve(m.text) + " "); }
+      }
+    }
+    // The guide: a question with a card for each picture, then one picture after the other, and the answer at the end
+    function lead() {
+      const cards = byId("cards"), box = byId("guide"), story = byId("story");
+      const quiet = step !== null && step < 5;
+      cards.hidden = step !== 0; box.hidden = byId("sliders").hidden = step === 0;
+      for (const e of [byId("scales"), byId("reset")]) e.hidden = quiet;
+      for (const e of byId("sliders").children) if (e !== byId("equations")) e.hidden = e.classList.contains("clock") ? step !== null && step < 4 : quiet;
+      // the next question comes after the new equation, and "press Play" comes before the years
+      const place = step !== null && step < 4 ? "sliders" : "closer";
+      if (box.place !== place) { byId(place).after(box); box.place = place; }
+      if (step === 0) { story.textContent = guide.ask; return; }
+      if (step === 4 && state.year >= page.clock.last && !timer) return go(5);
+      box.replaceChildren();
+      if (step === null) {
+        const again = make("button", { type: "button", className: "plain", textContent: brief ? "Ask me again" : "Tell the story again" }, box);
+        again.addEventListener("click", () => { home(); chosen = null; go(0); });
+        return;
+      }
+      if (step === 5) {
+        story.replaceChildren();
+        const mine = guide.choices[chosen];
+        const name = mine ? mine.name : "nobody";
+        make("b", { textContent: "You said: " + name + (/[.!?]$/.test(name) ? "" : ".") }, story);
+        story.append((mine && mine.reply ? " " + mine.reply + " " : " ") + scene.resolve(guide.end).trim());
+        make("p", { className: "ask", textContent: guide.after }, box);
+        return;
+      }
+      const now = guide.steps[brief ? 0 : step - 1], playing = timer || state.year !== first.year;
+      story.replaceChildren();
+      make("b", { textContent: now.title }, story);
+      story.append(step === 4 && playing ? scene.story(page.story) : scene.resolve(now.text));
+      if (!(step === 4 && playing)) make("p", { className: "ask", textContent: now.ask }, box);
+      if (step < 4) {
+        const next = make("button", { type: "button", className: "go", textContent: "Show graph " + (step + 1) }, box);
+        next.addEventListener("click", () => go(step + 1));
+        const skip = make("button", { type: "button", className: "plain", textContent: "Show all" }, box);
+        skip.addEventListener("click", () => go(null));
+      }
+    }
+    // The change step by step: the names and the words of all steps lie on top of each other, so nothing jumps after "Next"
+    function tell(way) {
+      const box = byId("tell");
+      box.hidden = !page.steps;
+      if (!page.steps) return null;
+      if (told !== null && !way.length) told = null;     // these numbers have no honest steps
+      box.replaceChildren();
+      const button = (text, act, more, parent) => { const b = make("button", { type: "button", textContent: text, ...more }, parent); b.addEventListener("click", act); return b; };
+      if (told === null) {
+        const row = make("div", { className: "offer" }, box), ready = way.length > 1;
+        button("Step by step", () => { stop(); told = 0; later(); }, { className: "go", disabled: !ready }, row);
+        make("span", { textContent: ready ? "See why the graph changed, one step after the other." : way.length || !page.steps.why ? "Move a slider first." : scene.resolve(page.steps.why) }, row);
+        return null;
+      }
+      told = Math.min(told, way.length - 1);
+      const texts = make("div", { className: "texts" }, box);
+      texts.setAttribute("aria-live", "polite");
+      way.forEach(({ step: s, name, text }, i) => {
+        const part = make("div", { className: "one" + (i === told ? " on" : "") }, texts);
+        make("span", { className: "tag " + s.kind, textContent: name }, part);
+        make("p", { textContent: text }, part);
+        if (s.rule) make("p", { className: "rule", textContent: s.rule }, part);
+      });
+      if (way.length === 1) make("p", { className: "rule", textContent: "Now move a slider, and then press Next." }, texts.children[0]);
+      const nav = make("div", { className: "nav" }, box), end = told === way.length - 1;
+      button("Back", () => { told -= 1; later(); }, { disabled: told === 0 }, nav);
+      if (end && way.length > 1) button("Again", () => { told = 0; later(); }, {}, nav);
+      else button("Next", () => { told += 1; later(); }, { className: "go", disabled: end }, nav);
+      make("span", { textContent: told + 1 + " of " + way.length }, nav);
+      button("Whole graph", () => { told = null; later(); }, { className: "plain" }, nav);
+      return way[told];
+    }
+    function go(n) {
+      const from = step;
+      step = n;
+      later();
+      if (n !== null && n > 0 && n < 5 && from !== n && byId("title").scrollIntoView) byId("title").scrollIntoView({ block: "nearest" });
+    }
+    if (guide) {
+      const cards = byId("cards"), pick_ = (i) => { chosen = i; go(brief ? 4 : 1); };
+      guide.choices.forEach((c, i) => {
+        const card = make("button", { type: "button" }, cards);
+        make("b", { textContent: i + 1 + ". " + c.name[0].toUpperCase() + c.name.slice(1) }, card);
+        if (c.watch) make("span", { textContent: c.watch }, card);
+        card.addEventListener("click", () => pick_(i));
+      });
+      if (guide.nobody) make("button", { type: "button", className: "wide", textContent: guide.nobody }, cards).addEventListener("click", () => pick_(4));
+    }
+    // One number for each picture. An arrow says: this result enters the next picture. On a phone, a tap opens the picture.
+    function strip(small, open) {
+      const box = byId("chain");
+      box.hidden = !page.chain.length || step === 0;
+      if (box.hidden) return;
+      if (!links) {
+        links = page.chain.map((c, i) => {
+          if (i) make("span", { className: "to", textContent: c.alone ? "" : "\u2192" }, box);
+          const link = make("button", { type: "button", className: "link" }, box), name = make("span", { className: "name" }, link);
+          make("b", { textContent: c.n }, name); name.append(" " + c.name);
+          const all = c.own.length ? make("span", { className: "own" }, link) : null;
+          const own = c.own.map((o) => { const one = make("span", {}, all), i_ = make("i", { textContent: o.name }, one); i_.style.color = o.color; return make("b", { className: "big" }, one); });
+          const big = c.now ? make("b", { className: "big" }, link) : null, old = c.old !== undefined ? make("span", { className: "old" }, link) : null;
+          link.addEventListener("click", () => { if (document.body.clientWidth >= 560 || step !== null) return; large = large === c.n ? 0 : c.n; later(); });
+          return { c, link, own, big, old };
+        });
+        links.tip = make("p", { className: "tip" }, box);
+      }
+      for (const { c, link, own, big, old } of links) {
+        const closed = step !== null && step < 4 && c.n > step;
+        link.classList.toggle("closed", closed); link.classList.toggle("fresh", step !== null && step < 4 && c.n === step); link.classList.toggle("on", small && step === null && open === c.n);
+        own.forEach((o, i) => { o.textContent = closed ? "?" : scene.resolve(c.own[i].now); });
+        if (big) big.textContent = closed ? "?" : scene.resolve(c.now);
+        if (old) old.textContent = closed ? "" : scene.resolve(c.old);
+      }
+      links.tip.hidden = !small || step !== null;
+      links.tip.textContent = large ? "Tap it again to see all four graphs." : "Tap a number to see its graph in large.";
+    }
+    function closer(on) {                         // on a phone: a larger look at one of the four pictures
+      const box = byId("closer");
+      box.hidden = !on;
+      if (!on || box.children.length) { [...box.children].forEach((e, i) => i && e.classList.toggle("on", large === i % 5)); return; }
+      make("span", { textContent: "Look closer:" }, box);
+      ["1", "2", "3", "4", "all"].forEach((t, i) => make("button", { type: "button", textContent: t }, box).addEventListener("click", () => { large = (i + 1) % 5; later(); }));
+      box.children[5].classList.toggle("on", true);
     }
     function later() { if (!waiting) { waiting = true; requestAnimationFrame(draw); } }
     function fit() {
-      try { if (window.frameElement) window.frameElement.style.height = document.body.scrollHeight + 6 + "px"; } catch (e) { /* a page of another address */ }
+      try {
+        if (!window.frameElement) return;
+        window.frameElement.style.height = document.body.scrollHeight + 6 + "px";
+        const colab = window.parent.google && window.parent.google.colab;      // Colab stops at 1000 pixels and adds a second scroll bar
+        if (colab && !fit.asked) { fit.asked = true; colab.output.setIframeHeight(0, true, { maxHeight: 5000 }); }
+      } catch (e) { /* a page of another address */ }
     }
     function make(tag, more, parent) { const e = Object.assign(document.createElement(tag), more); parent.appendChild(e); return e; }
 
@@ -358,7 +755,8 @@
       } });
     }
     let list = null;
-    function pick() { if (list && !page.places.stays) { list.value = ""; state.name = first.name; state.the = first.the; state.named = first.named; } }
+    function leave() { if (step === 5) step = null; }   // after the answer, the first move belongs to the student
+    function pick() { leave(); if (told !== null) told = 1; if (list && !page.places.stays) { list.value = ""; state.name = first.name; state.the = first.the; state.named = first.named; } }
     if (page.places) {
       const row = make("div", { className: "row place" }, byId("sliders"));
       make("label", { htmlFor: "place", textContent: page.places.label }, row);
@@ -368,20 +766,26 @@
       list.addEventListener("change", () => {
         if (list.value === "") return;
         const p = page.places.list[+list.value];
+        if (told !== null) told = 1;
         Object.assign(state.now, p.numbers); state.name = p.name; state.the = p.the; state.named = !page.places.stays; later();
       });
     }
-    let timer = null;
+    const four = panels;                            // a high picture: the years stand right below it, then the equations, and then the sliders
+    const cards = page.cards.length ? new Cards(page, scene, byId("equations"), later) : null;
+    if (cards) { byId("equations").className = "four"; if (document.body.classList) document.body.classList.add("four"); }
+    if (four) byId("sliders").prepend(byId("equations"));
     if (page.clock) {
       const row = make("div", { className: "row clock" }, byId("sliders"));
+      if (four) byId("sliders").prepend(row);
       const play = make("button", { type: "button", textContent: "\u25b6 Play" }, row);
       const range = make("input", { type: "range", min: page.clock.first || 0, max: page.clock.last, step: 1 }, row);
       const word = make("span", { className: "box" }, row);
       range.setAttribute("aria-label", page.clock.unit);
-      const stop = () => { clearInterval(timer); timer = null; play.textContent = "\u25b6 Play"; };
-      range.addEventListener("input", () => { stop(); state.year = +range.value; later(); });
+      stop = () => { clearInterval(timer); timer = null; play.textContent = "\u25b6 Play"; };
+      range.addEventListener("input", () => { stop(); leave(); told = null; state.year = +range.value; later(); });
       play.addEventListener("click", () => {
         if (timer) return stop();
+        leave(); told = null;
         if (state.year >= page.clock.last) state.year = page.clock.first || 0;
         play.textContent = "\u275a\u275a Stop";
         timer = setInterval(() => { state.year += 1; if (state.year >= page.clock.last) { state.year = page.clock.last; stop(); } later(); }, page.clock.pace);
@@ -424,11 +828,15 @@
         set(state.now[g.letters[state.year]]);
       } });
     }
-    byId("reset").addEventListener("click", () => {
-      Object.assign(state, first, { now: { ...(first.named ? first.now : first.start) } });
+    function home() {                              // the picture that the graph opened with, also when it opened with a change
+      stop();
+      Object.assign(state, first, { now: { ...first.now } });
       if (list) list.value = "";
+      if (scales) scales.checked = page.ratio === "on";
+      if (told !== null) told = 0;
       later();
-    });
+    }
+    byId("reset").addEventListener("click", () => { leave(); home(); });
     if (!page.sliders.length && !page.clock && !page.places && !page.game) byId("reset").hidden = true;
     draw();
     window.addEventListener("resize", later);
@@ -450,7 +858,7 @@
     }));
   }
 
-  const parts = { show, clean, value, ratio, Engine, Scene, load };
+  const parts = { show, clean, value, ratio, finish, walk, stepped, Engine, Scene, start, load };
   if (typeof module === "object" && module.exports) module.exports = parts;
   else { window.pymacro101 = parts; load(JSON.parse(document.getElementById("page").textContent)); }
 })();

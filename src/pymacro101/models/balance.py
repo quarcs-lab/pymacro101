@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pymacro101._draw import Drawing
 from pymacro101._live import Graph, calc, if_positive, level, when, words
-from pymacro101._look import ALONG, BLUE, GAP, GRAY, INK, SHIFT, axis
+from pymacro101._look import ALONG, BLUE, GAP, INK, SHIFT, axis
 from pymacro101._model import Model
 from pymacro101._say import minus, tenth
 from pymacro101._words import typed
@@ -64,7 +64,7 @@ class Balance(Model):
         d.data[-1]["marker"]["color"] = [BLUE, SHIFT, if_positive(nx, GAP, ALONG)]
         all_of = [s, i, nx, *olds]
         top = level(180, calc("*", calc("max", all_of), 1.2))
-        low = minus(level(40, calc("*", minus(calc("min", all_of)), 1.35)))
+        low = minus(level(40, calc("*", minus(calc("min", all_of)), 1.6)))
         d.layout["xaxis"] = axis("", showgrid=False, zeroline=False, tickangle=0)
         d.layout["yaxis"] = axis("Units in one year", range=[low, top], zerolinewidth=1.6)
         d.layout["margin"] |= {"r": 20, "b": 58}
@@ -85,7 +85,7 @@ class Balance(Model):
         change = when(
             "any",
             words(
-                if_positive(calc("-", more, SMALL), words(" The island has ", _units(more), " more of new tools than at the start."), if_positive(calc("-", minus(more), SMALL), words(" The island has ", _units(minus(more)), " less of new tools than at the start."), "")),
+                if_positive(calc("-", more, SMALL), words(" The island has ", _units(more), " more of new tools than before."), if_positive(calc("-", minus(more), SMALL), words(" The island has ", _units(minus(more)), " less of new tools than before."), "")),
                 if_positive(calc("-", less, SMALL), words(" It saves ", _units(less), " less."), if_positive(calc("-", minus(less), SMALL), words(" It saves ", _units(minus(less)), " more."), "")),
             ),
             "",
@@ -174,6 +174,13 @@ def uses_graph(name: str, now: dict[str, float]) -> Graph:
     under: dict[int, object] = {0: 0, 1: 0}
     thin: dict[int, list] = {0: [], 1: []}
     top = level(190, calc("*", calc("+", calc("+", only(families), only(minus(lack))), only(minus(nx))), 1.12))
+    was = [d.start(i) for i in ("F", "D", "NX", "I")]
+    was_parts = (only(was[0]), only(minus(was[1])), only(minus(was[2])), was[3], only(was[2]), only(was[1]), only(minus(was[0])))  # fmt: skip
+    old_under: dict[int, object] = {0: 0, 1: 0}
+    for (x, tall, *_), old in zip(parts, was_parts, strict=True):  # each part as it was, behind the column
+        d.frame([x], [old], [tall], [old_under[x]], [under[x]], width=0.98, visible=if_positive(calc("-", old, SMALL), True, False))  # fmt: skip
+        old_under[x], under[x] = calc("+", old_under[x], old), calc("+", under[x], tall)
+    under = {0: 0, 1: 0}
     for x, tall, text, color in parts:
         d.data.append({"type": "bar", "x": [x], "y": [tall], "base": [under[x]], "width": 0.9, "marker": {"color": color, "line": {"color": "white", "width": 2}}, "hovertemplate": f"{text}: %{{y:.4~g}} units<extra></extra>"})  # fmt: skip
         middle = calc("+", under[x], calc("/", tall, 2))
@@ -188,9 +195,11 @@ def uses_graph(name: str, now: dict[str, float]) -> Graph:
     d.layout["xaxis"] = axis("", range=[-0.55, 1.55], tickvals=[0, 1], ticktext=["who saves<br>or lends", "where it goes"], showgrid=False, zeroline=False, tickangle=0)  # fmt: skip
     d.layout["yaxis"] = axis("Units in one year", range=[0, top])
     d.layout["margin"] |= {"r": 20, "b": 58}
+    more = calc("-", d.now("T"), d.start("T"))  # with the same C, a tax does not reach the trade balance
+    taxed = when(["T"], if_positive(more, "They consume as before, so they pay the higher tax from their savings. ", "They consume as before, so they save all of the lower tax. "))  # fmt: skip
     told = words(
-        "Families save ", _units(families), ". ",
-        if_positive(calc("-", lack, SMALL), words("The government uses ", _units(lack), " more than its taxes. "), if_positive(calc("-", minus(lack), SMALL), words("The government saves ", _units(minus(lack)), " too. "), "The government uses exactly its taxes. ")),
+        if_positive(calc("-", families, SMALL), words("Families save ", _units(families), ". ", when(["C"], "", taxed)), if_positive(calc("-", minus(families), SMALL), words("Families use ", _units(minus(families)), " more than their income after taxes. "), "Families save nothing. ")),
+        if_positive(calc("-", lack, SMALL), words("The government uses ", _units(lack), " more than its taxes. "), if_positive(calc("-", minus(lack), SMALL), words("The government saves ", _units(minus(lack)), if_positive(calc("-", families, SMALL), " too. ", ". ")), "The government uses exactly its taxes. ")),
         "New tools take ", _units(d.now("I")), ". ",
         if_positive(calc("-", nx, SMALL), words("What is left, ", _units(nx), ", goes to other countries."), if_positive(calc("-", minus(nx), SMALL), words("This is more than the island saves, so ", _units(minus(nx)), " come from other countries."), "Nothing is left.")),
     )  # fmt: skip
@@ -207,7 +216,7 @@ def uses_graph(name: str, now: dict[str, float]) -> Graph:
 
 def tariff_graph(name: str, now: dict[str, float]) -> Graph:
     """Exports and imports, when a tariff keeps some goods away."""
-    rows = ["NX = Y − C − G − I", f"exports = {SOLD:g} − cut", "imports = exports − NX"]
+    rows = ["NX = Y − C − G − I", f"imports = max(0, {SOLD:g} − cut − NX)", "exports = imports + NX"]
     d = Drawing(_side(name, now | {"cut": 0.0}, rows))
     out, into, nx = (d.now(i) for i in ("exports", "imports", "NX"))
     olds = [d.start("exports"), d.start("imports"), d.start("NX")]
@@ -215,19 +224,22 @@ def tariff_graph(name: str, now: dict[str, float]) -> Graph:
     d.data[-1]["marker"]["color"] = [INK, ALONG, if_positive(nx, GAP, ALONG)]
     all_of = [out, into, nx, *olds]
     top = level(190, calc("*", calc("max", all_of), 1.2))
-    low = minus(level(40, calc("*", minus(calc("min", all_of)), 1.35)))
+    low = minus(level(40, calc("*", minus(calc("min", all_of)), 1.6)))
     d.layout["xaxis"] = axis("", showgrid=False, zeroline=False, tickangle=0)
     d.layout["yaxis"] = axis("Units in one year", range=[low, top], zerolinewidth=1.6)
     d.layout["margin"] |= {"r": 20, "b": 58}
-    cut, moved = d.now("cut"), calc("-", nx, olds[2])
-    stays = if_positive(calc("-", calc("size", moved), SMALL), words("The trade balance is ", tenth(nx), " instead of ", tenth(olds[2]), ", because saving or new tools changed."), words("The trade balance stays at ", tenth(nx), ", because saving and new tools did not change."))  # fmt: skip
+    moved = calc("-", nx, olds[2])
+    cut = calc("least", d.now("cut"), calc("most", calc("-", SOLD, nx), 0))  # a tariff cannot keep away more than what comes
+    built = calc("-", calc("size", calc("-", d.now("I"), d.start("I"))), SMALL)
+    why = if_positive(built, ", because saving and new tools changed by the same amount.", ", because saving and new tools did not change.")
+    stays = if_positive(calc("-", calc("size", moved), SMALL), words("The trade balance is ", tenth(nx), " instead of ", tenth(olds[2]), ", because saving or new tools changed."), words("The trade balance stays at ", tenth(nx), why))  # fmt: skip
     told = when(
         "any",
-        words(if_positive(calc("-", cut, SMALL), words("The tariff keeps ", _units(cut), " of imports away. People now make these goods at home, so there are ", _units(cut), " less to sell to others. "), ""), stays),
+        words(if_positive(calc("-", cut, SMALL), words("The tariff keeps ", _units(cut), " of imports away. People now make these goods at home, so there are ", _units(cut), " less to sell to others. "), if_positive(d.now("cut"), "There are no imports that the tariff could keep away. ", "")), stays),
         words("The island sells ", _units(out), " and buys ", _units(into), "."),
     )  # fmt: skip
     still = "A tariff keeps imports away: move cut. Does the trade balance change? Then find a slider that really changes it."
-    d.source = "In this graph, all people have work, and the tariff does not change what they save or invest. In real life it can, for example when many people have no work."  # fmt: skip
+    d.source = "In this graph, all people have work, and the tariff does not change what they save or invest. In real life it can, for example when many people have no work. A flexible coin becomes stronger, and this is how exports fall."  # fmt: skip
     return d.finish(
         words("A tariff and the trade balance of ", d.place()),
         d.story([], [], "", [], _ask(told, still)),
@@ -247,8 +259,11 @@ def loan_graph(name: str, now: dict[str, float]) -> Graph:
     path, old = d.years(YEARS, "assets"), d.years(YEARS, "assets", start=True)
     a, b = d.now("first"), d.now("later")
     heights = [a, *[b] * YEARS]
+    d.timed = True
+    d.frame(years, [d.start("first"), *[d.start("later")] * YEARS], heights, width=0.78)
+    d.layout["barmode"] = "overlay"
     d.data.append({"type": "bar", "x": years, "y": heights, "width": 0.6, "marker": {"color": [if_positive(h, GAP, ALONG) for h in heights], "opacity": 0.75}, "hovertemplate": "year %{x}<br>trade balance: %{y:.3~g} units<extra></extra>"})  # fmt: skip
-    d.line(years, old, GRAY, "start, year %{x}<br>assets abroad: %{y:.1f} units", dash="dash", width=2, visible=when("any", True, False))  # fmt: skip
+    d.old(years, old, path, BLUE, "year %{x}<br>assets abroad: %{y:.1f} units")
     d.line(years, path, BLUE, "year %{x}<br>assets abroad: %{y:.1f} units", mode="lines+markers", marker={"size": 7})
     top = level(60, calc("*", calc("most", calc("max", path), calc("most", calc("max", old), calc("most", a, b))), 1.15))  # fmt: skip
     low = minus(level(40, calc("*", minus(calc("least", calc("min", path), calc("least", calc("min", old), calc("least", a, b)))), 1.2)))  # fmt: skip

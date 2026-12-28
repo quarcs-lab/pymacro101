@@ -7,13 +7,15 @@ import pandas as pd
 
 from pymacro101._data import BANK, PENN, country_name, data
 from pymacro101._draw import Drawing
-from pymacro101._live import CLOCK, NAME, THE_NAME, Graph, calc, if_positive, level, pick, when, words
+from pymacro101._live import CLOCK, NAME, THE_NAME, Graph, calc, if_positive, level, pick, words
 from pymacro101._look import BLUE, GAP, GRAY, INK, QUIET, SHIFT, axis
 from pymacro101._model import Model, Result
 from pymacro101._say import goes, minus, tenth
+from pymacro101._steps import both
 from pymacro101._words import clean, the
 from pymacro101.models._make import fast
 from pymacro101.models.countries import _cloud, _find, _points
+from pymacro101.models.curvesteps import goods_steps, hole_steps
 
 COINS, PRICE = 100, 2  # the loan and the box of coins, and the price of one unit at the start
 
@@ -56,14 +58,18 @@ class Loan(Model):
         i, prices, real = d.now("i"), d.now("π"), d.now("R")
         hoped = calc("-", i, d.now("expected π")) if agreed else d.start("R")
         ends = [-3, level(15, calc("*", prices, 1.1))]
-        old = [calc("-", d.start("i"), x) for x in ends]
-        d.line(ends, old, GRAY, dash="dash", width=2, visible=when(d.shift, True, False))
+        was, now = ([calc("-", rate, x) for x in ends] for rate in (d.start("i"), i))
+        d.old(ends, was, now, BLUE, "inflation: %{x:.3~g} percent<br>real rate: %{y:.3~g} percent")
         d.line(ends, [calc("-", i, x) for x in ends], BLUE, "inflation: %{x:.3~g} percent<br>real rate: %{y:.3~g} percent")  # fmt: skip
         d.line([prices, prices], [hoped, real], GAP, words("change of the real rate: ", tenth(calc("-", real, hoped))), width=6)  # fmt: skip
         first = d.now("expected π") if agreed else d.start("π")
         d.line([first, prices], [hoped, hoped], GAP, width=1.4, dash="dot")
-        said = "expected" if agreed else "start"
-        d.dot(first, hoped, color=QUIET, hollow=True, hover=words(f"<b>{said}</b><br>inflation: ", first, " percent<br>real rate: ", tenth(hoped), " percent"))  # fmt: skip
+        told = words("inflation: ", first, " percent<br>real rate: ", tenth(hoped), " percent")
+        if agreed:  # the place that both people had in mind
+            apart = calc("-", calc("+", calc("size", calc("-", prices, first)), calc("size", calc("-", real, hoped))), 0.3)
+            d.mark(first, hoped, if_positive(apart, "expected", ""), "bottom left", color=GAP, hover=words("<b>expected</b><br>", told))  # fmt: skip
+        else:
+            d.old_dot(first, hoped, (prices, real), hover=told)
         d.dot(prices, real, words("R = ", tenth(real)), if_positive(calc("-", 9, prices), "middle right", "bottom left"), hover=words("inflation: ", prices, " percent<br>real rate: ", tenth(real), " percent"))  # fmt: skip
         d.layout["xaxis"] = axis("Inflation, π (percent)", range=ends)
         d.layout["yaxis"] = axis(
@@ -78,10 +84,14 @@ class Loan(Model):
         def buys(rise: object, rate: object = i) -> dict:
             return calc("/", calc("*", calc("+", 100, rate), lent), calc("+", 100, rise))
 
-        bars = [("gives", lent, GRAY), ("gets back", buys(prices), BLUE)]
+        bars = [("gives", lent, GRAY), ("gets<br>back", buys(prices), BLUE)]
+        olds = [lent, buys(d.start("π"), d.start("i"))]
         if agreed:
-            bars.insert(1, ("expects back", buys(d.now("expected π")), GAP))
+            bars.insert(1, ("expects<br>back", buys(d.now("expected π")), GAP))
+            olds.insert(1, buys(d.start("expected π"), d.start("i")))
         heights = [b[1] for b in bars]
+        d.frame([b[0] for b in bars], olds, heights, panel="2", cliponaxis=False)
+        d.layout["barmode"] = "overlay"
         d.data.append(
             {
                 "type": "bar",
@@ -98,7 +108,9 @@ class Loan(Model):
                 "hovertemplate": "the lender %{x}: %{y:.1f} units<extra></extra>",
             }
         )
-        d.layout["xaxis2"] = axis("The lender ...", anchor="y2", showgrid=False)
+        if self._as_taught():
+            goods_steps(d)
+        d.layout["xaxis2"] = axis("The lender ...", anchor="y2", showgrid=False, tickangle=0)
         d.layout["yaxis2"] = axis("Units of goods", range=[0, level(1.25 * lent, calc("*", calc("most", *heights[-2:]), 1.12))], anchor="x2")  # fmt: skip
         d.two_panels()
         d.layout["margin"] |= {"r": 20}
@@ -107,17 +119,20 @@ class Loan(Model):
             more = calc("-", prices, d.now("expected π"))
             told = words(told, " ", if_positive(
                 calc("-", more, 0.001),
-                words("Inflation is higher than expected, so the lender loses and the borrower wins."),
-                if_positive(calc("-", minus(more), 0.001), "Inflation is lower than expected, so the lender wins and the borrower loses.", "Inflation is as expected, so nobody loses."),
+                words("Inflation is higher than expected, so the lender gets less than agreed, and the borrower wins."),
+                if_positive(calc("-", minus(more), 0.001), "Inflation is lower than expected, so the lender gets more than agreed, and the borrower loses.", "Inflation is as expected, so both sides get what they agreed on."),
             ))  # fmt: skip
-        still = "Prices rise by surprise: move π to 7. Who is happy at the end of the year?" if self["π"] < 5 else ""
+        told = words(told, if_positive(calc("-", minus(i), 0.001), " The rate of the loan is below zero. A box keeps all coins, so hardly anybody would lend like this.", ""))
+        hoped = float(self["expected π"]) if agreed else 2.0
+        high = 7 if hoped <= 5 else round(hoped + 5)  # an inflation that nobody expects
+        still = f"Prices rise by surprise: move π to {high}. Who is happy at the end of the year?" if self["π"] < high - 2 and high <= 15 else ""
         tell = [goes(d, "the real rate of the lender", tenth(real), tenth(d.start("R")), " percent")]
         return d.finish(
             words("One loan in ", d.place(), ", in coins and in goods"),
             d.story([], letters, still, [], told, tell),
             d.sliders(letters),
             [*(d.equation("i") if agreed and "i" not in self._numbers else []), *d.equation("R")],
-            "nominal rate = real rate + inflation: i = R + π",
+            "nominal rate ≈ real rate + inflation: i = R + π, a short cut for low numbers",
         )
 
     def _draw_world(self, country: str = "Türkiye") -> Graph:
@@ -126,7 +141,8 @@ class Loan(Model):
 
 
 def _rise(x: object) -> dict:
-    return if_positive(x, words("rise by ", tenth(x), " percent"), words("fall by ", tenth(minus(x)), " percent"))
+    moves = if_positive(x, words("rise by ", tenth(x), " percent"), words("fall by ", tenth(minus(x)), " percent"))
+    return if_positive(calc("-", calc("size", x), 0.05), moves, "stand still")
 
 
 def loan(
@@ -146,6 +162,8 @@ def loan(
     real: the real rate that lender and borrower agree on, in percent
     expected: the inflation that both of them expect. The nominal rate is i = real + expected.
     inflation: the inflation that comes
+        The real rate R = i − inflation is a short cut that is close when the numbers are low. The goods that the lender
+        gets back are exact.
     country: one of the twelve countries of pm.data("interest"). It comes without the other numbers.
     """
     if country is not None:
@@ -163,7 +181,7 @@ class Budget(Model):
     positive = ("V",)
     example = "G = T + ΔB + ΔM"
     meaning = {
-        "G": "spending of the government, percent of output",
+        "G": "all that the government pays, also pensions, percent of output",
         "T": "taxes, percent of output",
         "ΔB": "new loans, percent of output",
         "V": "how often a coin is spent in a year",
@@ -198,6 +216,28 @@ class Budget(Model):
             raise ValueError(f"When a coin is spent {n['V']:g} times a year, new coins can pay for less than {100 / n['V']:.3g} percent of output. Here they have to pay for {hole:g} percent.")  # fmt: skip
         super()._solve()
 
+    def _plot(self, graph: str | None, x: str | None, y: str | list[str] | None) -> Graph:
+        """A curve of the student ends at the limit: new coins cannot be 100 of every 100 coins, or more."""
+        made = super()._plot(graph, x, y)
+        if (x is None and y is None) or not self._as_taught():
+            return made
+        others = ["call", "sqrt", [["-", 100, "new coins"]]]  # no number when there are no other coins
+        for engine in {id(e): e for e in (made._engine, made._before) if e is not None}.values():
+            for step in engine.steps:
+                if step.get("set") == "money growth":
+                    step["to"] = ["*", step["to"], ["/", others, others]]
+            engine._memory.clear()
+        p = made._picture
+        if p.steps is not None and p.steps["free"][-1] in ("π", "money growth"):
+            order = [i for r in p.steps["rounds"] for i in r["letters"]]
+            left = [{"$": "value", "of": ["-", 100 - 1e-6, "new coins"], "start": order[k:]} for k in range(1, len(order) + 1)]
+            p.steps["able"] = both(*left)  # an answer now, and also after each single change on the way
+            p.steps["why"] = "With these numbers, or on the way to them, new coins cannot pay for so much. So there are no steps here."
+            low, high = p.layout["yaxis"]["range"]
+            here = {"$": "value", "of": p.steps["free"][-1]}
+            p.layout["yaxis"]["range"] = [if_positive(left[-1], end, other) for end, other in ((low, -50), (calc("least", high, calc("most", 500, calc("*", here, 1.15))), 500))]
+        return made
+
     def _draw_inflation(self) -> Graph:
         """Inflation for every hole in the budget, and who pays for the spending."""
         for i in ("G", "T", "ΔB", "ΔM", "V", "output growth"):
@@ -217,21 +257,30 @@ class Budget(Model):
             )
             return calc("-", calc("/", 10000, old), 100)
 
+        left = calc("least", -2, calc("-", calc("least", hole, d.start("ΔM")), 2))  # below zero, the government takes coins out
+
         def curve(**more) -> tuple[dict, dict]:
             end = calc("*", calc("/", 100, d.now("V", **more)), 0.985)
-            x = d.sweep("part", 0, end, "part", 140, even=True)
+            x = d.sweep("part", left, end, "part", 150, even=True)
             return x, rises(x, **more)
 
-        d.line(*curve(start=True), GRAY, dash="dash", width=2, visible=when(d.shift, True, False))
+        d.old(*curve(start=True), curve(), BLUE, "new coins pay for %{x:.3~g} percent of output<br>inflation: %{y:.3~g} percent")  # fmt: skip
+        was_most = calc("/", 100, d.start("V"))
+        d.old([was_most] * 2, [0.1, 100000], ([most] * 2, [0.1, 100000]), GAP, words("the limit: ", tenth(was_most), " percent"), width=1.6)  # fmt: skip
         d.line(*curve(), BLUE, "new coins pay for %{x:.3~g} percent of output<br>inflation: %{y:.3~g} percent")
         d.line([most, most], [0.1, 100000], GAP, words("the limit: ", tenth(most), " percent"), width=1.6, dash="dot")
         now = rises(hole)
-        d.dot(d.start("ΔM"), rises(d.start("ΔM"), start=True), color=QUIET, hollow=True, hover="<b>start</b>")  # fmt: skip
-        d.dot(hole, now, words("π = ", tenth(now)), "middle left", hover=words("new coins pay for ", tenth(hole), " percent<br>inflation: ", tenth(now), " percent"), visible=if_positive(can, True, False))  # fmt: skip
-        wide = level(30, calc("*", most, 1.1))
-        d.layout["xaxis"] = axis("Paid with new coins (percent of output)", range=[-2, wide])
-        d.layout["yaxis"] = axis("Inflation, π (percent a year)", range=[-20, 500])
+        d.old_dot(d.start("ΔM"), rises(d.start("ΔM"), start=True), (hole, now))
+        d.dot(hole, now, words("π = ", tenth(now)), if_positive(calc("-", hole, 2), "middle left", "middle right"), hover=words("new coins pay for ", tenth(hole), " percent<br>inflation: ", tenth(now), " percent"), visible=if_positive(can, True, False))  # fmt: skip
+        wide = level(30, calc("*", calc("most", most, was_most), 1.1))
+        d.layout["xaxis"] = axis("Paid with new coins (percent of output)", range=[left, wide])  # fmt: skip
+        d.layout["yaxis"] = axis("Inflation, π (percent a year)", range=[calc("least", -20, calc("*", now, 1.4)), 500])  # fmt: skip
         d.note(most, 480, " limit", GAP, xanchor="left", xshift=2)
+        below, was_below = 0, 0
+        for i, *_ in ((i, 0) for i in ("T", "ΔB", "ΔM")):  # each part as it was, behind the column
+            part, was = calc("most", d.now(i), 0), calc("most", d.start(i), 0)
+            d.frame(["spending"], [was], [part], [was_below], [below], width=0.62, panel="2", visible=if_positive(was, True, False))  # fmt: skip
+            below, was_below = calc("+", below, part), calc("+", was_below, was)
         below = 0
         for i, color, said in (("T", GRAY, "taxes"), ("ΔB", QUIET, "loans"), ("ΔM", GAP, "new coins")):
             part = calc("most", d.now(i), 0)
@@ -250,15 +299,29 @@ class Budget(Model):
             )
             d.note("spending", calc("+", below, calc("*", part, 0.5)), if_positive(calc("-", part, 0.9), words(f"{said}: ", part), ""), color, "2", xanchor="left", xshift=50)  # fmt: skip
             below = calc("+", below, part)
+        over = calc("-", below, calc("+", d.now("G"), 1e-9))  # the column is higher than the spending: some coins do another thing
+        back = [if_positive(calc("-", minus(d.now(i)), 1e-9), words(f"<br>{said}: ", tenth(minus(d.now(i)))), "") for i, said in (("ΔM", "taken out of use"), ("ΔB", "loans paid back"))]  # fmt: skip
+        d.layout["shapes"] = [
+            {"type": "rect", "xref": "x2", "yref": "y2", "x0": -0.25, "x1": 0.25, "y0": d.now("G"), "y1": below}
+            | {"line": {"color": INK, "width": 1.6, "dash": "dot"}, "fillcolor": "rgba(255,255,255,0.55)", "visible": if_positive(over, True, False)}
+        ]
+        d.note("spending", below, if_positive(over, words("spending: ", d.now("G"), *back), ""), INK, "2", xanchor="center", yanchor="bottom", yshift=3)  # fmt: skip
         d.layout["barmode"] = "overlay"
+        if self._as_taught():
+            hole_steps(d, rises)
         d.layout["xaxis2"] = axis("How the government pays", anchor="y2", showgrid=False, range=[-0.6, 1.1], showticklabels=False)  # fmt: skip
-        d.layout["yaxis2"] = axis("Percent of output", range=[0, level(30, calc("*", d.now("G"), 1.1))], anchor="x2")
+        d.layout["yaxis2"] = axis("Percent of output", range=[0, level(30, calc("most", calc("*", d.now("G"), 1.1), if_positive(over, calc("*", below, 1.25), 0)))], anchor="x2")
         d.two_panels()
         d.layout["margin"] |= {"r": 20}
         box = calc("/", COINS / PRICE * 100, calc("+", 100, now))
-        needs = words("The government spends ", d.now("G"), " percent of output. ", if_positive(calc("-", hole, 1e-9), words("New coins pay for ", tenth(hole), " percent. "), "It needs no new coins. "))  # fmt: skip
-        works = words("So ", tenth(calc("*", hole, d.now("V"))), " of every 100 coins are new, and prices ", _rise(now), f". A box with {COINS} coins could buy {COINS / PRICE:g} units, and a year later it can buy ", tenth(box), ".")  # fmt: skip
-        works = if_positive(calc("-", hole, 1e-9), works, words("Prices ", _rise(now), "."))
+        needs = words("The government spends ", d.now("G"), " percent of output. ", if_positive(calc("-", hole, 1e-9), words("New coins pay for ", tenth(hole), " percent. "), if_positive(calc("+", hole, 1e-9), "It needs no new coins. ", words("Taxes and new loans bring in ", tenth(calc("+", d.now("T"), d.now("ΔB"))), " percent. In this model, the government takes the rest of these coins out of use. "))))  # fmt: skip
+        flat = calc("-", 0.05, calc("size", now))  # positive when prices stand still
+        works = words("So ", tenth(calc("*", hole, d.now("V"))), " of every 100 coins are new", if_positive(calc("-", -0.05, now), ". But output grows faster than money, so prices ", if_positive(flat, ". Money and output grow equally fast, so prices ", ", and prices ")), _rise(now), f". A box with {COINS} coins could buy {COINS / PRICE:g} units, and a year later it can buy ", tenth(box), ".")  # fmt: skip
+        works = words(works, if_positive(calc("-", now, 500), " The point is above the picture.", ""))
+        growth, up = d.now("output growth"), calc("-", now, 0.05)
+        less = words(if_positive(both(up, minus(growth)), "There are fewer coins, but output shrinks more, so prices ", if_positive(both(flat, minus(growth)), "There are fewer coins, but also fewer goods, so prices ", "There are fewer coins, and prices ")), _rise(now), ".")
+        same = words("The number of coins stays the same, ", if_positive(growth, "and the island makes more goods, so prices ", if_positive(minus(growth), "and the island makes fewer goods, so prices ", "and so does output, so prices ")), _rise(now), ".")
+        works = if_positive(calc("-", hole, 1e-9), works, if_positive(calc("+", hole, 1e-9), same, less))
         fails = words("But each coin is spent ", d.now("V"), " times a year, so new coins can pay for less than ", tenth(most), " percent. No inflation is high enough for this.")  # fmt: skip
         still = (
             "Taxes bring in less: move T from 15 to 10. The hole is then twice as large. Is inflation twice as high?"
@@ -378,7 +441,9 @@ class RealPrices(_Real):
         gap = words("the data have no numbers for ", THE_NAME, ".")
         grew = if_positive(has_m, words("money ", _grew(m), ", and "), "")
         first = words("In ", pick(CLOCK, [str(y) for y in years]), ", ", if_positive(has_p, words(grew, "prices ", _rose(p), " in ", THE_NAME, "."), gap))  # fmt: skip
-        faster = if_positive(v, "Prices rose more than this. People spent their money faster, so V went up.", if_positive(minus(v), "Prices rose less than this. People kept their money longer, so V went down.", "This is close, so V changed by less than 10 percent."))  # fmt: skip
+        faster = if_positive(v, "Inflation was higher than this. Perhaps people spent their money faster, so V went up.", if_positive(minus(v), "Inflation was lower than this. Perhaps people kept their money longer, so V went down.", "This is close to what happened."))  # fmt: skip
+        wild = calc("-", calc("most", calc("size", m), calc("size", p)), 50)  # then the months between the two numbers matter
+        faster = words(faster, if_positive(wild, words(if_positive(calc("size", v), " Or a", " A"), " part of the difference is only timing: money is counted in December, and prices over the whole year."), ""))
         second = if_positive(calc("*", has_x, has_p), words(" With a fixed V, prices ", _would(x), ". ", faster), "")
         still = " Press Play, or move the year. Do prices follow money?"
         d.source = f"Years below 1 percent are not in the picture. Money is counted at the end of the year, and prices are averages of the year. A jump of money can also come from a new way to count it. Data: {BANK}; {PENN}"  # fmt: skip
@@ -492,14 +557,14 @@ class RealSavings(_Real):
         gain = calc("*", calc("-", calc("/", calc("+", 100, full[0]), calc("+", 100, full[1])), 1), 100)
         less = if_positive(gain, words(tenth(gain), " percent more"), words(tenth(minus(gain)), " percent less"))
         first = words("In ", pick(CLOCK, [str(y) for y in years]), ", ", if_positive(has, words("a bank in ", THE_NAME, " paid ", tenth(full[0]), " percent on savings, and prices ", _rose(full[1]), ". After one year, the savings could buy ", less, "."), "the data have no interest rate for this country."), " Press Play. In which years do savers lose?")  # fmt: skip
-        d.source = f"Interest is the usual rate on deposits. Data: {BANK}"
+        d.source = f"Interest is the usual rate on deposits. The thick bar is a short cut, the real rate R = i − π. It is close when both numbers are low, and too long when inflation is very high. Data: {BANK}"
         here = [{"name": i, "the": the(i), "numbers": {"me": float(n)}} for n, i in enumerate(names)]
         return d.finish(
             words("Savings in a bank in ", THE_NAME),
             d.story([], [], "", [], first),
             [],
             [],
-            "real rate = nominal rate − inflation: R = i − π",
+            "after one year, savings can buy (1 + i / 100) / (1 + π / 100) times as much",
             places={"label": "Find a country", "stays": True, "list": here},
             clock={"last": years[-1] - years[0], "zero": years[0], "unit": "", "pace": 450},
         )
@@ -527,9 +592,14 @@ def interest_world(model: Model, country: str) -> Graph:
     w.name = w.place = me
     xs, ys = (d.table(i, [round(float(v), 2) for v in t[c]]) for i, c in (("x", "inflation"), ("y", "deposit_rate")))
     ends = [-2, 27]
-    d.line(ends, [calc("+", x, d.start("R")) for x in ends], GRAY, width=2, dash="dash", visible=when(["R"], True, False))  # fmt: skip
+    before = d.old(ends, [calc("+", x, d.start("R")) for x in ends], [calc("+", x, d.now("R")) for x in ends], INK)
     d.line(ends, [calc("+", x, d.now("R")) for x in ends], INK, width=2)
-    d.note(22, calc("+", 22, d.now("R")), "the model", INK, xanchor="left", yanchor="top", xshift=8, yshift=-2)
+    up = calc("-", d.now("R"), d.start("R"))  # each name stands on the side without the other line
+    for name_, rate, side in (("the model", d.now("R"), up), ("before", d.start("R"), minus(up))):
+        at = if_positive(side, 12, 22)
+        spot = (at, calc("+", at, rate), name_, INK)
+        where = {"xanchor": if_positive(side, "right", "left"), "yanchor": if_positive(side, "bottom", "top"), "xshift": if_positive(side, -8, 8)}  # fmt: skip
+        d.note(*spot, **where) if name_ != "before" else d.old_name(before, *spot, **where)
     x, y = _points(d, xs, ys, names, "inflation", "interest on savings")
     d.layout["xaxis"] = axis("Inflation (percent a year)", range=ends)
     d.layout["yaxis"] = axis("Interest on savings (percent a year)", range=[-4, 30])
@@ -543,7 +613,7 @@ def interest_world(model: Model, country: str) -> Graph:
         d.story([], ["R"], still, [], first),
         d.sliders(["R"]),
         [],
-        "the model: nominal rate = real rate + inflation, i = R + π",
+        "the model: nominal rate ≈ real rate + inflation, i = R + π",
         places=places,
         height=470,
     )

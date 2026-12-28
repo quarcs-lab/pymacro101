@@ -216,6 +216,11 @@ def places(graph, count: int = 5) -> list[dict]:
     return rows
 
 
+# Where a formula divides by zero, one computer finds exactly 0, and another one finds 0.00000000000001.
+# So one says "no number", and the other one says a number with 17 digits. Both are the same place in the graph.
+NO_END = 1e15
+
+
 def same(a, b, where: str = "") -> None:
     if isinstance(a, dict):
         assert set(a) == set(b), where
@@ -226,8 +231,8 @@ def same(a, b, where: str = "") -> None:
         for i, (x, y) in enumerate(zip(a, b)):
             same(x, y, f"{where}[{i}]")
     elif isinstance(a, (int, float)) and not isinstance(a, bool):
-        if not math.isfinite(a):
-            assert b is None, where
+        if not math.isfinite(a) or abs(a) > NO_END:
+            assert b is None or abs(b) > NO_END, where
         else:
             assert b == pytest.approx(a, rel=1e-7, abs=1e-9), where
     else:

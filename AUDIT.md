@@ -1,6 +1,6 @@
 # pymacro101: teaching and software audit
 
-**Implementation follow-up:** A01–A08 and T01 are addressed in the working tree. See [fixes and final verification](#implementation-follow-up) for the changes, regression coverage, actual Colab results, and the published-version limitation. The original audit below preserves the evidence from before these changes.
+**Implementation follow-up:** A01–A08 and T01 are addressed in version 0.25.1 and the regenerated lessons. See [fixes and final verification](#implementation-follow-up) for the changes, regression coverage, and Colab results. The original audit below preserves the evidence from before these changes.
 
 **Date:** 28 December 2026
 
@@ -296,7 +296,7 @@ At the conclusion of the original audit, the repository's Python, JavaScript, no
 
 ## Implementation follow-up
 
-**Date:** 28 December 2026. **Status:** all nine findings addressed in the working tree, based on `53ec2fb3232056dd81b504f6b5f7d5510f0cdda8`. No commit, push, or release was made.
+**Date:** 28 December 2026. **Initial validation:** all nine findings were addressed in the working tree based on `53ec2fb3232056dd81b504f6b5f7d5510f0cdda8`, before publication. The checks in this section describe that initial validation; publication details follow below.
 
 ### Changes and regression evidence
 
@@ -335,4 +335,6 @@ Development logs, the local verification notebook, notebook results, and export 
 
 ### Published Colab version
 
-The public notebooks still install commit `937e85b4fb4bc487aab3302684615af1aca708c4`, version `0.25.0`. Their revised lesson text works with that version, but the new graph controls, validation, and export fixes require the updated library. A working tree cannot supply a published immutable commit. Follow the existing [release and repinning process](README.md#move-the-notebooks-to-a-new-version) after committing and publishing the reviewed fixes; then regenerate the installation cells. The verification above establishes that the fixes work in actual Colab without silently changing the course's published version.
+All 73 notebooks now pin the published library commit [`b86158a282b7779b86a6d68193a1cadbc3b75bee`](https://github.com/quarcs-lab/pymacro101/commit/b86158a282b7779b86a6d68193a1cadbc3b75bee), version `0.25.1`. This replaces the previous `0.25.0` pin. The README and both installation guides name the same commit. The 20 lesson notebooks and 53 reference notebooks were regenerated through their source scripts and executed successfully; 287 edition, lesson, documentation, and reference checks passed. A fresh installation from this GitHub commit confirmed both the runtime version and package metadata as `0.25.1` and verified its recorded VCS commit.
+
+This follows the existing [release and repinning process](README.md#move-the-notebooks-to-a-new-version): publish the library first, then update the notebooks to that immutable commit. Verification of the public notebook workflow is recorded after publishing the pin update.

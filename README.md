@@ -97,15 +97,15 @@ island.change(s=0.3).plot(steps=True)  # the change in small steps, with a butto
 
 ## Install
 
-This line gives you version 0.25.0:
+This line gives you version 0.25.1:
 
 ```bash
-pip install git+https://github.com/quarcs-lab/pymacro101@937e85b4fb4bc487aab3302684615af1aca708c4
+pip install git+https://github.com/quarcs-lab/pymacro101@b86158a282b7779b86a6d68193a1cadbc3b75bee
 ```
 
 For the newest version, leave out the `@` and everything after it. In Google Colab, put `%pip install -q` in the place of `pip install`.
 
-A notebook always loads the same version, so its graphs show the same numbers next year. All notebooks load version 0.25.0.
+A notebook always loads the same version, so its graphs show the same numbers next year. All notebooks load version 0.25.1.
 
 ## What a graph shows
 
@@ -295,7 +295,7 @@ pm.save(islandia.table(), "table.tex")  # a LaTeX table for print, with the pack
 A picture also needs Google Chrome and two more packages:
 
 ```bash
-pip install "pymacro101[print] @ git+https://github.com/quarcs-lab/pymacro101@937e85b4fb4bc487aab3302684615af1aca708c4"
+pip install "pymacro101[print] @ git+https://github.com/quarcs-lab/pymacro101@b86158a282b7779b86a6d68193a1cadbc3b75bee"
 ```
 
 ## Develop

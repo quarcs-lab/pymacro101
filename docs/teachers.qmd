@@ -57,7 +57,7 @@ pm.save(pm.saving(k=1).table(), "saving.tex")   # a LaTeX table
 A picture needs Google Chrome and two more packages:
 
 ```bash
-pip install "pymacro101[print] @ git+https://github.com/quarcs-lab/pymacro101@937e85b4fb4bc487aab3302684615af1aca708c4"
+pip install "pymacro101[print] @ git+https://github.com/quarcs-lab/pymacro101@b86158a282b7779b86a6d68193a1cadbc3b75bee"
 ```
 
 `pm.saving(k=1).python()` gives the same calculation in plain Python. This is useful for a class that also learns to program. In the updated export, `python(years=5)` ends with every variable at year 5, matching `simulate(years=5)`. Programs with simultaneous equations import NumPy and SciPy, which Colab supplies. They start at the equilibrium selected by the model and report a failed or inaccurate solve.
@@ -68,7 +68,7 @@ pip install "pymacro101[print] @ git+https://github.com/quarcs-lab/pymacro101@93
 
 ## Your course keeps its numbers
 
-Every notebook loads a fixed version of the library, and not the newest one. So a graph shows the same numbers in each class, also after we change the library. All of them load version 0.25.0.
+Every notebook loads a fixed version of the library, and not the newest one. So a graph shows the same numbers in each class, also after we change the library. All of them load version 0.25.1.
 
 Do not mix versions: in your own notebook, copy the first cell of the lesson that you use.
 

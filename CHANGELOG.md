@@ -9,7 +9,7 @@
 - Four-panel print exports keep both rows of the legend inside the image.
 - All 20 lessons keep explanations closed in Colab, provide spaces for predictions and reasons, and end with a transfer question and instructor discussion notes.
 - Added mathematical, lesson, export, and real-browser regression checks; browser checks run in CI.
-- All Colab notebooks are updated to the immutable commit for this release after the library is published.
+- All 73 Colab notebooks pin the immutable library commit for this release.
 
 ## 0.25.0
 

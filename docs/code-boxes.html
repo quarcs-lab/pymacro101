@@ -169,22 +169,23 @@
     try {
       var page = frame.contentDocument;
       if (!page || !page.getElementById("chart") || page.pmWords) return;
+      var places = ["story", "source", "tell", "guide", "cards", "moves", "equations"].map(function (id) {
+        return page.getElementById(id);
+      }).filter(Boolean);
       var set = page.pmWords = function () {
         var dark = document.body.classList.contains("quarto-dark");
-        ["story", "source"].forEach(function (id) {
-          var place = page.getElementById(id);
-          if (!place) return;
-          var now = place.textContent;
-          var text = dark ? now.replace(/\bblack\b/g, "white") : now.replace(/\bwhite\b/g, "black");
-          if (text !== now) place.textContent = text;
+        places.forEach(function (place) {
+          var walk = page.createTreeWalker(place, 4);  // 4: only the words, so that a bold title stays bold
+          while (walk.nextNode()) {
+            var now = walk.currentNode.nodeValue;
+            var text = dark ? now.replace(/\bblack\b/g, "white") : now.replace(/\bwhite\b/g, "black");
+            if (text !== now) walk.currentNode.nodeValue = text;
+          }
         });
       };
       set();
       var watch = new frame.contentWindow.MutationObserver(set);
-      ["story", "source"].forEach(function (id) {
-        var place = page.getElementById(id);
-        if (place) watch.observe(place, { childList: true });
-      });
+      places.forEach(function (place) { watch.observe(place, { childList: true, subtree: true }); });
       new MutationObserver(set).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     } catch (e) { /* a page from the disk: the words of the library stay */ }
   }

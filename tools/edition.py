@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 
 VERSION = "0.25.0"
-COMMIT = "e2e29b58f002ceda820690929f2d6f55cb8f2bc4"  # the full name of the commit with this version: it cannot change, but a tag can
+COMMIT = "937e85b4fb4bc487aab3302684615af1aca708c4"  # the full name of the commit with this version: it cannot change, but a tag can
 
 BEFORE = "0.24.0"
 BEFORE_COMMIT = "e2e29b58f002ceda820690929f2d6f55cb8f2bc4"

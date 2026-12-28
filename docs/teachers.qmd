@@ -56,7 +56,7 @@ pm.save(pm.saving(k=1).table(), "saving.tex")   # a LaTeX table
 A picture needs Google Chrome and two more packages:
 
 ```bash
-pip install "pymacro101[print] @ git+https://github.com/quarcs-lab/pymacro101@e2e29b58f002ceda820690929f2d6f55cb8f2bc4"
+pip install "pymacro101[print] @ git+https://github.com/quarcs-lab/pymacro101@937e85b4fb4bc487aab3302684615af1aca708c4"
 ```
 
 `pm.saving(k=1).python()` gives the same calculation in plain Python. This is useful for a class that also learns to program.

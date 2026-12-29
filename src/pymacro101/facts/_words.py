@@ -47,7 +47,7 @@ def named(what: str) -> str:
     """A variable inside a sentence: the trade balance, but short-run output, health spending, and exports."""
     if what.startswith(("the ", "all ", "other ")):
         return what
-    first = re.split(r" (?:of|per|for|from|in|on|to|at|with|by|after|minus|as) ", f"{what} ")[0].split()
+    first = re.split(r" (?:of|per|for|from|in|on|to|at|with|by|after|minus|as|above) ", f"{what} ")[0].split()
     return what if not first or first[-1].lower() in MASS or many(what) else f"the {what}"
 
 

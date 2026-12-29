@@ -43,7 +43,6 @@ SHORT = {  # other names of a country, without accents and without "the"
     "uae": "united arab emirates",
     "state of palestine": "palestine",
     "russian federation": "russia",
-    "viet nam": "vietnam",
     "dr congo": "democratic republic of the congo",
     "democratic republic of congo": "democratic republic of the congo",
     "republic of the congo": "congo",

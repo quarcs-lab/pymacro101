@@ -140,7 +140,7 @@ def choose(what: What, country: object, countries: object, usual: list[str] | No
     usual: the countries of the book, when the student chooses none. columns: the variables that the file needs. A start such as "2008-06" asks for months or quarters."""
     files = [f for f in what.files if set(columns) <= set(f.columns.values())] or list(what.files)
     if countries is None and country is None and (start is None or not usual):
-        return files[0]
+        return what.alone.get(usual[0], files[0]) if usual and len(usual) == 1 else files[0]
     columns = columns or (what.column,)
     names, group = ([k.lower() for k in one] for one in asked(country, countries, usual))
     if len(names) == 1 and not group and (own := next((f for i, f in what.alone.items() if i.lower() == names[0] and set(columns) <= set(f.columns.values())), None)):

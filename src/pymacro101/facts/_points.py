@@ -14,9 +14,10 @@ from pymacro101.facts._countries import find, listed, world
 from pymacro101.facts._lines import short_unit
 from pymacro101.facts._paper import numbers, paper, ratio_ticks
 from pymacro101.facts._study import said
-from pymacro101.facts._words import capital, clean, named, the
+from pymacro101.facts._words import capital, clean, many, named, the
 
 LEAST = 5  # points for a line
+FEW = 15  # points that all have their name in the graph
 NO_CAUSE = "The line shows how the two go together. It does not prove that one is the cause of the other."
 
 
@@ -26,10 +27,12 @@ class Points(Facts):
     graphs = {"points": "_draw"}
     tables = {"points": "_points_table"}
 
-    def __init__(self, function: str, typed: dict, points: pd.DataFrame, x: What, y: What, *, usual: list[str], when: str = "", years_of: str = "", log: tuple[bool, bool] = (False, False), topic: str = "", story: str = "", source: str = "", note: str = "", line: bool = True):
+    def __init__(self, function: str, typed: dict, points: pd.DataFrame, x: What, y: What, *, usual: list[str], when: str = "", years_of: str = "", log: tuple[bool, bool] = (False, False), topic: str = "", story: str = "", source: str = "", note: str = "", line: bool = True, equal: bool = False, meaning: tuple[str, str] = ("", "")):
         """years_of: the country whose years are the points. log: ratio scales for x and for y."""
         self.function, self.typed, self.x, self.y, self.when, self.years_of, self.log = function, typed, x, y, when, years_of, log
-        self.topic, self.story, self.source, self.note, self.usual = topic, story, source, note, usual
+        self.topic, self.story, self.source, self.note, self.usual, self.equal = topic, story, source, note, usual, equal
+        self.same = meaning[0] or "both numbers are equal"  # what the line of equal numbers means
+        self.above = meaning[1]  # what a point above this line means
         t = points.rename(columns={x.column: "x", y.column: "y"})[["x", "y"]].replace([np.inf, -np.inf], np.nan)
         self.asked, self.words, self.marked = [], "years", None
         if not years_of:
@@ -39,7 +42,8 @@ class Points(Facts):
             self.asked, self.words, self.marked = w.asked, w.words or "countries", w.marked
             t = t.reindex([i for i in w.names if i in t.index])
         t = t.dropna()
-        self.missing = [i for i in self.asked if i not in t.index]
+        self.missing = [i for i in self.asked if i not in t.index] if typed.get("countries") is not None or typed.get("country") is not None else []
+        self.missing = [i for i in self.missing if typed.get("countries") is not None or i == self.marked]
         if self.marked and self.marked not in t.index:
             raise ValueError(f"The data have no complete numbers of {the(self.marked)} for this graph. Choose other years, or another country.")
         if len(t) < 2:
@@ -71,7 +75,7 @@ class Points(Facts):
         return said(v) + (" percent" if w.unit.startswith("percent") and w.unit != "percentage points" else " points" if w.unit == "percentage points" else "")
 
     def _pair(self, i: object) -> str:
-        return f"{named(self.x.name)} {self._number(self.x, self.points.x[i])}, {named(self.y.name)} {self._number(self.y, self.points.y[i])}"
+        return f"{self.x.short} {self._number(self.x, self.points.x[i])}, {self.y.short} {self._number(self.y, self.points.y[i])}"
 
     def _count(self) -> str:
         return f"{len(self.points)} {self.words}"
@@ -81,18 +85,22 @@ class Points(Facts):
             return ""
         b = self.slope[0]
         where = "Where" if not self.years_of else "In years in which"
-        step = "is twice as large" if self.log[0] else "is 1 point higher"
+        verb = "are" if many(self.x.short) else "is"
+        step = f"{verb} twice as {'many' if many(self.x.short) else 'large'}" if self.log[0] else f"{verb} 1 point higher"
         if self.log[1]:
             size = f"{said(100 * (2 ** abs(b) - 1))} percent"
         else:
             size = f"{digits(float(f'{abs(b):.2g}')):g} points"
-        return f"{where} {named(self.x.name)} {step}, {named(self.y.name)} is on average {size} {'higher' if b >= 0 else 'lower'}."
+        return f"{where} {named(self.x.short)} {step}, {named(self.y.short)} is on average {size} {'higher' if b >= 0 else 'lower'}."
 
     def _said(self) -> str:
         first = f"{self._count()}{', ' + self.when if self.when else ''}."
         mine = f"{capital(the(self.marked))}: {self._pair(self.marked)}." if self.marked else ""
         lost = f"Without data: {listed([the(i) for i in self.missing[:8]])}." if self.missing else ""
-        return once(first, self._slope_said(), mine, lost, self.note, NO_CAUSE if self.slope else "")
+        up = int((self.points.y > self.points.x * (1 + 1e-9)).sum()) if self.equal else 0
+        over = f"{up} of them lie above the line of equal numbers{f': {self.above}' if self.above else ''}." if self.equal else ""
+        notes = "" if self.typed.get("data") is not None else once(self.x.note, self.y.note, *(f.note for f in dict.fromkeys((*self.x.files, *self.y.files))))
+        return once(first, self._slope_said(), over, mine, lost, self.note, notes, NO_CAUSE if self.slope else "")
 
     def _sources(self) -> list[dict]:
         return [{"variable": w.short, "what it is": capital(w.name), "unit": w.unit, "years": self.when, "source": self.source} for w in (self.x, self.y)]
@@ -138,12 +146,21 @@ class Points(Facts):
             ends = [float(px.min()), float(px.max())]
             d.data.append({"type": "scatter", "mode": "lines", "x": numbers(ends, 5), "y": numbers([a + b * v for v in ends], 5), "line": {"color": INK, "width": 2}, "hoverinfo": "skip"})
             d.legend.append({"mark": "line", "text": "the line closest to all points", "color": INK, "traces": [0]})
+        if self.equal:
+            both = [max(float(px.min()), float(py.min())), min(float(px.max()), float(py.max()))]
+            ends = [min(float(px.min()), float(py.min())), max(float(px.max()), float(py.max()))] if both[0] > both[1] else both
+            d.data.append({"type": "scatter", "mode": "lines", "x": numbers(ends, 5), "y": numbers(ends, 5), "line": {"color": INK, "width": 1.6, "dash": "dash"}, "hoverinfo": "skip"})
+            d.legend.append({"mark": "dash", "text": self.same, "color": INK, "traces": [len(d.data) - 1]})
+        few = len(names) <= FEW and not self.years_of
+        order = np.argsort(np.argsort(py))
+        sides = ["top center" if k % 2 else "bottom center" for k in order] if few else "top center"
         dots = {"color": GRAY if not self.years_of else BLUE, "size": 8, "opacity": 0.75, "line": {"color": "white", "width": 1}}
-        d.data.append({"type": "scatter", "mode": "markers", "x": xs, "y": ys, "text": names, "customdata": told, "marker": dots, "hovertemplate": "<b>%{text}</b><br>%{customdata}<extra></extra>"})
+        d.data.append({"type": "scatter", "mode": "markers+text" if few else "markers", "x": xs, "y": ys, "text": names, "textposition": sides, "textfont": {"size": 12}, "cliponaxis": False, "customdata": told, "marker": dots, "hovertemplate": "<b>%{text}</b><br>%{customdata}<extra></extra>"})
         x, y = pick(me, xs), pick(me, ys)
         d.dot(x, y, "", "top center", BLUE if not self.years_of else ALONG, words("<b>", NAME, "</b><br>", pick(me, d.table("told", told))), cliponaxis=True)
         d.data[-1]["marker"]["size"] = 13
-        d.note(x, y, words("<b>", NAME, "</b>"), BLUE if not self.years_of else ALONG, yanchor="bottom", yshift=9)
+        if not few:
+            d.note(x, y, words("<b>", NAME, "</b>"), BLUE if not self.years_of else ALONG, yanchor="bottom", yshift=9)
         d.layout["xaxis"], d.layout["yaxis"] = self._axis(self.x, px, self.log[0]), self._axis(self.y, py, self.log[1])
         d.layout["margin"] |= {"r": 24}
         each = [f"{capital(the(i)) if not self.years_of else i}: {self._pair(k)}." for i, k in zip(names, t.index, strict=True)]

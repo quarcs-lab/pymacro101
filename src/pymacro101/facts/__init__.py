@@ -4,16 +4,21 @@ pm.facts.inflation().plot()                                       the figure of 
 pm.facts.inflation(["Bolivia", "Japan"], since=1990).plot()       other countries, other years
 """
 
-from pymacro101.facts import growth, prices, trade
+from pymacro101.facts import banks, currencies, government, growth, output, prices, trade, work
 from pymacro101.facts._call import door
+from pymacro101.facts.banks import *  # noqa: F403
+from pymacro101.facts.currencies import *  # noqa: F403
+from pymacro101.facts.government import *  # noqa: F403
 from pymacro101.facts.growth import *  # noqa: F403
+from pymacro101.facts.output import *  # noqa: F403
 from pymacro101.facts.prices import *  # noqa: F403
 from pymacro101.facts.trade import *  # noqa: F403
+from pymacro101.facts.work import *  # noqa: F403
 
-__all__ = [*growth.__all__, *prices.__all__, *trade.__all__]
+__all__ = [name for part in (growth, output, work, prices, banks, government, trade, currencies) for name in part.__all__]
 for _name in __all__:
     globals()[_name] = door(globals()[_name])
-del _name, growth, prices, trade
+del _name, banks, currencies, government, growth, output, prices, trade, work
 
 
 def __dir__() -> list[str]:

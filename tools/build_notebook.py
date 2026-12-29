@@ -98,7 +98,7 @@ Sooner or later you type something wrong, and a long red text appears. Nothing i
     ("python", "pm.growth(1, 3).plot()"),
     """## 5. Why are some countries rich?
 
-Now two real countries. In 1950, Japan and Bolivia had almost the same income per person, about 3,900 dollars. **Income per person** means: add up what everybody earns in a year, and share it equally among all people, children too.
+Now two real countries. In 1950, Japan and Bolivia had almost the same income per person, about 3,900 dollars. **Income per person** means: take the value of all final goods and services that a country makes in a year, and divide it by the number of its people, children too. A final good goes to the person who uses it, so the flour of a baker does not count.
 
 The black line shows what steady growth would do, with the same percentage in every year. It starts at the income of Japan.
 
@@ -894,7 +894,9 @@ New coins have two jobs. Some of them pay for the new goods, and here this takes
 **Your task:** press **Back to the start**, and find the money growth that keeps prices still.""",
     """## 2. Write the rule yourself
 
-How much do people pay in a year? With M coins that are used V times each, they pay M × V. With Y units of goods at a price of P, they pay P × Y. This is the same money, seen from two sides, so M × V = P × Y.
+How much do people pay in a year for the goods of the island? With M coins, and each of them pays for such goods V times, they pay M × V. With Y units of goods at a price of P, they pay P × Y. This is the same money, seen from two sides, so M × V = P × Y.
+
+V counts only final goods that were made in this year. A coin that pays for the flour of a baker, or for an old boat, does not count.
 
 `P = ?` asks the computer to find the price. Write the rule in normal mathematics.
 
@@ -955,7 +957,7 @@ The government of Islandia spends 20 percent of everything that the island makes
 
 **Try this:** move **ΔB**, the new loans, from 5 to 0.""",
     ("python", "pm.budget(loans=5).plot()"),
-    """**What happened?** Inflation jumps to 21 percent. The government uses its new coins once, and every other coin is used four times a year. So the government needs many of them: 20 of every 100 coins are new.
+    """**What happened?** Inflation jumps to 21 percent. The government uses its new coins once, and every other coin pays for final goods four times a year. So the government needs many of them: 20 of every 100 coins are new.
 
 Nobody got a tax bill. But read the sentence about the box with 100 coins. It could buy 50 units, and now it can buy 41. The people with coins have paid. Economists call this the **inflation tax**.
 
@@ -1575,7 +1577,7 @@ A point above the black line is a country with lower prices than the United Stat
     """## 9. Your own experiment
 
 1. Change the first line of Section 2, and build an island that buys more from others than it sells to them. What is NX? Is this island poorer because of it?
-2. In your model of Section 4, let net exports rise from 8 to 18. Predict the new tools first. Then compare with the sum: what does `island.change(exports=90).plot()` say?
+2. Net exports rise from 8 to 18. Begin with the sum of Section 2, and leave C, I, and G as they are. Which output do you get? Check it with `island.change(exports=90).plot()`. Then predict the new tools in your model of Section 4, and check them with `islandia.change(NX=18).plot()`. Why do the sum and the model not agree?
 3. Write one question of your own that a slider can answer. Predict, move, and explain the result in two sentences.
 
 **Where to go next:** why does the island make 400 units, and why does another country make more? [Why are some countries richer than others?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/try-the-production-model.ipynb)""",
@@ -2047,7 +2049,7 @@ So economists do not compare all years. They look for changes of the interest ra
 
 1. The rate goes up to 3 percent, and the government wants a gap of zero. How large must the first change of its spending be? Move **R** and **firms** in `pm.spending().plot("parts")`, and use **firms** for the orders of the government.
 2. On an island where nobody has savings, **share** is 0.9. Start with `pm.spending(first=-1, share=0.9).plot()`. How many of the ten rounds do you need to reach half of the way?
-3. Choose a country that you know, and find its worst year with `pm.spending(country="...").plot()`. Which part fell more? Write two sentences about what families and firms may have thought in that year.
+3. Choose a country that you know, and find its worst year with `pm.spending(country="...").plot()`. By these estimates, which part did worse? Both parts use the price of all output. So do you know from them that families bought fewer goods? Write one sentence about what could change with a price for each part, and one about what families and firms may have thought in that year.
 
 **Where to go next:** see how a bad year looks in output and jobs in [Good years and bad years](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/good-and-bad-years.ipynb), or give the interest rate to a central bank in [Run the central bank](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/run-the-central-bank.ipynb).""",
     """## 14. Extra: count the rounds in plain Python
@@ -2309,9 +2311,11 @@ The line of Japan has holes. In these years, its central bank chose an amount of
 
 Brazil has by far the highest line. Is its central bank the strictest one? You know from Section 6 that you have to look at prices too. The dotted line in the next graph is inflation.
 
-**Try this:** read the real rate of 2024 under the title. Then choose Japan, the United States, and the euro area in the list.""",
+**Try this:** read the rough real rate of 2024 under the title. Then choose Japan, the United States, and the euro area in the list.""",
     ("python", 'pm.policy(country="Brazil").plot()'),
-    """**What happened?** In 2024, the real rate was about 7.9 percent in Brazil, 1.5 in the United States, 0.7 in the euro area, and −2.5 in Japan. So this time the high rate is not only the result of high inflation. But two things are missing. Nobody asked people in Brazil what they expected, and the normal real rate may be higher there than elsewhere. So a strict bank is a good guess, and not more.""",
+    """**What happened?** In 2024, the rate minus inflation was about 7.9 percent in Brazil, 1.5 in the United States, 0.7 in the euro area, and −2.5 in Japan. So this time the high rate is not only the result of high inflation.
+
+But this is only a **rough real rate**, and it cannot tell you which bank is the strictest. Two things are missing. A real rate needs the inflation that people expect, and here you see the inflation that came. And the normal real rate may be higher in Brazil than elsewhere.""",
     """## 12. The test of 2020
 
 In the spring of 2020, a pandemic came to almost all countries at once. Some central banks had high rates on that day, and others had no room left. Here are 39 of them. A point on the dotted line is a bank that did not lower its rate.
@@ -2603,7 +2607,7 @@ Now real countries. After the pandemic, prices sped up almost everywhere. Put al
 
 **Try this:** move the year to 2024. The country in the middle is at 3.2 percent, after 7.9 in 2022. In Chile, inflation went from 11.6 to 4.3 percent.
 
-Does this look like memory? With memory alone and v = 1/2, a fall of about two points in one year needs a gap of −4. In 2023, the gap of the country in the middle was only about −0.7. So something else helped. Two parts of our model can do it:
+Does this look like memory? Take the change of inflation from 2022 to 2023 in each of the 117 countries, and put these changes in a row. The one in the middle is a fall of 1.25 points. With memory alone and v = 1/2, such a fall needs a gap of −2.5. In 2023, the gap of the country in the middle was only about −0.7. So something else helped. Two parts of our model can do it:
 
 - **Trust:** people expected that inflation would come back.
 - **A shock below zero:** some food and energy became cheaper again. Then e is negative, and inflation falls even with memory.
@@ -3058,7 +3062,7 @@ A newspaper writes: *in 30 years, our government will owe five times as much as 
     ("python", 'pm.debt().plot("units")'),
     """**What happened?** The left picture shows what the newspaper saw. The orange line goes from 350 to 1,890 units. But the black line goes up too, from 700 to 3,025 units, and taxes come from output. The right picture compares the two: the debt goes from 50 to 62.5 percent of output.
 
-This is why economists do not ask how large a debt is. They ask how large it is *for this country*. The answer is the **debt ratio**, debt divided by output.
+This is why economists do not ask how large a debt is. They ask how large it is *for this country*. The answer is the **debt ratio**, debt divided by nominal GDP, the output of the year at the prices of that year.
 
 **Try this:** move **g** to 0. Now both pictures look alarming, and this time the newspaper is right.""",
     """## 4. Three forces
@@ -3935,7 +3939,7 @@ Did we *prove* the story? No. With enough sliders, many stories can fit three ye
 
 Now it is your turn. Choose a country and an event, and work through six short parts. Double-click a cell to write in it, and press **Shift** and **Enter** when you are ready.
 
-Your project is good when it is honest. You do not lose anything when your prediction is wrong, but do not change it later.
+Two pages are enough, with three figures at most, and each figure needs a title. Your project is good when it is honest. You do not lose anything when your prediction is wrong, but do not change it later.
 
 *Your name, the country, and the event:* """,
     """## Part 1. A question
@@ -3945,7 +3949,7 @@ One sentence about one event. "Did prices in Peru fall after 2008?" fits on two 
 *Write here:* """,
     """## Part 2. A prediction
 
-Write this part **before** you run any cell below. What do you expect for output, for inflation, and for jobs? Up or down? For how long? Why?
+Write this part **before** you run any cell below, and put the date of today next to it. What do you expect for output, for inflation, and for jobs? Up or down? For how long? Why?
 
 *Write here:* """,
     """## Part 3. A model
@@ -3970,10 +3974,13 @@ Now open the data, for the first time. Change the name of the country and the ye
 
 `pm.jobs().plot("world", country="Peru")` · `pm.inflation(country="Peru").plot("wave")` · `pm.policy(country="Peru").plot()` · `pm.debt(country="Peru").plot()` · `pm.trade(country="Peru").plot()`""",
     ("python", 'pm.economy(country="Peru", since=2009).plot()'),
-    """*Write here where the island and the country agree, and where they do not. Name the source and the years of your numbers. You find the source under each graph:* """,
+    """*Write here where the island and the country agree, and where they do not. You find the source under each graph:* """,
+    """So that others can check you, add a list on an extra page. Name the source, the years, and the unit of all your numbers, and put your code or your calculations there too.
+
+*Write your list here:* """,
     """## Part 6. What the model misses
 
-Take the largest difference of Part 5. Give one reason for it, and say how you could check this reason. This is the most important part, so give it the most room.
+Take the largest difference of Part 5. Give one reason for it. Then give another reason that could be true instead. Which data would show you which of the two is right? This is the most important part, so give it one third of your text or more.
 
 *Write here:* """,
     """**In class:** give your project to somebody else, without Part 6. Which difference does this person find? Then compare your reasons.

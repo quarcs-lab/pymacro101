@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+import pymacro101 as pm
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from build_notebook import NOTEBOOKS  # noqa: E402
 from build_site import hide_answers  # noqa: E402
@@ -55,3 +57,17 @@ def test_no_closed_answer_ends_with_the_words_for_the_next_cell(name):
         for answer in re.findall(r'<details class="pm-answer">(.*?)</details>', cell, re.S):
             last = answer.strip().split("\n\n")[-1]
             assert not re.search(r":$|[Ii]n the next graph|^(Here (is|are|you)|One last question|You can write|Now all)", last), last[-90:]
+
+
+def test_numbers_that_the_lessons_tell_without_a_graph():
+    """The lesson on prices names the middle of all changes, which is not the change of the middle."""
+    from pymacro101.models.realprices import WAVE, _cycles, _wave
+
+    rates = _wave(WAVE)
+    changes = rates.loc[2023] - rates.loc[2022]
+    assert (len(changes), round(changes.median(), 2)) == (117, -1.25)
+    assert round(_cycles()[1].loc[2023][rates.columns].median(), 1) == -0.7
+    # the exercise on net exports: the sum gives more output, and the model gives fewer new tools
+    assert "410" in pm.accounts(C=240, I=80, G=72, exports=80, imports=72).change(exports=90).plot().text
+    model = pm.learn.model("Y = 400 \n share = 0.6 \n G = 72 \n NX = 8 \n C = share Y \n I = Y - C - G - NX")
+    assert (model["I"], model.change(NX=18)["I"]) == (80, 70)

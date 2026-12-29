@@ -1,0 +1,147 @@
+from facts_pages.shape import Page
+
+from facts_pages.growth import TOGETHER, YEARS
+
+BASKET = "**Every family buys other things.** The basket is the one of an average family. For a family that spends more on food, the number can be another one."
+SOURCE = "**In some countries, the official number was wrong for years,** because a government wanted it to look better."
+TWELVE = "**There are twelve countries,** because only they have good numbers for the interest that savers get."
+
+PAGES = {
+    "inflation": Page(
+        "Inflation",
+        "How fast do prices rise?",
+        "**Inflation** says how much more a basket of goods costs than one year before, in percent. The first graph has a gray line for each of 117 countries, and the dashed line is the country in the middle. In 2022, it jumped up. This function shows real countries. With [`pm.inflation()`](../models/inflation.qmd), you move the model of inflation.",
+        [
+            ("Your own countries", "**Predict:** which of these countries had falling prices in some years?", 'inflation(["Bolivia", "Peru", "Japan"], since=1992).plot()'),
+            ("A country with very high inflation", "In 1985, prices in Bolivia rose more than a hundred times. On a normal scale, all other years look like zero.", 'inflation("Bolivia", since=1980, until=1995).plot()'),
+            ("A group, and one country in color", "**Predict:** is Japan above or below the middle of the OECD?", 'inflation("OECD", country="Japan", since=2000).plot()'),
+            ("One year, one region", "**Predict:** which countries of the region had more than 10 percent in 2022?", 'inflation("Latin America and Caribbean", country="Bolivia", year=2022).plot()'),
+            ("The regions of the world", "**Predict:** in which region was inflation the highest in the 1990s?", 'inflation("all", by="region", since=1990).plot()'),
+        ],
+        (BASKET, SOURCE, "**Lower inflation does not mean lower prices.** When inflation falls from 8 to 3 percent, prices still rise, but not so fast."),
+        "Ask your parents what bread cost when they were young. Then look up inflation in these years. Do the two stories fit?",
+        {"year": YEARS, "inflation": [2.3, 1.8, 0.9, 0.7, 1.7, 2.6]},
+        "The number is in percent a year.",
+        model="inflation",
+    ),
+    "price_of_a_basket": Page(
+        "The price of a basket",
+        "What does a basket cost today that cost 100 in 1999?",
+        "Inflation of 7 percent a year does not sound like much. After 25 years, the same basket costs more than five times as much, because each year adds to all years before. This graph begins with a basket for 100 coins in 1999, in every country, and follows its price.",
+        [
+            ("Two countries over the years", "**Predict:** how much did prices in Japan rise in 25 years?", 'price_of_a_basket(["Bolivia", "Japan"], since=1999).plot()'),
+            ("Türkiye on a ratio scale", 'With `form="log"`, a line that becomes steeper means that inflation rises. **Predict:** in which year does it begin to be steep?', 'price_of_a_basket("Türkiye", form="log").plot()'),
+            ("Another first year", '`form="index"` puts 100 at the first year that you choose.', 'price_of_a_basket(["Bolivia", "Chile", "Peru"], form="index", since=2015).plot()'),
+        ],
+        ("**The graph compares how fast prices rose.** It does not say which country is expensive. For this question, use the [real exchange rate](real_exchange_rate.qmd).", BASKET, "**Wages rose too.** A basket for 276 coins is no problem for a family whose income also went from 100 to 300."),
+        "How much would 1,000 coins under a mattress since 1999 buy today in your country?",
+        {"year": YEARS, "cost": [240, 244, 246, 248, 252, 259]},
+        "The cost of the basket is 100 in the first year that you choose.",
+        model="inflation",
+    ),
+    "money_growth": Page(
+        "The growth of money",
+        "How fast does the amount of money grow?",
+        "**Money** is cash and most deposits in banks. The central bank and the banks make it, and in a growing economy people need more of it every year. When money grows much faster than the goods to buy, prices rise.",
+        [
+            ("Two countries", "**Predict:** in which of the two did money grow faster?", 'money_growth(["Bolivia", "Nigeria"], since=2000).plot()'),
+            ("The average of ten years", "Years in round brackets give an average. **Predict:** which countries of the region stand at the top?", 'money_growth("Sub-Saharan Africa", year=(2014, 2023)).plot()'),
+            ("The United States after 2019", "**Predict:** in which year did the United States make the most new money?", 'money_growth("United States", since=2015).plot()'),
+        ],
+        ("**Statisticians sometimes change what counts as money.** Such a year would show growth that never was, so the library leaves these years out. Examples are 2001 in Japan and 2020 in Bolivia.", "**The countries of the euro area share one money,** so they have no number of their own here."),
+        "Put this graph beside the one of [inflation](inflation.qmd) for the same country. Which one moves first?",
+        {"year": YEARS, "money_growth": [6.1, 3.2, 10.8, 5.0, 6.3, 7.9]},
+        "The number is in percent a year.",
+        model="money",
+    ),
+    "money_growth_and_inflation": Page(
+        "Money growth and inflation",
+        "Do prices follow money?",
+        "In 1985, Bolivia had one of the highest inflations of all times. The government paid its bills with new money. The graph shows the growth of money and the growth of prices in these years, on a ratio scale. When the new money stopped, inflation stopped too.",
+        [
+            ("Thirty years, ninety countries", "Each point is the average of thirty years. **Predict:** do the points lie close to a line?", 'money_growth_and_inflation("all", country="Bolivia").plot()'),
+            ("Only one year", "**Predict:** is the pattern still so clear in one single year?", 'money_growth_and_inflation("all", year=2023).plot()'),
+            ("Other countries", "**Predict:** which of these countries also had a time of very high inflation?", 'money_growth_and_inflation(["Brazil", "Israel", "Ghana"], since=1980).plot()'),
+        ],
+        (TOGETHER, "**In one year, prices do not have to follow money.** People may keep the new money in the bank for a while.", "**Years with a new definition of money are left out,** such as 2001 in Japan and 2020 in Bolivia."),
+        "A friend says that money and prices have nothing to do with each other, and shows you last year. What do you answer?",
+        {"year": YEARS, "money_growth": [6.1, 3.2, 10.8, 5.0, 6.3, 7.9], "inflation": [2.3, 1.8, 0.9, 0.7, 1.7, 2.6]},
+        "Both numbers are in percent a year.",
+        model="money",
+    ),
+    "deposit_rate_and_inflation": Page(
+        "Interest on savings, and inflation",
+        "Do savings in a bank keep their value?",
+        "A bank pays you 5 percent, and prices rise by 8 percent. At the end of the year you have more coins, and you can buy less. Above the dashed line, prices rose faster than the interest, so savers lost. Each point is the average of a country since 2002.",
+        [
+            ("Türkiye year by year", "**Predict:** in which years did savers lose the most?", 'deposit_rate_and_inflation("Türkiye").plot()'),
+            ("Two countries", "**Predict:** in which of the two did savers lose more often?", 'deposit_rate_and_inflation(["Bolivia", "Egypt"], since=2010).plot()'),
+            ("One year", "In 2022, prices rose fast almost everywhere. **Predict:** in how many of the twelve countries did savers win?", 'deposit_rate_and_inflation(year=2022).plot()'),
+        ],
+        (TWELVE, "**The interest is the one for normal savings.** Rich people have other ways to save.", "**Savers cannot know inflation before.** They choose with the inflation that they expect."),
+        "You have 1,000 coins, and inflation is 6 percent. Which interest do you ask for?",
+        {"year": YEARS, "deposit_rate": [2.9, 2.7, 2.8, 3.0, 2.9, 3.0], "inflation": [2.3, 1.8, 0.9, 0.7, 1.7, 2.6]},
+        "Both numbers are in percent a year.",
+        model="loan",
+    ),
+    "countries_with_high_inflation": Page(
+        "Countries with high inflation",
+        "Does high inflation come to many countries at the same time?",
+        "The graph counts how many of 100 countries had inflation above 25 percent in each year. In the first half of the 1990s, almost one third of them did. Later, central banks learned a lot, and the number fell.",
+        [
+            ("Above 10 percent, rich and poor", "`above=` says what high means. **Predict:** in which group is high inflation more common?", 'countries_with_high_inflation(above=10, by="income").plot()'),
+            ("One region", "**Predict:** in which years was it the worst in Latin America?", 'countries_with_high_inflation("Latin America and Caribbean").plot()'),
+            ("Which countries?", "The table shows for each country in how many years inflation was high, and the highest number.", 'countries_with_high_inflation("Latin America and Caribbean").table("countries")'),
+        ],
+        ("**Every country counts the same,** a small one as much as a large one.", "**Not every country has a number in every year.** In the worst years, some countries stopped counting. So the true number can be higher.", SOURCE),
+        "Choose `above=5`. In which year is the peak now?",
+        {"country": ["Red Island"] * 4 + ["Blue Island"] * 4 + ["Green Island"] * 4, "year": [2019, 2020, 2021, 2022] * 3, "inflation": [4, 9, 31, 60, 2, 1, 5, 28, 3, 2, 4, 9]},
+        "The table needs at least three countries.",
+        model="money",
+    ),
+    "real_interest_rate": Page(
+        "The real interest rate",
+        "What do savers win when we count in goods?",
+        "The **real interest rate** is the interest minus inflation. It says how many more goods you can buy after one year. When it is below zero, the bank pays you interest, and you still lose.",
+        [
+            ("Two countries", "**Predict:** how far below zero did it go in Türkiye?", 'real_interest_rate(["Bolivia", "Türkiye"], since=2010).plot()'),
+            ("One year, all twelve countries", "**Predict:** was it above zero anywhere in 2022?", 'real_interest_rate("all", year=2022).plot()'),
+            ("The average of five years", "`average=5` makes a line smooth.", 'real_interest_rate(["Mexico", "Brazil", "Japan"], average=5).plot()'),
+        ],
+        (TWELVE, "**This is the rate after the year is over.** The saver decided before, with the inflation that she expected."),
+        "Is a real interest rate below zero good news for anybody?",
+        {"year": YEARS, "real": [0.6, 0.9, 1.9, 2.3, 1.2, 0.4]},
+        "The number is the interest minus inflation, in percent a year.",
+        model="loan",
+    ),
+    "real_interest_rate_and_investment": Page(
+        "The real interest rate and investment",
+        "Do firms build less when loans are expensive?",
+        "A firm borrows for a new machine when the machine brings more than the loan costs. So the model says: when the real interest rate is high, firms invest less. The graph compares years with a high rate and years with a low rate in the same country. A bar below zero agrees with the model.",
+        [
+            ("Each year of one country", "**Predict:** does the line fall?", 'real_interest_rate_and_investment("Türkiye").plot()'),
+            ("The same as two lines", '`.plot("over time")` shows both numbers year by year.', 'real_interest_rate_and_investment("Türkiye").plot("over time")'),
+            ("Two countries", "**Predict:** do both countries agree with the model?", 'real_interest_rate_and_investment(["Bolivia", "Mexico"]).plot()'),
+        ],
+        ("**Many other things change from year to year.** In a good year, firms invest more and banks ask for more interest. So a country can disagree with the model although the model is right.", "**The rate is the one for savings,** and firms pay more than that.", TWELVE),
+        "Why could investment and the interest rate rise at the same time?",
+        {"year": [2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023], "real": [-1.0, 0.4, 0.8, 1.1, 1.0, 1.2, 1.9, 2.3, 1.2, 0.4], "investment": [21, 20.3, 21, 22, 20.5, 19.4, 15.8, 16.8, 17.2, 17]},
+        "The rate is in percent a year, and investment in percent of output.",
+        model="spending",
+    ),
+    "big_mac_index": Page(
+        "The Big Mac index",
+        "Where is the same hamburger cheap, and where is it expensive?",
+        "A Big Mac is made in the same way in many countries. So its price should be the same everywhere when we count in dollars. It is not. The British magazine The Economist collects these prices since 1986. Above zero, the hamburger costs more than in the United States, and below zero it is cheaper.",
+        [
+            ("The price in dollars", "**Predict:** where did the price in dollars rise more?", 'big_mac_index(["Japan", "Switzerland"], measure="price", since=2010).plot()'),
+            ("All countries in 2026", "**Predict:** is a Big Mac cheaper in rich or in poor countries?", 'big_mac_index("all", country="Japan", year=2026).plot()'),
+            ("With the wages of a country", '`measure="adjusted"` also counts that work is cheaper in poor countries. **Predict:** what happens to the numbers of poor countries?', 'big_mac_index("all", country="China", measure="adjusted", year=2026).plot()'),
+        ],
+        ("**Nobody carries hamburgers across the ocean.** So their prices can stay different for a long time. For goods that travel, the differences are smaller.", "**A cheap hamburger does not mean a wrong exchange rate.** Work and rents cost less in a poor country.", "**Many poor countries have no McDonald's,** so they are missing."),
+        "How many Big Macs could a person with an average wage buy in your country, and how many in the United States?",
+        {"year": YEARS, "index": [-31, -33, -30, -37, -45, -44]},
+        "The number is in percent of the price in the United States: −30 is 30 percent cheaper.",
+        model="currency",
+    ),
+}

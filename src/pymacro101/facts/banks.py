@@ -69,13 +69,15 @@ def central_bank_rate_cuts(countries=None, *, country=None, since=None, until=No
         raise ValueError(f"The data have the rates from {w.index[0]:%B %Y} to {w.index[-1]:%B %Y}. Choose since= and until= from these months." if data is None else "Your table does not have these years.")
     before, later = inside.iloc[0], inside.iloc[1:]
     frame = pd.DataFrame({"before": before, "lowest": later.min()})[before.notna() & later.iloc[-1].notna()]
-    names = [i for i in who(country, typed["countries"], TWELVE, t).names if i in frame.index]
+    usual = TWELVE if data is None else list(frame.index)
+    names = [i for i in who(country, typed["countries"], usual, t).names if i in frame.index]
     if not names:
         raise ValueError(f"The data have no central bank rate for this choice in {shown[0]}. They have {len(frame)} central banks, such as Mexico, Peru, and the euro area.")
     whats = {"before": What("before", f"rate in {shown[0]}", "percent a year", (), label=f"rate in {shown[0]}"), "lowest": What("lowest", f"lowest rate until {shown[1]}", "percent a year", (), label=f"lowest rate until {shown[1]}")}
-    made = Bars("central_bank_rate_cuts", typed, frame, whats, TWELVE, f"{shown[0]} to {shown[1]}", source=source, inside=f"from {shown[0]} to {shown[1]}", topic="cuts of central bank rates", story="Which central banks could cut the most: the ones with a high rate, or the ones with a rate near zero?", story_year="Which central banks could cut the most: the ones with a high rate, or the ones with a rate near zero?")
-    cut = made.path.iloc[:, 0] - made.path.iloc[:, 1]
-    made.text += f" {int((cut > 0).sum())} of {len(cut)} central banks lowered their rate, by {cut.median():.1f} points in the middle."
+    made = Bars("central_bank_rate_cuts", typed, frame, whats, usual, f"{shown[0]} to {shown[1]}", source=source, inside=f"from {shown[0]} to {shown[1]}", topic="cuts of central bank rates", story="Which central banks could cut the most: the ones with a high rate, or the ones with a rate near zero?", story_year="Which central banks could cut the most: the ones with a high rate, or the ones with a rate near zero?")
+    cut = (frame.before - frame.lowest)[names]
+    if len(cut) > 1:
+        made.text += f" {int((cut > 0).sum())} of {len(cut)} central banks lowered their rate, by {cut.median():.1f} points in the middle."
     return made
 
 

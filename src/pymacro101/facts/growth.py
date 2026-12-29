@@ -30,11 +30,13 @@ def _began_together() -> list[str]:
 def _two_years(typed: dict, first: int, last: int) -> tuple[int, int, pd.DataFrame, str]:
     """Income per person in the first and in the last year of a period, for the countries with both."""
     when(typed.get("since"), typed.get("until"))
+    table, source = table_of((PER_PERSON,), typed)
+    if typed.get("data") is not None:  # the first and the last year of the table of a student
+        first, last = int(table.time.min()), int(table.time.max())
     a = first if typed.get("since") is None else year_of("since", typed["since"])
     b = last if typed.get("until") is None else year_of("until", typed["until"], True)
     if a >= b:
         raise ValueError(f"since={a} needs to be earlier than until={b}.")
-    table, source = table_of((PER_PERSON,), typed)
     wide = table.pivot(index="time", columns="country", values="income")
     if a not in wide.index or b not in wide.index:
         raise ValueError(f"The data have the years {wide.index[0]} to {wide.index[-1]}. Choose since= and until= from them.")
@@ -122,7 +124,7 @@ def capital_per_person(countries=None, *, country=None, since=None, until=None, 
 def productivity(countries=None, *, country=None, since=None, until=None, year=None, form="level", by=None, data=None) -> Lines:
     """How much a country makes with the same capital and work, in percent of the United States.
 
-    It is output per person, divided by what the production function of Chapter 3 gives with the capital of the country.
+    It is output per person, divided by what the model pm.production() gives with the capital of the country.
     form: "level", or "change" for the change over one year
     data: your own table with the columns country, year, and productivity
 
@@ -130,7 +132,7 @@ def productivity(countries=None, *, country=None, since=None, until=None, year=N
     pm.facts.productivity(["Bolivia", "China"], since=1980)
     pm.facts.productivity("OECD", country="Japan", year=2023)
     """
-    what = What("productivity", "productivity", OF_US, (CAPITAL,), note=f"{SHARES} {CAUTION} In pymacro102, the function with this name shows an index of each country alone.")
+    what = What("productivity", "productivity", OF_US, (CAPITAL,), note=f"{SHARES} {CAUTION}")
     return Lines("productivity", locals(), what, ["Japan", "South Korea", "China", "Bolivia"], 1970, 2023, topic="productivity", story="Which countries come closer to the United States, and which ones fall behind?", story_year="Where do people make a lot with the same machines?")
 
 
@@ -144,7 +146,7 @@ def _large(year: int, last: int = 2023) -> list[str]:
 def predicted_and_actual_income(countries=None, *, country=None, year=None, data=None) -> Points:
     """The income that a country would have if only capital were different, beside its real income.
 
-    Both are in percent of the United States. The production function of Chapter 3 gives the prediction: the third root of capital per person.
+    Both are in percent of the United States. The model pm.production() gives the prediction: the third root of capital per person.
     data: your own table with the columns country, year, actual, and predicted
 
     pm.facts.predicted_and_actual_income()
@@ -179,7 +181,7 @@ def sources_of_income_gaps(countries=None, *, country=None, since=None, until=No
     return over_time("sources_of_income_gaps", locals(), GAPS, ["Poland", "China", "Brazil", "Viet Nam", "Bolivia", "India", "Kenya", "Ethiopia"], year=2023, several=["income gap", "capital", "productivity"], topic="sources of income gaps", story="Did the gap to the United States become smaller? Because of capital, or because of productivity?", story_year="Which part is larger: capital, or productivity?")
 
 
-PEOPLE = "for each 1,000 people"
+PEOPLE = "for every 1,000 people"
 
 
 def _researchers() -> File:
@@ -240,14 +242,16 @@ def investment_and_income(countries=None, *, country=None, since=None, until=Non
         a, b = years_of(year)[0]
     else:
         when(since, until)
-        a = 1990 if since is None else year_of("since", since)
-        b = 2022 if until is None else year_of("until", until, True)
+        a = None if since is None else year_of("since", since)
+        b = None if until is None else year_of("until", until, True)
     rate = What("investment", "investment", "percent of output", (BANK,))
     if data is None:
         t = BANK.table().merge(INCOME.table(), on=["country", "time"], how="left")[["country", "time", "investment", "income"]]
         source = f"{BANK.source}; {INCOME.source}"
     else:
         t, source = table_of((rate, PER_PERSON), typed)
+    a = a or (1990 if data is None else int(t.time.min()))
+    b = b or (2022 if data is None else int(t.time.max()))
     t = t[t.time.between(a, b)]
     if t.empty or not (t.time == b).any() or t[t.time == b].income.isna().all():
         raise ValueError("The data have investment from 1980 to 2024, and income until 2022. Choose since= and until= from these years.")

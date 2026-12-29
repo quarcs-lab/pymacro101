@@ -34,7 +34,7 @@ from pymacro101.facts._ask import (
 from pymacro101.facts._core import Facts, digits, fine, once
 from pymacro101.facts._countries import OWN, groups, listed, world
 from pymacro101.facts._own import own_table, small
-from pymacro101.facts._paper import numbers, paper, ratio_ticks
+from pymacro101.facts._paper import first_of, numbers, paper, ratio_ticks
 from pymacro101.facts._study import said
 from pymacro101.facts._words import capital, clean, named, numbers_of, small_start, suggest, the
 
@@ -73,7 +73,7 @@ def slope(names: list[str]) -> int:
 
 def short_unit(unit: str) -> str:
     """The unit without its details, but an index keeps its base: 2012 = 100."""
-    parts = unit.split(",")
+    parts = unit.split(", ")
     base = next((i.strip() for i in parts if "=" in i), None)
     return base or parts[0]
 
@@ -93,6 +93,7 @@ class Lines(Facts):
 
     graphs = {"over time": "_draw"}
     tables = {"years": "_years_table", "countries": "_countries_table"}
+    hint = ""  # what a line that goes up means, for the vertical axis
     rows = "years"  # what stands on the horizontal axis
     projected = projection = None
     always_measures = False  # one measure alone is still a line with the name of the measure
@@ -177,6 +178,8 @@ class Lines(Facts):
         self.text = self._said()
         if self.years and not as_book:
             self.story = "Which group has the largest number, and how large are the differences between the groups?" if self.by else story_year or (LARGEST if len(self.levels_of) > 1 else WHEN if len(self.path.columns) > 1 else "Is this number large or small? Compare it with other countries or with other years.")
+        elif self.years and story_year:
+            self.story = story_year
         elif story_one and self.lines_country:  # a question for one country, and not for a comparison
             self.story = story_one
         if self.form == "change" and not as_book and not self.story.startswith(CHANGED[0][:17]):
@@ -903,8 +906,8 @@ class Lines(Facts):
     def _axis_name(self) -> str:
         name = {"growth": "Growth", "change": "Change"}.get(self.form) or capital(self.what.name.removeprefix("the ") if len(self.whats) == 1 else "")
         unit = short_unit(self.unit) + (", ratio scale" if self.form == "log" else "")
-        whole = f"{name} ({unit})"
-        return whole if name and len(whole) <= LONGEST else capital(unit)  # the title of the graph has the name too
+        whole = f"{name} ({unit}{self.hint})"
+        return whole if name and len(whole) <= LONGEST else capital(unit) + self.hint  # the title of the graph has the name too
 
     def _short_axis(self, names: list[str]) -> str:
         """Long names below the bars leave less room beside the vertical axis."""
@@ -1011,7 +1014,7 @@ class Lines(Facts):
 
     def _me(self, country: str | None, names: list[str]) -> str:
         if country is None:
-            return self.people.marked if self.people.marked in names else "Bolivia" if "Bolivia" in names else names[0]
+            return self.people.marked if self.people.marked in names else first_of(names)
         from pymacro101.facts._countries import find
 
         return country if country in names else find(country, world(), names)

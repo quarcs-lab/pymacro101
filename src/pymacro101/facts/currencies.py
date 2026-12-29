@@ -42,9 +42,11 @@ def currency_value(countries=None, *, country=None, since=None, until=None, year
     pm.facts.currency_value("Kenya", measure="price of a dollar", form="level")
     """
     typed = locals()
-    if year is not None and form == "index" and (isinstance(year, int) or isinstance(year, tuple)):
+    if year is not None and form == "index" and (isinstance(year, (int, tuple))):
         raise ValueError('One unit is worth very different amounts in different currencies, so compare years: write a period with since= and until=, or form="growth" with year=.')
-    return Lines("currency_value", typed, VALUES, SIX, 2000, 2023, topic="value of the currency", shade=False, story="Which currencies became stronger, and which ones lost most of their value?", story_year="Which currencies became stronger, and which ones weaker?")
+    made = Lines("currency_value", typed, VALUES, SIX, 2000, 2023, topic="value of the currency", shade=False, story="Which currencies became stronger, and which ones lost most of their value?", story_one="In which years did the currency lose much value, and when did it become stronger?", story_year="Which currencies became stronger, and which ones weaker?")
+    made.hint = "" if len(made.whats) > 1 or made.form in ("growth", "change") else ", up = stronger" if made.whats[0].column == "value" else ", up = weaker"
+    return made
 
 
 def real_exchange_rate(countries=None, *, country=None, since=None, until=None, year=None, form="level", by=None, average=None, data=None) -> Lines:

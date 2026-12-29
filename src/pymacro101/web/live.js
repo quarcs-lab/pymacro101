@@ -476,7 +476,7 @@
     }
   }
 
-  const plain = (text) => String(text ?? "").replace(/<br\s*\/?\s*>/gi, "; ").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
+  const plain = (text) => String(text ?? "").replace(/<br>\(/gi, " (").replace(/<br\s*\/?\s*>/gi, "; ").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
   function numberProblem(raw, rule) {
     const x = Number(raw.replace(/\u2212/g, "-").replace(/,/g, ""));
     if (!raw.trim() || !Number.isFinite(x)) return "Enter a finite number.";
@@ -648,7 +648,7 @@
         const name = (a, fallback) => plain((layout[a[0] + "axis" + a.slice(1)] || {}).title?.text || fallback);
         return name(t.xaxis || "x", "horizontal value") + " on the horizontal axis and " + name(t.yaxis || "y", "vertical value") + " on the vertical axis";
       }))];
-      byId("chart-description").textContent = axes.join("; ") + ". Open View values to read the points with a keyboard.";
+      byId("chart-description").textContent = (layout.meta?.axes || axes.join("; ")) + ". Open View values to read the points with a keyboard.";
       byId("chart-description").hidden = step === 0;
       chart.setAttribute("aria-label", byId("title").textContent);
       values.update(data, layout, byId("title").textContent + (page.clock ? ", " + page.clock.unit + " " + (state.year + (page.clock.zero || 0)) : ""), step === 0, legend);

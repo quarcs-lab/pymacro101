@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from pymacro101._live import Graph
-from pymacro101._look import INK, axis
+from pymacro101._look import INK
 from pymacro101._table import Table
 from pymacro101.facts._ask import What, asked
 from pymacro101.facts._core import Facts, digits, once
@@ -114,6 +114,7 @@ class Panels(Facts):
         for k, (color, traces) in seen.items():
             d.legend.append({"mark": "line", "text": k, "color": color, "traces": traces})
         d.layout["margin"] |= {"r": 16, "t": 30, "b": 34, "l": 46}
+        d.layout["meta"] = {"axes": f"In each small graph, the year on the horizontal axis and {short_unit(self.unit)} on the vertical axis"}
         d.source = f"{capital(short_unit(self.unit))}. {'All graphs have the same scale.' if same else 'The graphs have different scales.'} Data: {self.source}"
         return d.finish(self.title, d.story([], [], self.story, [], self.text), [], [], next(iter(self.parts.values()))._form_said(), height=tall(len(self.parts)))
 

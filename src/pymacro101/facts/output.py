@@ -8,7 +8,17 @@ import pandas as pd
 
 from pymacro101.facts._ask import What
 from pymacro101.facts._core import Facts
-from pymacro101.facts._files import BANK, GAP_AND_JOBS, GAP_AND_PRICES, GROWTH, OUTPUT, REAL_PARTS, SPENDING, TWO_PRICES, largest
+from pymacro101.facts._files import (
+    BANK,
+    GAP_AND_JOBS,
+    GAP_AND_PRICES,
+    GROWTH,
+    OUTPUT,
+    REAL_PARTS,
+    SPENDING,
+    TWO_PRICES,
+    largest,
+)
 from pymacro101.facts._lines import Lines
 from pymacro101.facts._panels import over_time
 from pymacro101.facts._shares import Shares

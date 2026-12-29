@@ -12,7 +12,7 @@ from pymacro101.facts._ask import What, who
 from pymacro101.facts._core import Facts, digits, once
 from pymacro101.facts._countries import find, listed, world
 from pymacro101.facts._lines import short_unit
-from pymacro101.facts._paper import numbers, paper, ratio_ticks
+from pymacro101.facts._paper import broken, first_of, numbers, paper, ratio_ticks, sides_of
 from pymacro101.facts._study import said
 from pymacro101.facts._words import capital, clean, many, named, the
 
@@ -36,6 +36,8 @@ class Points(Facts):
         t = points.rename(columns={x.column: "x", y.column: "y"})[["x", "y"]].replace([np.inf, -np.inf], np.nan)
         self.asked, self.words, self.marked = [], "years", None
         if not years_of:
+            if typed.get("data") is not None:  # all countries of the table of a student
+                usual = [str(i) for i in t.dropna().index]
             w = who(typed.get("country"), typed.get("countries"), usual, t.reset_index())
             if typed.get("countries") is None:  # country= marks one of the usual countries
                 w.names = list(dict.fromkeys([*usual, *w.names]))
@@ -72,7 +74,7 @@ class Points(Facts):
     def _number(self, w: What, v: float) -> str:
         if w.money:
             return f"${v:,.0f}"
-        return said(v) + (" percent" if w.unit.startswith("percent") and w.unit != "percentage points" else " points" if w.unit == "percentage points" else "")
+        return said(v, 2 if 0 < abs(v) < 1 and w.unit.startswith("for ") else 1) + (" percent" if w.unit.startswith("percent") and w.unit != "percentage points" else " points" if w.unit.startswith(("percentage points", "points")) else "" if " for " not in f" {w.unit}" else f" {w.unit}")
 
     def _pair(self, i: object) -> str:
         return f"{self.x.short} {self._number(self.x, self.points.x[i])}, {self.y.short} {self._number(self.y, self.points.y[i])}"
@@ -118,10 +120,11 @@ class Points(Facts):
         rows = {n: {"points": len(f.points), f"average of {self.x.short}": digits(f.points.x.mean()), f"average of {self.y.short}": digits(f.points.y.mean()), "slope of the line": digits(f.slope[0]) if f.slope else float("nan")} for n, f in ((a, self), (b, other))}
         return Table(self.topic, pd.DataFrame(rows).T, note=f"Data: {self.source}")
 
-    def _axis(self, w: What, at: np.ndarray, log: bool) -> dict:
+    def _axis(self, w: What, at: np.ndarray, log: bool, up: bool = False) -> dict:
         room = 0.06 * float(np.ptp(at)) or 1.0
         low, high = float(at.min()) - room, float(at.max()) + room
         name = f"{capital(w.short)} ({short_unit(w.unit)}{', ratio scale' if log else ''})"
+        name = broken(name, 46 if up else 50)
         if log:
             places, names = ratio_ticks(2**low, 2**high, w.money)
             return axis(name, range=[clean(round(low, 4)), clean(round(high, 4))], tickvals=places, ticktext=names, zeroline=False)
@@ -130,7 +133,7 @@ class Points(Facts):
     def _draw(self, country: str | None = None) -> Graph:
         t = self.points
         names = [str(i) for i in t.index]
-        me_ = names[-1] if self.years_of else self.marked or ("Bolivia" if "Bolivia" in names else names[0])
+        me_ = names[-1] if self.years_of else self.marked or first_of(names)
         if country is not None:
             me_ = country if country in names else find(country, world(), names)
         d, places = paper(me_, names, "Find a year" if self.years_of else "Find a country")
@@ -152,8 +155,7 @@ class Points(Facts):
             d.data.append({"type": "scatter", "mode": "lines", "x": numbers(ends, 5), "y": numbers(ends, 5), "line": {"color": INK, "width": 1.6, "dash": "dash"}, "hoverinfo": "skip"})
             d.legend.append({"mark": "dash", "text": self.same, "color": INK, "traces": [len(d.data) - 1]})
         few = len(names) <= FEW and not self.years_of
-        order = np.argsort(np.argsort(py))
-        sides = ["top center" if k % 2 else "bottom center" for k in order] if few else "top center"
+        sides = sides_of(names, px, py) if few else "top center"
         dots = {"color": GRAY if not self.years_of else BLUE, "size": 8, "opacity": 0.75, "line": {"color": "white", "width": 1}}
         d.data.append({"type": "scatter", "mode": "markers+text" if few else "markers", "x": xs, "y": ys, "text": names, "textposition": sides, "textfont": {"size": 12}, "cliponaxis": False, "customdata": told, "marker": dots, "hovertemplate": "<b>%{text}</b><br>%{customdata}<extra></extra>"})
         x, y = pick(me, xs), pick(me, ys)
@@ -161,7 +163,7 @@ class Points(Facts):
         d.data[-1]["marker"]["size"] = 13
         if not few:
             d.note(x, y, words("<b>", NAME, "</b>"), BLUE if not self.years_of else ALONG, yanchor="bottom", yshift=9)
-        d.layout["xaxis"], d.layout["yaxis"] = self._axis(self.x, px, self.log[0]), self._axis(self.y, py, self.log[1])
+        d.layout["xaxis"], d.layout["yaxis"] = self._axis(self.x, px, self.log[0]), self._axis(self.y, py, self.log[1], up=True)
         d.layout["margin"] |= {"r": 24}
         each = [f"{capital(the(i)) if not self.years_of else i}: {self._pair(k)}." for i, k in zip(names, t.index, strict=True)]
         first = words(self._slope_said() + " " if self.slope else "", pick(me, d.table("each", each)))

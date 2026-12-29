@@ -16,10 +16,14 @@ Simulate: get the same results in one line.
 
     pm.production(A=2, k=8).plot()
 
+Look at real data: one function for each topic.
+
+    pm.facts.inflation(["Bolivia", "Japan"], since=1990).plot()
+
 Begin with .plot(), the graph with sliders. .table() shows the numbers.
 """
 
-from pymacro101 import learn
+from pymacro101 import facts, learn
 from pymacro101._look import save
 from pymacro101._table import data, table
 from pymacro101.models.balance import balance
@@ -44,6 +48,7 @@ __all__ = [
     "data",
     "debt",
     "economy",
+    "facts",
     "growth",
     "ideas",
     "inflation",

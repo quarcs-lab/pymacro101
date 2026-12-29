@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
 import pandas as pd
 
 from pymacro101._draw import Drawing
@@ -17,6 +18,34 @@ def paper(me: str, names: list[str], label: str = "Find a country") -> tuple[Dra
     model = World(f"me = {here[me]}\nzero = 0 × me", me)
     places = {"label": label, "stays": True, "list": [{"name": i, "the": the(i), "numbers": {"me": here[i]}} for i in sorted(names)]}
     return Drawing(model), places
+
+
+def first_of(names: list[str]) -> str:
+    """The country that a graph marks when nobody chose one."""
+    return next((i for i in ("Bolivia", "Japan", "United States") if i in names), names[0])
+
+
+def broken(name: str, most: int) -> str:
+    """The title of an axis on two lines, when it is longer than the axis of a small graph."""
+    return name.replace(" (", "<br>(", 1) if len(name) > most else name
+
+
+def sides_of(names: list[str], x: object, y: object) -> list[str]:
+    """Where each name stands beside its point, so that the names do not cover each other."""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    px, py = (300 * (v - v.min()) / (np.ptp(v) or 1) for v in (x, y))
+    boxes, out = [(a - 5, a + 5, b - 5, b + 5) for a, b in zip(px, py, strict=True)], {}
+    for k in sorted(range(len(names)), key=lambda k: (names[k] != first_of(names), py[k])):
+        w, best = 6.6 * len(names[k]), None
+        for side, dx, dy in (("top center", 0, 12), ("bottom center", 0, -12), ("middle right", w / 2 + 8, 0), ("middle left", -w / 2 - 8, 0), ("top right", w / 2 + 3, 11), ("bottom right", w / 2 + 3, -11), ("top left", -w / 2 - 3, 11), ("bottom left", -w / 2 - 3, -11)):
+            box = (px[k] + dx - w / 2, px[k] + dx + w / 2, py[k] + dy - 6, py[k] + dy + 6)
+            over = sum(max(0, min(box[1], c[1]) - max(box[0], c[0])) * max(0, min(box[3], c[3]) - max(box[2], c[2])) for n, c in enumerate(boxes) if n != k)
+            over += 4 * max(0, -10 - box[0]) + 4 * max(0, box[1] - 322)
+            if best is None or over < best[0] - 1e-9:
+                best = (over, side, box)
+        out[k] = best[1]
+        boxes.append(best[2])
+    return [out[k] for k in range(len(names))]
 
 
 def ratio_ticks(low: float, high: float, money: bool = False) -> tuple[list[float], list[str]]:

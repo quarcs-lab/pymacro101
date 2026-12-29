@@ -219,9 +219,18 @@ def _walk(a: list[float]) -> list[float]:
     return np.cumsum(a).tolist()
 
 
+# Where a formula divides by zero, a curve has no end, and there it has no highest point. But one processor finds
+# exactly 0, and another one finds 0.00000000000001, and so a number with 17 digits. The axis must not follow it.
+NO_END = 1e15
+
+
+def _ends(a: list[float]) -> list[float]:
+    return [x for x in a if abs(x) < NO_END]
+
+
 ONE = {
-    "max": lambda a: max((x for x in a if math.isfinite(x)), default=-math.inf),
-    "min": lambda a: min((x for x in a if math.isfinite(x)), default=math.inf),
+    "max": lambda a: max(_ends(a), default=-math.inf),
+    "min": lambda a: min(_ends(a), default=math.inf),
     "sum": sum,
     "last": lambda a: a[-1],
     "walk": _walk,
@@ -338,6 +347,7 @@ class Scene:
             a, b, n = self.resolve(r["from"]), self.resolve(r["to"]), r["n"]
             bend = a >= 0 and b >= 0 and not r.get("even")  # more points near zero, where a curve can be steep
             xs = np.linspace(np.cbrt(a), np.cbrt(b), n + 1) ** 3 if bend else np.linspace(a, b, n + 1)
+            xs[0], xs[-1] = a, b  # exactly, on every processor
         return [clean(value(r["of"], self._lookup(r, {r["x"]: float(x)}))) for x in xs]
 
     def _years(self, r):

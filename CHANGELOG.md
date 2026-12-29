@@ -1,5 +1,9 @@
 # Changes
 
+## Next version
+
+- **The same axis on every computer:** where a curve has no end, such as prices in `pm.budget().plot(x="V", y="π")` with extreme numbers, the axis depended on the processor of the computer. Now it is the same everywhere. No other graph changes.
+
 ## 0.26.0
 
 - **New:** `pm.facts`, 49 functions with real data, one for each topic, such as `pm.facts.inflation()`, `pm.facts.unemployment_rate()`, or `pm.facts.currency_crises()`. The name of a function is the name of its topic. You choose the countries, a group of countries, the years, and the form of the numbers: level, growth, change, ratio scale, index, or percent of the United States. The answer has `.plot()`, `.table()`, `.text`, `.sources()`, `.change()`, `.compare()`, `.python()`, and `.data`, and `data=` takes your own table.

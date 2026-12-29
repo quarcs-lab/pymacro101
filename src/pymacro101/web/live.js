@@ -120,8 +120,10 @@
     "+": (a, b) => a + b, "-": (a, b) => a - b, "*": (a, b) => a * b, "/": (a, b) => (b === 0 ? NaN : a / b),
     side: (a, b) => (a >= b ? 1 : -1), most: Math.max, least: Math.min, above: (a, b) => (a > b * (1 + 1e-9) ? 1 : 0),
   };
+  const NO_END = 1e15;                          // next to a division by zero a curve has no end, and no highest point
+  const ends = (a) => a.filter((x) => Number.isFinite(x) && Math.abs(x) < NO_END);
   const ONE = {
-    max: (a) => Math.max(...a.filter(Number.isFinite)), min: (a) => Math.min(...a.filter(Number.isFinite)),
+    max: (a) => Math.max(...ends(a)), min: (a) => Math.min(...ends(a)),
     sum: (a) => a.reduce((x, y) => x + y, 0), last: (a) => a[a.length - 1],
     round: (a) => (a < 0 ? -1 : 1) * Math.floor(Math.abs(a) + 0.5), log2: (a) => Math.log2(a), size: (a) => Math.abs(a), root: (a) => (a > 0 ? Math.sqrt(a) : 0),
     walk: (a) => { let s = 0; return a.map((x) => (s += x)); },
@@ -183,7 +185,7 @@
           if (!xs) {
             const a = this.resolve(r.from), b = this.resolve(r.to), n = r.n, bend = a >= 0 && b >= 0 && !r.even;
             const f = bend ? Math.cbrt : (x) => x, g = bend ? (x) => x * x * x : (x) => x;
-            xs = Array.from({ length: n + 1 }, (_, i) => g(f(a) + ((f(b) - f(a)) * i) / n));
+            xs = Array.from({ length: n + 1 }, (_, i) => (i === 0 ? a : i === n ? b : g(f(a) + ((f(b) - f(a)) * i) / n)));
           }
           return xs.map((x) => clean(value(r.of, this.lookup(r, { [r.x]: x }))));
         }

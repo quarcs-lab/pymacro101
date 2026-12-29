@@ -8,10 +8,11 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 import pymacro101 as pm
-from pymacro101._live import Scene, fit
+from pymacro101._live import ONE, Scene, fit
 
 
 def page_of(graph) -> dict:
@@ -263,6 +264,26 @@ def test_the_browser_draws_the_same_picture():
     assert done.returncode == 0, done.stderr
     for (name, a), b in zip(mine, json.loads(done.stdout), strict=True):
         same(a, b, name)
+
+
+@pytest.mark.parametrize("push", [-3, -1, 0, 1, 3])
+def test_the_axis_is_the_same_on_every_processor(monkeypatch, push):
+    """Prices have no end where V = 10. The last digit of a root depends on the processor, and the picture does not."""
+    root = np.cbrt
+    monkeypatch.setattr(np, "cbrt", lambda x: root(x) + push * np.spacing(root(x)))
+    graph = pm.budget().plot(x="V", y="π")
+    extreme = {"G": 10.0, "T": 0.0, "ΔB": 0.0, "V": 1.0, "output growth": -5.0}
+    state = type(graph._state)(**{**graph._state.__dict__, "now": graph._state.now | extreme})
+    scene = Scene(graph._engine, graph._before, state)
+    data, layout = scene.resolve(graph._picture.data), scene.resolve(graph._picture.layout)
+    assert data[0]["x"][-1] == 10
+    assert layout["yaxis"]["range"] == [pytest.approx(-3.64077669903), 500]
+    assert data[3]["visible"] is False  # the arrow is too short for this axis
+
+
+def test_a_curve_without_an_end_has_no_highest_point():
+    assert ONE["max"]([1.0, 3444.0, 1.85e17, math.inf, math.nan]) == 3444
+    assert ONE["min"]([1.0, -3444.0, -1.85e17, -math.inf, math.nan]) == -3444
 
 
 @pytest.mark.parametrize("name", GRAPHS)

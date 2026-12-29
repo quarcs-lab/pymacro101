@@ -73,11 +73,12 @@ def save(graph, file: str | Path, height: float | None = None) -> Path:
     fig.layout.title = None
     fig.layout.updatemenus = ()
     small = 11.3  # 8.5 points on paper
-    four = "xaxis4" in fig.layout
+    panels = sum(1 for k in fig.layout.to_plotly_json() if k.startswith("xaxis"))
+    four = panels > 2
     key = [a.yshift for a in fig.layout.annotations if a.name == "key"]
     fig.update_layout(
         width=PRINT_WIDTH,
-        height=(height or (5.6 if four else 3.6)) * 96,
+        height=(height or (max(5.6, 2.7 * ((panels + 1) // 2)) if four else 3.6)) * 96,
         font_size=small,
         margin={"l": 40, "r": 26, "t": max(62, max(key) + 18) if key else 62, "b": 44} if four else {"l": 52, "r": 76, "t": max(key) + 18 if key else 14, "b": 44},
     )  # fmt: skip

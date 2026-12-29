@@ -637,7 +637,7 @@ class Graph:
                 showarrow=False, font=dict(size=11, color=QUIET),
             )  # fmt: skip
             fig.update_layout(margin_b=82)
-        four = "xaxis4" in layout  # four panels keep the names that stand above them
+        four = "xaxis3" in layout  # four panels keep the names that stand above them
         row, left, top = 0, 0, 62 if four else layout["margin"]["t"] + 2
         for one in legend:  # a page writes this row itself, with real lines
             wide = 24 + 6.4 * len(one["text"])

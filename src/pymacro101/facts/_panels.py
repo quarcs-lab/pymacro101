@@ -37,8 +37,9 @@ def tall(n: int) -> int:
     return {1: 440, 2: 340}.get(n, 90 + 205 * ((n + 1) // 2))
 
 
-def heading(d, panel: str, across: list[float], up: list[float], text: object) -> None:
-    d.note(across[0], up[1], text, INK, xref="paper", yref="paper", xanchor="left", yanchor="bottom", yshift=3, bgcolor="rgba(255,255,255,0)")
+def heading(d, panel: str, text: object, small: str = "") -> None:
+    more = {"name": f"short:{small}"} if small else {}  # a phone has room for less
+    d.note(0, 1, text, INK, **more, xref=f"x{panel} domain", yref=f"y{panel} domain", xanchor="left", yanchor="bottom", yshift=3, align="left", bgcolor="rgba(255,255,255,0)")
 
 
 class Panels(Facts):
@@ -110,7 +111,7 @@ class Panels(Facts):
             p._x_axis(keep)
             d.layout[f"yaxis{n}"] = keep.layout["yaxis"] | {"title": {"text": ""}, "domain": up, "anchor": f"x{n}", "nticks": 5}
             d.layout[f"xaxis{n}"] = keep.layout["xaxis"] | {"title": {"text": ""}, "domain": across, "anchor": f"y{n}", "nticks": 4}
-            heading(d, n, across, up, f"<b>{i}</b>")
+            heading(d, n, f"<b>{i}</b>")
         for k, (color, traces) in seen.items():
             d.legend.append({"mark": "line", "text": k, "color": color, "traces": traces})
         d.layout["margin"] |= {"r": 16, "t": 30, "b": 34, "l": 46}

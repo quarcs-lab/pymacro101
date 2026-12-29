@@ -38,7 +38,7 @@ from pymacro101.models.trading import trade
 from pymacro101.models.whole import economy
 from pymacro101.models.world import currency
 
-__version__ = "0.25.1"
+__version__ = "0.26.0"
 __all__ = [
     "accounts",
     "balance",

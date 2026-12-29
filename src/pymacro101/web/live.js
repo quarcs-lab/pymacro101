@@ -458,9 +458,10 @@
 
   // Four pictures, one after the other ---------------------------------------------------------
   const panelOf = (axis) => +(String(axis || "x").slice(1) || 1);
+  const panelOf0 = (key) => +(key.slice(5) || 1);         // xaxis is 1, and xaxis4 is 4
   const panelOfNote = (a) => (/^x\d* domain$|^x\d*$/.test(a.xref) ? panelOf(a.xref.split(" ")[0]) : 0);  // 0: it belongs to all of them
   function only(data, layout, shown, large, covers) {   // `shown` pictures stay, `large` fills the whole place, and a cover asks about the others
-    const all = [1, 2, 3, 4], name = (letter, n) => letter + "axis" + (n === 1 ? "" : n);
+    const all = Object.keys(layout).filter((k) => /^xaxis\d*$/.test(k)).map(panelOf0), name = (letter, n) => letter + "axis" + (n === 1 ? "" : n);
     for (const t of data) if (!shown.includes(panelOf(t.xaxis))) t.visible = false;
     layout.annotations = (layout.annotations || []).filter((a) => !panelOfNote(a) || shown.includes(panelOfNote(a)) || (!large && / domain$/.test(a.xref)));
     layout.shapes = [];
@@ -567,7 +568,7 @@
     byId("source").textContent = page.source;
     const rows = [];
     let waiting = false, narrow = null, scales = null, timer = null, stop = () => {};
-    const guide = page.guide || null, panels = "xaxis4" in page.layout;
+    const guide = page.guide || null, count = Object.keys(page.layout).filter((k) => /^xaxis\d*$/.test(k)).length, panels = count > 2;
     shared(page);
     let told = page.steps && page.steps.open ? 0 : null;     // the number of the step that is told, or null for the usual graph
     let step = guide ? 0 : null, chosen = null, large = 0, links = null;   // step 0 is the question, 1 to 4 open the pictures, 5 is the answer, null has no guide
@@ -614,7 +615,7 @@
           layout[a].title.text = t.slice(0, cut) + "<br>" + t.slice(cut + 1);
           layout.margin.b += 16;
         }
-        if (layout.xaxis4) {                      // four small graphs keep their places, and the sliders stay near
+        if (panels) {                      // four small graphs keep their places, and the sliders stay near
           layout.margin = { ...layout.margin, l: 28, r: 20 };
           layout.height = page.height * 0.84;
         }
@@ -818,10 +819,10 @@
     function closer(on) {                         // on a phone: a larger look at one of the four pictures
       const box = byId("closer");
       box.hidden = !on;
-      if (!on || box.children.length) { [...box.children].forEach((e, i) => i && e.classList.toggle("on", large === i % 5)); return; }
+      if (!on || box.children.length) { [...box.children].forEach((e, i) => i && e.classList.toggle("on", large === i % (count + 1))); return; }
       make("span", { textContent: "Look closer:" }, box);
-      ["1", "2", "3", "4", "all"].forEach((t, i) => make("button", { type: "button", textContent: t }, box).addEventListener("click", () => { large = (i + 1) % 5; later(); }));
-      box.children[5].classList.toggle("on", true);
+      [...Array.from({ length: count }, (_, i) => String(i + 1)), "all"].forEach((t, i) => make("button", { type: "button", textContent: t }, box).addEventListener("click", () => { large = (i + 1) % (count + 1); later(); }));
+      box.children[count + 1].classList.toggle("on", true);
     }
     function later() { if (!waiting) { waiting = true; requestAnimationFrame(draw); } }
     function fit() {

@@ -170,11 +170,11 @@ class Years(Facts):
             d.layout[f"yaxis{n}"] = axis(names[1], range=ends[1], zerolinewidth=1.4, domain=up, anchor=f"x{n}", nticks=8 if n_ == 1 else 5)
             if n_ > 1:
                 slope = f"  slope {said(self.slopes[i][0], 2)}" if self.slopes[i] else ""
-                heading(d, n, across, up, f"<b>{i}</b>{slope}")
+                heading(d, n, f"<b>{i}</b>{slope}", f"<b>{i}</b><br>{slope.strip()}" if slope else "")
         if any(self.slopes.values()):
             d.legend.append({"mark": "line", "text": "the line closest to all points", "color": INK, "traces": [k for k, t in enumerate(d.data) if t["mode"] == "lines"]})
         d.legend.append({"mark": "point", "text": "one year", "color": BLUE, "traces": [k for k, t in enumerate(d.data) if t["mode"] == "markers"]})
-        d.layout["margin"] |= {"r": 16} | ({"t": 30, "b": 34, "l": 46} if n_ > 1 else {})
+        d.layout["margin"] |= {"r": 16} | ({"t": 44, "b": 34, "l": 46} if n_ > 1 else {})
         if n_ > 1:
             d.layout["meta"] = {"axes": f"In each small graph, {self.x.name} ({short_unit(self.x.unit)}) on the horizontal axis and {self.y.name} ({short_unit(self.y.unit)}) on the vertical axis"}
         d.source = f"Left to right: {self.x.name}, {short_unit(self.x.unit)}. Bottom to top: {self.y.name}, {short_unit(self.y.unit)}. {'All graphs have the same scale. ' if n_ > 1 else ''}Data: {self.source}"
@@ -215,7 +215,7 @@ class Years(Facts):
             d.layout[f"yaxis{n}"] |= {"domain": up, "anchor": f"x{n}"}
             d.layout[f"xaxis{n}"] = axis("Year" if n_ == 1 else "", range=[int(t.index[0]) - 0.6, int(t.index[-1]) + 0.6], zeroline=False, domain=across, anchor=f"y{n}", nticks=8 if n_ == 1 else 4, tickformat="d")
             if n_ > 1:
-                heading(d, n, across, up, f"<b>{i}</b>")
+                heading(d, n, f"<b>{i}</b>")
         d.legend = [{"mark": "line", "text": w.short, "color": colors[k], "traces": traces[k]} for k, w in enumerate(self.over)]
         d.layout["margin"] |= {"r": 16} | ({"t": 30, "b": 34, "l": 46} if n_ > 1 else {})
         if n_ > 1:

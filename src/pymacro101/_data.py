@@ -341,7 +341,7 @@ COLUMNS: dict[str, dict[str, str]] = {  # what stands in each column
     "currency": PRICES
     | {
         "dollar_price": "price of one US dollar, official rate",
-        "price_level": "prices at home in dollars, United States = 1",
+        "price_level": "prices of all output in dollars, United States = 1",
     },
     "income": {"income": "dollars of 2022 per person"},
     "researchers": {

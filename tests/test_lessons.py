@@ -46,3 +46,12 @@ def test_site_keeps_markdown_inside_a_single_disclosure():
     assert page.count('<details class="pm-answer">') == 1
     assert "```{=html}\n</details>\n```" in page
     assert "Some **important** words." in page
+
+
+@pytest.mark.parametrize("name", NOTEBOOKS)
+def test_no_closed_answer_ends_with_the_words_for_the_next_cell(name):
+    """A student who does not open the answer still reads what the next cell is about."""
+    for cell in (c for c in NOTEBOOKS[name] if isinstance(c, str)):
+        for answer in re.findall(r'<details class="pm-answer">(.*?)</details>', cell, re.S):
+            last = answer.strip().split("\n\n")[-1]
+            assert not re.search(r":$|[Ii]n the next graph|^(Here (is|are|you)|One last question|You can write|Now all)", last), last[-90:]

@@ -4,7 +4,7 @@ import re
 
 # These paragraphs introduce the next experiment and must stay outside the preceding answer.
 LEADS = re.compile(
-    r"^(And )?[Hh]ere (is|are) |^Now (see|put|the trouble|look at one)\b|^On a second|^At last|^And a surprise|"
+    r"^(And )?[Hh]ere (is|are) |^Now (see|put|the trouble|look at one|all countries|imagine)\b|^Here you can|^You can write both|^Is there a way out|^Today, the three groups|^On a second|^At last|^And a surprise|"
     r"[Tt]he next (graph|cell)|the next graph is"
 )
 LAST = re.compile(r"^(The graph of your|Every table|Test it|The library agrees|The same way of|The same change|You can also)")

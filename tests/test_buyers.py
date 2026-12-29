@@ -126,8 +126,8 @@ def test_real_investment_moves_more_than_consumption():
     assert dict(spain.data.loc["2009"]) == {"output": -3.8, "consumption": -4.7, "investment": -21.1}
     assert "worst year for output in Spain was 2020" in spain.plot().text
     world = pm.spending().plot("world", country="Spain")
-    assert "In 2009, consumption in Spain fell by 4.7 percent, and investment fell by 21.1 percent." in world.text
-    assert "In 1981," in move(world, year=0).text
+    assert "Our estimates for 2009: consumption in Spain fell by 4.7 percent, and investment fell by 21.1 percent." in world.text
+    assert "Our estimates for 1981:" in move(world, year=0).text
     with pytest.raises(ValueError, match="own numbers"):
         pm.spending(country="Spain", R=3)
     with pytest.raises(ValueError, match="one million people"):

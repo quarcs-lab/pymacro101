@@ -1440,7 +1440,7 @@ FELL = 1981  # the first year with changes of both
 
 @lru_cache
 def _buying() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """The yearly growth of output, consumption, and investment. A part is its share times real output."""
+    """The yearly growth of output, consumption, and investment. A part is its share times real output, so it is an estimate."""
     (output,) = full_years("output", ("output",), 1970, LAST)
     people = data("penn")
     people = people[(people.year == LAST) & (people.pop_millions >= 1)].country
@@ -1452,11 +1452,11 @@ def _buying() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
 
 
 WITHOUT_YEARS = ", or it has less than one million people"
-BUYING = f"Each part is its share of GDP times real output. {SAMPLE} from {FELL - 1} to {LAST} and at least one million people. Data: {PENN}; {BANK}"  # fmt: skip
+BUYING = f"The changes of consumption and investment are estimates: each part is its share of GDP times real output, so both use the price of all output, and not their own prices. {SAMPLE} from {FELL - 1} to {LAST} and at least one million people. Data: {PENN}; {BANK}"  # fmt: skip
 
 
 class RealSpending(Model):
-    """How fast investment and consumption of a real country grow in each year."""
+    """How fast investment and consumption of a real country grow in each year: estimates with the price of all output."""
 
     speak = "level"
     meaning = {"me": "the country"}
@@ -1465,13 +1465,13 @@ class RealSpending(Model):
 
     @property
     def data(self) -> pd.DataFrame:
-        """Growth of output, consumption, and investment, in percent."""
+        """Growth of output, and estimates for consumption and investment, in percent."""
         made = pd.DataFrame({i: t[self.country] for i, t in zip(("output", "consumption", "investment"), _buying(), strict=True)})  # fmt: skip
         made.index = pd.Index([str(i) for i in made.index], name="year")
         return made.round(1)
 
     def solve(self) -> Result:
-        return Result(f"{self.name}: growth from the year before, in percent", self.data, self.plot)
+        return Result(f"{self.name}: growth from the year before, in percent (consumption and investment are estimates)", self.data, self.plot)  # fmt: skip
 
     def _nothing(self, *_args, **_values):
         raise ValueError("These are real numbers of the past, so nothing can change here. Choose another country in the list of .plot().")  # fmt: skip
@@ -1508,7 +1508,7 @@ class RealSpending(Model):
         low = calc("min", output)
         more = calc("sum", calc("*", fell, calc("above", eaten, built)))
         when_ = pick(worst, [str(t) for t in years])
-        bad = words("The worst year for output in ", THE_NAME, " was ", when_, ": output fell by ", tenth(minus(low)), " percent, consumption ", _changed(pick(worst, eaten)), ", and investment ", _changed(pick(worst, built)), ". Output fell in ", count, if_positive(calc("-", count, 1), " years", " year"), ", and investment did worse than consumption in ", more, " of them.")  # fmt: skip
+        bad = words("The worst year for output in ", THE_NAME, " was ", when_, ": output fell by ", tenth(minus(low)), " percent. By our estimates, consumption ", _changed(pick(worst, eaten)), ", and investment ", _changed(pick(worst, built)), ". Output fell in ", count, if_positive(calc("-", count, 1), " years", " year"), ", and investment did worse than consumption in ", more, " of them.")  # fmt: skip
         first = if_positive(count, bad, words("In ", THE_NAME, f", output did not fall in any year since {FELL}."))
         still = "Which of the two lines is calm, and which one is restless? Then find a country that you know."
         d.source = BUYING
@@ -1517,7 +1517,7 @@ class RealSpending(Model):
             d.story([], [], still, [], first),
             [],
             [],
-            "the rise of all prices together is taken out of both",
+            "both lines are estimates, made with the price of all output",
             places=places,
         )
 
@@ -1541,7 +1541,7 @@ def _savings() -> pd.DataFrame:
 
 
 def spending_world(country: str) -> Graph:
-    """The change of consumption and of investment in one year, for many countries. Play goes from year to year."""
+    """Estimates of the change of consumption and of investment in one year, for many countries. Play goes from year to year."""
     output, eaten, built = _buying()
     names, years = list(output.columns), [int(t) for t in output.index]
     me = _find(country, names, "spending", WITHOUT_YEARS)
@@ -1563,7 +1563,7 @@ def spending_world(country: str) -> Graph:
     outside = calc("sum", calc("most", calc("above", calc("size", xs), right), calc("above", calc("size", ys), high)))
     away = if_positive(outside, words(" ", outside, if_positive(calc("-", outside, 1), " countries are", " country is"), " outside the picture."), "")  # fmt: skip
     many = words("Output fell in ", count, f" of {len(names)} countries. In ", worse, " of them, investment did worse than consumption.")  # fmt: skip
-    first = words("In ", pick(CLOCK, [str(t) for t in years]), ", consumption in ", THE_NAME, " ", _changed(x), ", and investment ", _changed(y), ". ", if_positive(count, many, f"Output did not fall in any of the {len(names)} countries."), away)  # fmt: skip
+    first = words("Our estimates for ", pick(CLOCK, [str(t) for t in years]), ": consumption in ", THE_NAME, " ", _changed(x), ", and investment ", _changed(y), ". ", if_positive(count, many, f"Output did not fall in any of the {len(names)} countries."), away)  # fmt: skip
     still = "Look at the orange points: are they above or below the dotted line? Then press Play."
     d.source = BUYING
     return d.finish(

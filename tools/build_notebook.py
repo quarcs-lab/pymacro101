@@ -279,8 +279,11 @@ A whole island has 800 tools and 100 people. People earn wages, and the owners o
 
 **Predict:** the island gets many more tools. Does the share of the wages go up, go down, or stay? Say it aloud, and then move **K**.""",
     ("python", 'island = pm.production(A=2, K=800, L=100)\nisland.plot("shares")'),
-    """**What happened?** The bar grows, but the two shares never change. Move **K** again in the next graph, to 1,600: the rent of each tool falls, and the wage of each person rises. With twice the tools, each tool earns 0.63 times as much, so all tools together earn 1.26 times as much. Output is also 1.26 times as large, so the share of the tools stays the same. This is special to this equation: the share of the tools is their power, 1/3.""",
+    """**What happened?** The bar grows, but the two shares never change.
+
+**Try this:** move **K** again in the next graph, to 1,600. What happens to the rent of each tool, and to the wage of each person?""",
     ("python", 'island.plot("markets")'),
+    """**What happened?** The rent of each tool falls, and the wage of each person rises. With twice the tools, each tool earns 0.63 times as much, so all tools together earn 1.26 times as much. Output is also 1.26 times as large, so the share of the tools stays the same. This is special to this equation: the share of the tools is their power, 1/3.""",
     """## 8. Tools or productivity?
 
 Mainland has 64 tools per person, and its productivity is 6. Its income is six times as high as in Islandia. Which part comes from tools, and which part from productivity?""",
@@ -769,7 +772,9 @@ Two models of this library use the letter s. In the model of saving, it is the s
     ),
     """The rate falls by 1, so it is 9 percent after one month. Here are the next months:""",
     ("python", "islandia.simulate(months=6).table()"),
-    """**What happened?** Read the column Δu from top to bottom. Each step is smaller than the one before. Each month, the distance to 5 percent becomes one fifth smaller. The graph of your equation shows this too, for one year:""",
+    """**What happened?** Read the column Δu from top to bottom. Each step is smaller than the one before. Each month, the distance to 5 percent becomes one fifth smaller.
+
+The graph of your equation shows this too, for one year:""",
     ("python", "islandia.simulate(months=12).plot()"),
     """## 6. Why does it stop there?
 
@@ -937,7 +942,9 @@ The rate is now 9 percent, and the lender gets what both sides wanted. So the su
         "python",
         'loan = pm.learn.loan("""\n    i = 4          # nominal rate, agreed at the start\n    π = 2          # inflation during the year\n    R = ?          # real rate of the lender\n    i = R + π\n""")\n\nloan.change(π=7).plot()',
     ),
-    """**What happened?** Your equation gives −3 percent, and it has the same line as the graph before. Here are the numbers in a table:""",
+    """**What happened?** Your equation gives −3 percent, and it has the same line as the graph before.
+
+Here are the numbers in a table:""",
     ("python", "loan.change(π=7).table()"),
     """**Your task:** a loan is one promise in coins, and there are many others. Think of a pension, a rent, and a box of coins under the bed. Who loses in each case when prices rise by surprise?""",
     """## 4. Why would anybody make too much money?
@@ -1297,7 +1304,9 @@ Now saving, tools, inflation, and the central bank work together.
     ("python", 'pm.economy().predict(e=3, Y="down", after=40)'),
     """And when the island puts 30 percent of its path into new tools every year, and not 20 percent?""",
     ("python", 'pm.economy().predict(s=0.3, Y="same", after=40)'),
-    """**What happened?** Shocks pass, and only a tiny mark is left. Saving and productivity move the path of the island, so their effect stays. Here you can try everything at once. A whole lesson about this island, with a crisis of banks, a plan for the government, and a final project, is in [Run the whole economy](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/run-the-whole-economy.ipynb).""",
+    """**What happened?** Shocks pass, and only a tiny mark is left. Saving and productivity move the path of the island, so their effect stays.
+
+Here you can try everything at once. A whole lesson about this island, with a crisis of banks, a plan for the government, and a final project, is in [Run the whole economy](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/run-the-whole-economy.ipynb).""",
     ("python", "pm.economy().plot()"),
     """## 9. Your turn: 20 years of surprises
 
@@ -1991,19 +2000,21 @@ This gives the line of Section 1 its name in other books. They call it the **IS 
 
 On the island, a bad year takes 1 of 20 from new tools and 1 of 60 from families. In percent, new tools fall three times as much.
 
+The data say how much families and firms spend, and not how many goods they get for it. So this library estimates both changes with the price of all output.
+
 **Predict:** in 2009, after a crisis of the banks, output fell in many countries. Which part fell more in most of them, consumption or investment?
 
 **Try this:** read the picture of 2009, and point at a few countries. Then move the year to 2020.""",
     ("python", 'pm.spending().plot("world", country="Spain")'),
-    """**What happened?** In 2009, output fell in 37 of these 81 countries, and investment did worse than consumption in 35 of them. In 2020, it was 39 of 65. In a pandemic, families stay at home and shops are closed, so consumption fell as well.
+    """**What happened?** In 2009, output fell in 37 of these 81 countries. By these estimates, investment did worse than consumption in 35 of them. In 2020, it was 39 of 65. In a pandemic, families stay at home and shops are closed, so consumption fell as well.
 
-Since 1981, output fell 485 times in these countries. Investment did worse than consumption in 369 of these cases, about three of four.
+Since 1981, output fell 485 times in these countries. By the same estimates, investment did worse than consumption in 369 of these cases, about three of four.
 
 Now look at one country over the years.
 
 **Try this:** find a country that you know. How often is the blue line far away from the other one?""",
     ("python", 'pm.spending(country="Mexico").plot()'),
-    """**What happened?** In all 81 countries, investment moves more from year to year than consumption. Families eat every day, but a new factory can wait for a better year.""",
+    """**What happened?** In all 81 countries, these estimates of investment move more from year to year than those of consumption. Families eat every day, but a new factory can wait for a better year.""",
     """## 11. Can we see what interest rates do?
 
 The model says that a high rate stops projects. Then years with high real rates should be years with little investment. The library has data for 11 countries.
@@ -3659,11 +3670,11 @@ Press **Play**.""",
     ("python", 'pm.currency().plot("world", country="Mexico")'),
     """**What happened?** In one year, the countries are 5.6 points away from the line on average. Over 30 years, it is 1.2. In Mexico, prices rose 5.3 points a year faster than those of the United States, and each year a dollar cost 6 percent more. So Section 1 is a good guide for 30 years and a bad guide for your next holiday. The graph shows a link, and not what caused what: a weak currency also makes foreign goods expensive.
 
-One last question. Is life in a country expensive or cheap for a visitor?
+**One last question:** are prices in a country high or low, compared with the United States? The data compare the prices of all output. Output is more than what families buy, so this is not the cost of living.
 
-**Predict:** in 1995, was life in Switzerland more expensive than in the United States? And in Viet Nam?""",
+**Predict:** in 1995, were these prices higher in Switzerland than in the United States? And in Viet Nam?""",
     ("python", 'pm.currency(country="Switzerland", other="Viet Nam").plot("prices")'),
-    """**What happened?** Life in Switzerland cost 76 percent more in 1995, and about the same as in the United States in 2023. Life in Viet Nam was always much cheaper. In 1980 it cost a tenth, and in 2023 less than a third. This is Section 3: while a country catches up, its haircuts become more expensive. But look at how the lines jump. Tools and barbers do not change that fast. The price of the dollar does: savers can move it in one morning, and where it is official, a government can.
+    """**What happened?** In Switzerland, the prices of all output were on average 76 percent higher in 1995, and about the same as in the United States in 2023. In Viet Nam, they were always much lower. In 1980 they were a tenth of those in the United States, and in 2023 less than a third. This is Section 3: while a country catches up, its haircuts become more expensive. But look at how the lines jump. Tools and barbers do not change that fast. The price of the dollar does: savers can move it in one morning, and where it is official, a government can.
 
 *The exchange rates are official ones. In some countries and years, people could not get dollars at this price and paid more.*""",
     """## 12. Your own experiment
@@ -3901,7 +3912,7 @@ First, look only at the country. The black lines are South Korea, and the dotted
 
 **Try this:** move the sliders until the blue lines come close to the black ones. In this graph, the central bank sees a demand shock in time and lowers its rate against it. So a small shock does nothing, until the rate is at zero.""",
     ("python", 'pm.economy(country="South Korea", since=1998).plot()'),
-    """**What happened?** Here is one try, with families and firms that stop buying (**a** = −7) and banks with a high premium.""",
+    """Here is one try, with families and firms that stop buying (**a** = −7) and banks with a high premium.""",
     ("python", 'pm.economy(country="South Korea", since=1998, a=-7, premium=4).plot()'),
     """Output is almost right: 7 percent below normal on the island, and 7.2 percent in South Korea. But look at the right graph. Prices fall on the island, and in South Korea they rose by 7.5 percent.
 

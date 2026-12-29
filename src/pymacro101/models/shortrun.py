@@ -144,7 +144,7 @@ class Spending(Model):
         return years_of(self.place, [2, 3, 1], [0, 0, -4], 2, 2).plot()
 
     def _draw_world(self, country: str = "Spain") -> Graph:
-        """The change of consumption and of investment in many countries, year by year."""
+        """Estimates of the change of consumption and of investment in many countries, year by year."""
         return spending_world(country)
 
     def _draw_rates(self, country: str = "Kenya") -> Graph:
@@ -323,7 +323,7 @@ def spending(
     pm.spending(R=3).plot("parts")                 who buys less: families or firms?
     pm.spending().plot("saving")                   saving and new tools
     pm.spending(R=[2, 3, 1], a=[0, 0, -4]).plot()  several years, and what their data hide: "years"
-    pm.spending(country="Spain").plot()            investment and consumption in a real country
+    pm.spending(country="Spain").plot()            estimates of investment and consumption in a real country
     pm.spending().plot("world", country="Spain")   the same in 81 countries
     pm.spending().plot("rates", country="Kenya")   interest rates and investment in 11 countries
 

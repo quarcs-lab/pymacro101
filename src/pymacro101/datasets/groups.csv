@@ -1,0 +1,218 @@
+country,code,region,income,oecd,g7,g20,euro
+Afghanistan,AFG,Middle East and North Africa,low,False,False,False,False
+Albania,ALB,Europe and Central Asia,upper middle,False,False,False,False
+Algeria,DZA,Middle East and North Africa,upper middle,False,False,False,False
+American Samoa,ASM,East Asia and Pacific,high,False,False,False,False
+Andorra,AND,Europe and Central Asia,high,False,False,False,False
+Angola,AGO,Sub-Saharan Africa,lower middle,False,False,False,False
+Anguilla,AIA,Latin America and Caribbean,high,False,False,False,False
+Antigua and Barbuda,ATG,Latin America and Caribbean,high,False,False,False,False
+Argentina,ARG,Latin America and Caribbean,upper middle,False,False,True,False
+Armenia,ARM,Europe and Central Asia,upper middle,False,False,False,False
+Aruba,ABW,Latin America and Caribbean,high,False,False,False,False
+Australia,AUS,East Asia and Pacific,high,True,False,True,False
+Austria,AUT,Europe and Central Asia,high,True,False,False,True
+Azerbaijan,AZE,Europe and Central Asia,upper middle,False,False,False,False
+Bahamas,BHS,Latin America and Caribbean,high,False,False,False,False
+Bahrain,BHR,Middle East and North Africa,high,False,False,False,False
+Bangladesh,BGD,South Asia,lower middle,False,False,False,False
+Barbados,BRB,Latin America and Caribbean,high,False,False,False,False
+Belarus,BLR,Europe and Central Asia,upper middle,False,False,False,False
+Belgium,BEL,Europe and Central Asia,high,True,False,False,True
+Belize,BLZ,Latin America and Caribbean,upper middle,False,False,False,False
+Benin,BEN,Sub-Saharan Africa,lower middle,False,False,False,False
+Bermuda,BMU,North America,high,False,False,False,False
+Bhutan,BTN,South Asia,lower middle,False,False,False,False
+Bolivia,BOL,Latin America and Caribbean,lower middle,False,False,False,False
+Bosnia and Herzegovina,BIH,Europe and Central Asia,upper middle,False,False,False,False
+Botswana,BWA,Sub-Saharan Africa,upper middle,False,False,False,False
+Brazil,BRA,Latin America and Caribbean,upper middle,False,False,True,False
+British Virgin Islands,VGB,Latin America and Caribbean,high,False,False,False,False
+Brunei,BRN,East Asia and Pacific,high,False,False,False,False
+Bulgaria,BGR,Europe and Central Asia,high,False,False,False,True
+Burkina Faso,BFA,Sub-Saharan Africa,low,False,False,False,False
+Burundi,BDI,Sub-Saharan Africa,low,False,False,False,False
+Cabo Verde,CPV,Sub-Saharan Africa,upper middle,False,False,False,False
+Cambodia,KHM,East Asia and Pacific,lower middle,False,False,False,False
+Cameroon,CMR,Sub-Saharan Africa,lower middle,False,False,False,False
+Canada,CAN,North America,high,True,True,True,False
+Cayman Islands,CYM,Latin America and Caribbean,high,False,False,False,False
+Central African Republic,CAF,Sub-Saharan Africa,low,False,False,False,False
+Chad,TCD,Sub-Saharan Africa,low,False,False,False,False
+Chile,CHL,Latin America and Caribbean,high,True,False,False,False
+China,CHN,East Asia and Pacific,upper middle,False,False,True,False
+Colombia,COL,Latin America and Caribbean,upper middle,True,False,False,False
+Comoros,COM,Sub-Saharan Africa,lower middle,False,False,False,False
+Congo,COG,Sub-Saharan Africa,lower middle,False,False,False,False
+Costa Rica,CRI,Latin America and Caribbean,high,True,False,False,False
+Croatia,HRV,Europe and Central Asia,high,False,False,False,True
+Cuba,CUB,Latin America and Caribbean,upper middle,False,False,False,False
+Curaçao,CUW,Latin America and Caribbean,high,False,False,False,False
+Cyprus,CYP,Europe and Central Asia,high,False,False,False,True
+Czechia,CZE,Europe and Central Asia,high,True,False,False,False
+Côte d'Ivoire,CIV,Sub-Saharan Africa,lower middle,False,False,False,False
+Democratic Republic of the Congo,COD,Sub-Saharan Africa,low,False,False,False,False
+Denmark,DNK,Europe and Central Asia,high,True,False,False,False
+Djibouti,DJI,Middle East and North Africa,lower middle,False,False,False,False
+Dominica,DMA,Latin America and Caribbean,upper middle,False,False,False,False
+Dominican Republic,DOM,Latin America and Caribbean,upper middle,False,False,False,False
+Ecuador,ECU,Latin America and Caribbean,upper middle,False,False,False,False
+Egypt,EGY,Middle East and North Africa,lower middle,False,False,False,False
+El Salvador,SLV,Latin America and Caribbean,upper middle,False,False,False,False
+Equatorial Guinea,GNQ,Sub-Saharan Africa,upper middle,False,False,False,False
+Eritrea,ERI,Sub-Saharan Africa,low,False,False,False,False
+Estonia,EST,Europe and Central Asia,high,True,False,False,True
+Eswatini,SWZ,Sub-Saharan Africa,lower middle,False,False,False,False
+Ethiopia,ETH,Sub-Saharan Africa,low,False,False,False,False
+Faroe Islands,FRO,Europe and Central Asia,high,False,False,False,False
+Fiji,FJI,East Asia and Pacific,upper middle,False,False,False,False
+Finland,FIN,Europe and Central Asia,high,True,False,False,True
+France,FRA,Europe and Central Asia,high,True,True,True,True
+French Polynesia,PYF,East Asia and Pacific,high,False,False,False,False
+Gabon,GAB,Sub-Saharan Africa,upper middle,False,False,False,False
+Gambia,GMB,Sub-Saharan Africa,low,False,False,False,False
+Georgia,GEO,Europe and Central Asia,upper middle,False,False,False,False
+Germany,DEU,Europe and Central Asia,high,True,True,True,True
+Ghana,GHA,Sub-Saharan Africa,lower middle,False,False,False,False
+Greece,GRC,Europe and Central Asia,high,True,False,False,True
+Greenland,GRL,Europe and Central Asia,high,False,False,False,False
+Grenada,GRD,Latin America and Caribbean,upper middle,False,False,False,False
+Guam,GUM,East Asia and Pacific,high,False,False,False,False
+Guatemala,GTM,Latin America and Caribbean,upper middle,False,False,False,False
+Guinea,GIN,Sub-Saharan Africa,lower middle,False,False,False,False
+Guinea-Bissau,GNB,Sub-Saharan Africa,low,False,False,False,False
+Guyana,GUY,Latin America and Caribbean,high,False,False,False,False
+Haiti,HTI,Latin America and Caribbean,lower middle,False,False,False,False
+Honduras,HND,Latin America and Caribbean,lower middle,False,False,False,False
+Hong Kong,HKG,East Asia and Pacific,high,False,False,False,False
+Hungary,HUN,Europe and Central Asia,high,True,False,False,False
+Iceland,ISL,Europe and Central Asia,high,True,False,False,False
+India,IND,South Asia,lower middle,False,False,True,False
+Indonesia,IDN,East Asia and Pacific,upper middle,False,False,True,False
+Iran,IRN,Middle East and North Africa,upper middle,False,False,False,False
+Iraq,IRQ,Middle East and North Africa,upper middle,False,False,False,False
+Ireland,IRL,Europe and Central Asia,high,True,False,False,True
+Isle of Man,IMN,Europe and Central Asia,high,False,False,False,False
+Israel,ISR,Middle East and North Africa,high,True,False,False,False
+Italy,ITA,Europe and Central Asia,high,True,True,True,True
+Jamaica,JAM,Latin America and Caribbean,upper middle,False,False,False,False
+Japan,JPN,East Asia and Pacific,high,True,True,True,False
+Jordan,JOR,Middle East and North Africa,upper middle,False,False,False,False
+Kazakhstan,KAZ,Europe and Central Asia,upper middle,False,False,False,False
+Kenya,KEN,Sub-Saharan Africa,lower middle,False,False,False,False
+Kiribati,KIR,East Asia and Pacific,lower middle,False,False,False,False
+Kosovo,XKX,Europe and Central Asia,upper middle,False,False,False,False
+Kuwait,KWT,Middle East and North Africa,high,False,False,False,False
+Kyrgyzstan,KGZ,Europe and Central Asia,lower middle,False,False,False,False
+Laos,LAO,East Asia and Pacific,lower middle,False,False,False,False
+Latvia,LVA,Europe and Central Asia,high,True,False,False,True
+Lebanon,LBN,Middle East and North Africa,lower middle,False,False,False,False
+Lesotho,LSO,Sub-Saharan Africa,lower middle,False,False,False,False
+Liberia,LBR,Sub-Saharan Africa,low,False,False,False,False
+Libya,LBY,Middle East and North Africa,upper middle,False,False,False,False
+Liechtenstein,LIE,Europe and Central Asia,high,False,False,False,False
+Lithuania,LTU,Europe and Central Asia,high,True,False,False,True
+Luxembourg,LUX,Europe and Central Asia,high,True,False,False,True
+Macao,MAC,East Asia and Pacific,high,False,False,False,False
+Madagascar,MDG,Sub-Saharan Africa,low,False,False,False,False
+Malawi,MWI,Sub-Saharan Africa,low,False,False,False,False
+Malaysia,MYS,East Asia and Pacific,upper middle,False,False,False,False
+Maldives,MDV,South Asia,upper middle,False,False,False,False
+Mali,MLI,Sub-Saharan Africa,low,False,False,False,False
+Malta,MLT,Middle East and North Africa,high,False,False,False,True
+Marshall Islands,MHL,East Asia and Pacific,upper middle,False,False,False,False
+Mauritania,MRT,Sub-Saharan Africa,lower middle,False,False,False,False
+Mauritius,MUS,Sub-Saharan Africa,upper middle,False,False,False,False
+Mexico,MEX,Latin America and Caribbean,upper middle,True,False,True,False
+Micronesia,FSM,East Asia and Pacific,upper middle,False,False,False,False
+Moldova,MDA,Europe and Central Asia,upper middle,False,False,False,False
+Monaco,MCO,Europe and Central Asia,high,False,False,False,False
+Mongolia,MNG,East Asia and Pacific,upper middle,False,False,False,False
+Montenegro,MNE,Europe and Central Asia,upper middle,False,False,False,False
+Montserrat,MSR,Latin America and Caribbean,high,False,False,False,False
+Morocco,MAR,Middle East and North Africa,lower middle,False,False,False,False
+Mozambique,MOZ,Sub-Saharan Africa,low,False,False,False,False
+Myanmar,MMR,East Asia and Pacific,lower middle,False,False,False,False
+Namibia,NAM,Sub-Saharan Africa,lower middle,False,False,False,False
+Nauru,NRU,East Asia and Pacific,high,False,False,False,False
+Nepal,NPL,South Asia,lower middle,False,False,False,False
+Netherlands,NLD,Europe and Central Asia,high,True,False,False,True
+New Caledonia,NCL,East Asia and Pacific,high,False,False,False,False
+New Zealand,NZL,East Asia and Pacific,high,True,False,False,False
+Nicaragua,NIC,Latin America and Caribbean,lower middle,False,False,False,False
+Niger,NER,Sub-Saharan Africa,low,False,False,False,False
+Nigeria,NGA,Sub-Saharan Africa,lower middle,False,False,False,False
+North Korea,PRK,East Asia and Pacific,low,False,False,False,False
+North Macedonia,MKD,Europe and Central Asia,upper middle,False,False,False,False
+Northern Mariana Islands,MNP,East Asia and Pacific,high,False,False,False,False
+Norway,NOR,Europe and Central Asia,high,True,False,False,False
+Oman,OMN,Middle East and North Africa,high,False,False,False,False
+Pakistan,PAK,Middle East and North Africa,lower middle,False,False,False,False
+Palau,PLW,East Asia and Pacific,high,False,False,False,False
+Panama,PAN,Latin America and Caribbean,high,False,False,False,False
+Papua New Guinea,PNG,East Asia and Pacific,lower middle,False,False,False,False
+Paraguay,PRY,Latin America and Caribbean,upper middle,False,False,False,False
+Peru,PER,Latin America and Caribbean,upper middle,False,False,False,False
+Philippines,PHL,East Asia and Pacific,upper middle,False,False,False,False
+Poland,POL,Europe and Central Asia,high,True,False,False,False
+Portugal,PRT,Europe and Central Asia,high,True,False,False,True
+Puerto Rico,PRI,Latin America and Caribbean,high,False,False,False,False
+Qatar,QAT,Middle East and North Africa,high,False,False,False,False
+Romania,ROU,Europe and Central Asia,high,False,False,False,False
+Russia,RUS,Europe and Central Asia,high,False,False,True,False
+Rwanda,RWA,Sub-Saharan Africa,low,False,False,False,False
+Saint Kitts and Nevis,KNA,Latin America and Caribbean,high,False,False,False,False
+Saint Lucia,LCA,Latin America and Caribbean,upper middle,False,False,False,False
+Saint Vincent and the Grenadines,VCT,Latin America and Caribbean,upper middle,False,False,False,False
+Samoa,WSM,East Asia and Pacific,upper middle,False,False,False,False
+San Marino,SMR,Europe and Central Asia,high,False,False,False,False
+Sao Tome and Principe,STP,Sub-Saharan Africa,lower middle,False,False,False,False
+Saudi Arabia,SAU,Middle East and North Africa,high,False,False,True,False
+Senegal,SEN,Sub-Saharan Africa,lower middle,False,False,False,False
+Serbia,SRB,Europe and Central Asia,upper middle,False,False,False,False
+Seychelles,SYC,Sub-Saharan Africa,high,False,False,False,False
+Sierra Leone,SLE,Sub-Saharan Africa,low,False,False,False,False
+Singapore,SGP,East Asia and Pacific,high,False,False,False,False
+Sint Maarten,SXM,Latin America and Caribbean,high,False,False,False,False
+Slovakia,SVK,Europe and Central Asia,high,True,False,False,True
+Slovenia,SVN,Europe and Central Asia,high,True,False,False,True
+Solomon Islands,SLB,East Asia and Pacific,lower middle,False,False,False,False
+Somalia,SOM,Sub-Saharan Africa,low,False,False,False,False
+South Africa,ZAF,Sub-Saharan Africa,upper middle,False,False,True,False
+South Korea,KOR,East Asia and Pacific,high,True,False,True,False
+South Sudan,SSD,Sub-Saharan Africa,low,False,False,False,False
+Spain,ESP,Europe and Central Asia,high,True,False,False,True
+Sri Lanka,LKA,South Asia,upper middle,False,False,False,False
+State of Palestine,PSE,Middle East and North Africa,lower middle,False,False,False,False
+Sudan,SDN,Sub-Saharan Africa,low,False,False,False,False
+Suriname,SUR,Latin America and Caribbean,upper middle,False,False,False,False
+Sweden,SWE,Europe and Central Asia,high,True,False,False,False
+Switzerland,CHE,Europe and Central Asia,high,True,False,False,False
+Syria,SYR,Middle East and North Africa,low,False,False,False,False
+Taiwan,TWN,East Asia and Pacific,high,False,False,False,False
+Tajikistan,TJK,Europe and Central Asia,lower middle,False,False,False,False
+Tanzania,TZA,Sub-Saharan Africa,lower middle,False,False,False,False
+Thailand,THA,East Asia and Pacific,upper middle,False,False,False,False
+Timor-Leste,TLS,East Asia and Pacific,lower middle,False,False,False,False
+Togo,TGO,Sub-Saharan Africa,lower middle,False,False,False,False
+Tonga,TON,East Asia and Pacific,upper middle,False,False,False,False
+Trinidad and Tobago,TTO,Latin America and Caribbean,high,False,False,False,False
+Tunisia,TUN,Middle East and North Africa,lower middle,False,False,False,False
+Turkmenistan,TKM,Europe and Central Asia,upper middle,False,False,False,False
+Turks and Caicos Islands,TCA,Latin America and Caribbean,high,False,False,False,False
+Tuvalu,TUV,East Asia and Pacific,upper middle,False,False,False,False
+Türkiye,TUR,Europe and Central Asia,upper middle,True,False,True,False
+U.S. Virgin Islands,VIR,Latin America and Caribbean,high,False,False,False,False
+Uganda,UGA,Sub-Saharan Africa,low,False,False,False,False
+Ukraine,UKR,Europe and Central Asia,upper middle,False,False,False,False
+United Arab Emirates,ARE,Middle East and North Africa,high,False,False,False,False
+United Kingdom,GBR,Europe and Central Asia,high,True,True,True,False
+United States,USA,North America,high,True,True,True,False
+Uruguay,URY,Latin America and Caribbean,high,False,False,False,False
+Uzbekistan,UZB,Europe and Central Asia,lower middle,False,False,False,False
+Vanuatu,VUT,East Asia and Pacific,lower middle,False,False,False,False
+Venezuela,VEN,Latin America and Caribbean,lower middle,False,False,False,False
+Vietnam,VNM,East Asia and Pacific,upper middle,False,False,False,False
+Yemen,YEM,Middle East and North Africa,low,False,False,False,False
+Zambia,ZMB,Sub-Saharan Africa,lower middle,False,False,False,False
+Zimbabwe,ZWE,Sub-Saharan Africa,lower middle,False,False,False,False

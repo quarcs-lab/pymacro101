@@ -108,7 +108,7 @@ class Points(Facts):
     def _beside(self, other: Facts) -> Table:
         a, b = self._names_of_two(other)
         rows = {n: {"points": len(f.points), f"average of {self.x.short}": digits(f.points.x.mean()), f"average of {self.y.short}": digits(f.points.y.mean()), "slope of the line": digits(f.slope[0]) if f.slope else float("nan")} for n, f in ((a, self), (b, other))}
-        return Table(self.topic, pd.DataFrame(rows), note=f"Data: {self.source}")
+        return Table(self.topic, pd.DataFrame(rows).T, note=f"Data: {self.source}")
 
     def _axis(self, w: What, at: np.ndarray, log: bool) -> dict:
         room = 0.06 * float(np.ptp(at)) or 1.0

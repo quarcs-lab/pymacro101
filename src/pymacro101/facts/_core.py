@@ -83,7 +83,7 @@ class Facts(Study):
         """Two answers of the same function, side by side."""
         if not isinstance(other, Facts) or other.function != self.function:
             what = f"pm.facts.{other.function}()" if isinstance(other, Facts) else type(other).__name__
-            raise ValueError(f'Compare two answers of the same function, such as facts.compare(facts.change(start=1990)), and not {what}. For two topics in one graph, use pm.relationship("inflation", "unemployment", country="Bolivia").')
+            raise ValueError(f'Compare two answers of the same function, such as facts.compare(facts.change(since=1990)), and not {what}.')
         return self._beside(other)
 
     def _beside(self, other: Facts) -> Table:

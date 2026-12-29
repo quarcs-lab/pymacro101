@@ -163,10 +163,10 @@ def test_the_words_about_the_years_are_true_for_every_slider(start):
         far = [100 * (a["Y"] / b["Y"] - 1) for a, b in zip(new, old)]
         base = [100 * (a["path"] * a["A"] / b["path"] / b["A"] - 1) for a, b in zip(new, old)]
         lasting = any(abs(here._state.now[i] - here._state.start[i]) > 1e-9 for i in ("s", "A"))
-        said = re.search(r"(gains|loses) ([\d.,]+) percent of the output of one", text)
+        said = re.search(r"(above|below) its old path by ([\d.,]+) percentage-point", text)
         assert not (said and lasting), text
         if said:
-            assert float(said[2]) * (1 if said[1] == "gains" else -1) == near(sum(far), 0.06), text
+            assert float(said[2]) * (1 if said[1] == "above" else -1) == near(sum(far), 0.06), text
         if "comes back." in text or "very slowly" in text:
             assert not lasting, text
         if "output comes back." in text:

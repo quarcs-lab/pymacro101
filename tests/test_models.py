@@ -85,7 +85,7 @@ def test_shocks(shock, m, π, x):
     text = hit.plot().text
     assert f"Year 1: inflation is {π} percent, and Islandia produces {-x} percent less than normal." in text
     if "e" in shock:
-        assert "loses 6 percent of the output of one normal year" in text
+        assert "the cumulative shortfall is 6 percentage-point years" in text
 
 
 def test_the_table_and_the_graph_tell_the_same_story():
@@ -96,7 +96,7 @@ def test_the_table_and_the_graph_tell_the_same_story():
 
 
 def test_a_shock_starts_from_a_calm_island():
-    assert "loses" in pm.shocks(e=3).plot().text and "instead of 0" in pm.inflation(e=2).plot().text
+    assert "shortfall" in pm.shocks(e=3).plot().text and "instead of 0" in pm.inflation(e=2).plot().text
     assert "Fuel becomes expensive" in pm.shocks().plot().text
 
 
@@ -312,9 +312,9 @@ def test_a_slider_without_a_shock_says_what_to_do():
     assert "Move e first" not in moved(pm.shocks(e=3).plot(), "m", 2).text
 
 
-def test_the_lost_output_does_not_depend_on_the_central_bank():
+def test_the_cumulative_shortfall_does_not_depend_on_the_central_bank():
     for m in (0.5, 1, 2):
-        assert "loses 6 percent of the output of one normal year" in pm.shocks(m=m).change(e=3).plot().text
+        assert "the cumulative shortfall is 6 percentage-point years" in pm.shocks(m=m).change(e=3).plot().text
 
 
 def test_years_are_whole_numbers():
@@ -383,7 +383,7 @@ def test_a_slump_with_a_gap_for_each_year():
     assert [round(v) for v in d["Y"]] == [684, 690, 697, 732, 770, 793] and list(d["u"]) == [5, 6, 7, 6, 5, 5]
     text = slump.plot().text
     assert text.startswith("Output is clearly below its trend in 3 years, and it falls in no year.")
-    assert "cost 8 percent of the output of one year, or 58 units" in text
+    assert "The cumulative shortfall is 8 percentage-point years, and the lost output is 58 units." in text
     deep = slump.change(x1=-6, x2=0, x3=-2).plot().text
     assert "in 2 years, and it falls in 1 year." in deep and "8 percent" in deep
     assert "below its trend in no year, and it falls in no year. Nothing is lost." in pm.cycle(x=[0, 0]).plot().text

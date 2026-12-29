@@ -6,7 +6,7 @@ from pymacro101._draw import Drawing
 from pymacro101._live import Graph, calc, if_positive, level, when, words
 from pymacro101._look import ALONG, BLUE, GAP, GRAY, INK, QUIET, SHIFT, axis
 from pymacro101._model import Model
-from pymacro101._say import minus, percent, tenth
+from pymacro101._say import minus, percent, point_years, tenth
 from pymacro101._words import clean, typed
 from pymacro101.models.coins import _column
 from pymacro101.models.prices import _ask
@@ -337,7 +337,7 @@ def crisis_graph(name: str, now: dict[str, float]) -> Graph:
     told = words(
         if_positive(
             bad,
-            words("Output is below normal in ", bad, f" of these {n} years, and the island loses ", tenth(lost), " percent of the output of one normal year.", ends),
+            words("Output is below normal in ", bad, f" of these {n} years, and the cumulative shortfall is ", point_years(lost), ".", ends),
             "The central bank can close the gap in every year.",
         ),
         if_positive(calc("-", -15, calc("min", gaps)), " Falls this deep are rare in real countries. The model has no floor, so read the direction and not the size.", ""),

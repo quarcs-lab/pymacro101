@@ -96,7 +96,7 @@ def test_words_of_the_main_graph():
 def test_a_number_for_each_year():
     slump = pm.inflation(start=6, x=[-2, -4, -2])
     assert slump.simulate(years=4).data["π"].tolist() == [6, 5, 3, 2, 2]
-    assert "from 6 to 2 percent in 3 years" in slump.plot().text and "loses 8 percent" in slump.plot().text
+    assert "from 6 to 2 percent in 3 years" in slump.plot().text and "shortfall is 8 percentage-point years" in slump.plot().text
     assert pm.inflation(e=[2, 2]).simulate(years=4).data["π"].tolist() == [2, 4, 6, 6, 6]
     assert pm.inflation(e=[2, 2], x=-4, years=2).simulate(years=3).data["π"].tolist() == [2, 2, 2, 2]
     assert slump.change(x2=0).simulate(years=4).data["π"].tolist() == [6, 5, 5, 4, 4]
@@ -150,7 +150,7 @@ def test_the_rate_on_the_way_down(fall, rates):
     graph = move(pm.inflation(start=6).plot("rate"), fall=fall)
     real, waits, whole = lines(graph)
     assert whole == rates == [a + b for a, b in zip(real, waits, strict=True)]
-    assert "loses 8 percent" in graph.text
+    assert "shortfall is 8 percentage-point years" in graph.text
     assert waits[0] == 6 and real[0] == real[-1] == 2
 
 
@@ -160,7 +160,7 @@ def test_three_plans_cost_the_same():
         paths, bars = lines(graph)[:3], lines(graph)[3:]
         assert [sum(year[i] for year in bars) for i in range(3)] == [cost] * 3
         assert paths == [[6, 2, 2, 2, 2, 2], [6, 5, 4, 3, 2, 2], [6, 5, 3, 2, 2, 2]]
-        assert f"costs {cost} percent" in graph.text
+        assert f"Each plan has a cumulative shortfall of {cost} percentage-point years" in graph.text
     assert "unemployment is 9 percent for one year" in pm.inflation(start=6).plot("plans").text
 
 

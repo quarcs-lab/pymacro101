@@ -10,7 +10,7 @@ from pymacro101._live import CLOCK, Graph, calc, if_positive, level, when, words
 from pymacro101._look import ALONG, BLUE, INK, QUIET, SHIFT, axis
 from pymacro101._look import PALE as PASTEL
 from pymacro101._model import Model
-from pymacro101._say import minus, tenth
+from pymacro101._say import minus, point_years, tenth
 from pymacro101._words import typed
 
 PALE = "#b9c6d8"
@@ -313,12 +313,12 @@ def rate_graph(name: str, now: dict[str, float]) -> Graph:
         lasts,
         words(
             "A rate of ", d.now("rate", year=0), " percent only keeps inflation at ", d.now("past π"), " percent. To bring it down, the bank goes to ", d.now("rate", year=1),
-            " percent in year 1. The island loses ", tenth(lost), " percent of the output of one year.",
+            " percent in year 1. The cumulative shortfall is ", point_years(lost), ".",
             if_positive(calc("-", calc("max", calc("size", d.years(n, "gap"))), LARGE), TOO_LARGE, ""),
         ),
         "Inflation is not above the goal, so the bank has nothing to do.",
     )  # fmt: skip
-    still = "The rate falls from year 2 on. Is the bank less strict then? Look at the blue part. Then move fall to 4: how high is the first rate now, and what does the island lose?"  # fmt: skip
+    still = "The rate falls from year 2 on. Is the bank less strict then? Look at the blue part. Then move fall to 4: how high is the first rate now, and how large is the cumulative shortfall?"  # fmt: skip
     return d.finish(
         words("The rate on the way down in ", d.place()),
         d.story([], [], "", [], _ask(told, still)),
@@ -332,13 +332,13 @@ PLANS = {"fast": (1.0,), "slow": (0.25,) * 4, "slump": (0.25, 0.5, 0.25)}
 
 
 def plans_graph(name: str, now: dict[str, float]) -> Graph:
-    """Three ways from high to low inflation. Each part of a bar is the lost output of one year."""
+    """Three ways from high to low inflation. Each part of a bar is the shortfall of one year."""
     m = _prices(
         name,
         {"past π": _down(now), "goal": GOAL, "v": _answers(now["v"])},
         ["π = past π", "lost = (past π − goal) / v"],
     )
-    m.meaning = m.meaning | {"lost": "lost output, percent of one year"}
+    m.meaning = m.meaning | {"lost": "cumulative shortfall, in percentage-point years"}
     d = Drawing(m)
     d.timed = True
     high, fall, lost = d.now("past π"), d.now("past π − goal"), d.now("lost")
@@ -366,7 +366,7 @@ def plans_graph(name: str, now: dict[str, float]) -> Graph:
                 "textposition": "inside",
                 "insidetextanchor": "middle",
                 "textangle": 0,
-                "hovertemplate": f"year {year + 1}<br>lost output: %{{y:.3~g}} percent<extra></extra>",
+                "hovertemplate": f"year {year + 1}<br>shortfall: %{{y:.3~g}} percentage points<extra></extra>",
             }
         )
     size = level(10, calc("*", lost, 1.1))
@@ -374,7 +374,7 @@ def plans_graph(name: str, now: dict[str, float]) -> Graph:
     d.layout["xaxis"] = axis("Year", range=[-0.15, n + 0.15], dtick=1, zeroline=False)
     d.layout["yaxis"] = axis("Inflation, π (percent)", range=[0, level(8, calc("*", high, 1.25))])
     d.layout["xaxis2"] = axis("", range=[-0.6, 2.6], tickvals=[0, 1, 2], ticktext=list(PLANS), showgrid=False, zeroline=False, tickangle=0, anchor="y2")  # fmt: skip
-    d.layout["yaxis2"] = axis("Lost output (percent of one year)", range=[0, size], anchor="x2")
+    d.layout["yaxis2"] = axis("Cumulative shortfall (percentage-point years)", range=[0, size], anchor="x2")
     d.two_panels()
     d.layout["margin"] |= {"r": 20}
     top = d.layout["yaxis"]["range"][1]
@@ -383,16 +383,16 @@ def plans_graph(name: str, now: dict[str, float]) -> Graph:
     job = [tenth(calc("+", RATE, calc("/", calc("*", lost, max(p)), 2))) for p in PLANS.values()]
     told = if_positive(
         calc("-", fall, SMALL),
-        words("Each plan costs ", tenth(lost), " percent of the output of one year. With the fast plan, unemployment is ", job[0], " percent for one year. With the slow plan, it is ", job[1], " percent for four years.", if_positive(calc("-", lost, LARGE), TOO_LARGE, "")),
+        words("Each plan has a cumulative shortfall of ", point_years(lost), ". With the fast plan, unemployment is ", job[0], " percent for one year. With the slow plan, it is ", job[1], " percent for four years.", if_positive(calc("-", lost, LARGE), TOO_LARGE, "")),
         "Inflation is not above the goal, so there is nothing to do.",
     )  # fmt: skip
-    still = "The plans look very different. Why is the bill the same? Then move v: what changes for all three?"
+    still = "The plans look very different. Why is the cumulative shortfall the same? Then move v: what changes for all three?"
     return d.finish(
         words("Three ways to slow prices down in ", d.place()),
         d.story([], [], "", [], _ask(told, still)),
         d.sliders(["past π", "v", "goal"]),
         [],
-        "lost output = total fall of inflation / v. People expect the inflation of last year, and v never changes.",
+        "cumulative shortfall = total fall of inflation / v. People expect the inflation of last year, and v never changes.",
     )
 
 

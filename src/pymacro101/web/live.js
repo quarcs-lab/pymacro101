@@ -501,8 +501,11 @@
     const bars = (a, traces) => {                 // the names under or beside the bars, in the order in which they stand
       const own = traces.filter((t) => t.type === "bar").flatMap((t) => (Array.isArray(t[a[0]]) ? t[a[0]] : [])).filter((v) => typeof v === "string");
       const names = (spec(a).ticktext || [...new Set(own)]).map((t) => oneLine(String(t).replace(/^(\d[\d.,]*)<br>(.*)$/s, "$2 ($1)"))).filter(Boolean), range = spec(a).range;
-      const down = spec(a).autorange === "reversed" || (range && range[0] > range[1]);
-      return names.length ? [a[0] === "x" ? "from left to right" : "from top to bottom", (a[0] === "y" && !down ? names.reverse() : names).join("; ")] : null;
+      const down = spec(a).autorange === "reversed" || (range && range[0] > range[1]), across = a[0] === "x";
+      if (!across && !down) names.reverse();
+      const place = names.length > 2 ? names.map((_, i) => "bar " + (i + 1)) : across ? ["left bar", "right bar"] : ["upper bar", "lower bar"];
+      const told = new Set(names).size < names.length ? names.map((t, i) => place[i] + ": " + t) : names;      // two bars can begin with the same name
+      return names.length ? [across ? "from left to right" : "from top to bottom", told.join("; ")] : null;
     };
     const titled = [], named = [], rows = [];
     for (const [key, traces] of pairs) {

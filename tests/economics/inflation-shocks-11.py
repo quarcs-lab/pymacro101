@@ -13,4 +13,4 @@ def test_island_with_trust_keeps_its_equation():
     """).change(e=3)
     try: says = clean(island.plot("banks").text)
     except ValueError: return                           # to refuse is right too
-    assert "each island loses 6 percent" not in says, says
+    assert "each island has a cumulative shortfall of 6 percentage-point years" not in says, says

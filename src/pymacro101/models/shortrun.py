@@ -766,7 +766,7 @@ class Inflation(Model):
         # a number for expected π is the same in every year, whatever happened last year
         trust = words("People expect ", d.now("expected π"), " percent in every year, whatever happened last year.") if "expected π" in self._numbers else ""  # fmt: skip
         notes = [
-            {"moved": [i for i in d.shift if i not in ("v", "past π", "expected π")], "text": total(d, gaps, self.years)},
+            {"moved": [i for i in d.shift if i not in ("v", "past π", "expected π")], "text": total(gaps, self.years)},
             {"moved": ["v", "years of x"], "text": if_positive(calm, "Without a shock e or a gap x, nothing changes.", "")},
             {"moved": self._shocks(), "text": trust},
         ]  # fmt: skip
@@ -821,7 +821,7 @@ class YearByYear(Inflation):
         gone = calc("sum", calc("size", d.years(self.years, "x")))
         first = words("Inflation goes from ", d.now("past π"), " to ", d.now("π", year=n), f" percent in {n} years.")
         first = words(
-            first, if_positive(calc("-", gone, 0.0005), words(" ", total(d, d.years(self.years, "x"), self.years)), "")
+            first, if_positive(calc("-", gone, 0.0005), words(" ", total(d.years(self.years, "x"), self.years)), "")
         )
         return first, "Move the numbers of each year. Which other gaps bring inflation to the same place, and what do they cost?"  # fmt: skip
 
@@ -1025,7 +1025,7 @@ class Shocks(Model):
             still = if_positive(calc("-", calc("size", fall), 0.0005), new, still)
         calm = if_positive(calm, when(["target"], 0, 1), 0)
         notes = [
-            {"moved": letters, "text": if_positive(self._away(d), self._runs(d), total(d, d.years(self.years, "x"), self.years))},
+            {"moved": letters, "text": if_positive(self._away(d), self._runs(d), total(d.years(self.years, "x"), self.years))},
             {"moved": letters, "text": if_positive(self._away(d), "", self._never(d))},
             {"moved": letters, "text": self._below(d)},
             {"moved": letters, "text": if_positive(calm, "Without a shock, nothing changes. Move e first.", "")},
@@ -1191,7 +1191,7 @@ def shocks(
     pm.shocks(e=3).plot("rate")          the rate of the bank in each year, and its limit at zero
     pm.shocks(m=2).plot("rule")          the rate that the bank wants for each inflation
     pm.shocks(e=3).plot("banks")         a patient and a strict bank beside each other
-    pm.shocks(e=3).plot("trust")         the bill with memory and with trust
+    pm.shocks(e=3).plot("trust")         the cumulative shortfall with memory and with trust
     pm.shocks().plot("world", country="Peru")    real countries, year by year
 
     e: a shock to prices in year 1

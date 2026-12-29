@@ -1157,16 +1157,16 @@ People lose confidence, and demand falls by 2 percent.
 
 Fuel becomes expensive, and inflation jumps from 2 to 4 percent. In this model it stays there, because people expect next year what they saw this year.
 
-**Your task:** bring inflation back to 2 percent with the output gap **x** and its **years**. Find two ways. The line under the title says how much output each way costs.""",
+**Your task:** bring inflation back to 2 percent with the output gap **x** and its **years**. Find two ways. The line under the title says what each way costs. It adds up the gaps of all bad years, without the minus sign, and this sum is called the **cumulative shortfall**. A year with output 1 percent below normal counts as 1 **percentage-point year**.""",
     ("python", "pm.inflation(e=2).plot()"),
-    """**What happened?** One very bad year and four slightly bad years cost the same: together, 4 percent of the output of one normal year. In the notebook [When prices speed up](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/when-prices-speed-up.ipynb), you find out why prices do not slow down by themselves, and how people who trust their bank change this.""",
+    """**What happened?** One very bad year and four slightly bad years cost the same: both have a cumulative shortfall of 4 percentage-point years. In the notebook [When prices speed up](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/when-prices-speed-up.ipynb), you find out why prices do not slow down by themselves, and how people who trust their bank change this.""",
     """## 10. A shock from start to end
 
 Now everything works together. Inflation rises by itself, the central bank answers, and output falls.
 
 **Predict:** how do inflation and output come back? Press **Play**.""",
     ("python", "pm.shocks(e=3).plot()"),
-    """**Try this:** move **m**. A strict central bank has a large m. Inflation rises less, but what happens to output in the first year? And does the island lose less output in all years together?
+    """**Try this:** move **m**. A strict central bank has a large m. Inflation rises less, but what happens to output in the first year? And is the cumulative shortfall of all years smaller?
 
 The next graph has a different shock: four good years.""",
     ("python", "pm.shocks(a=2, years=4).plot()"),
@@ -1699,18 +1699,20 @@ islandia.steps()''',
 
 A bad time seldom ends after one year. Let the gap be −2, then −4, then −2 percent. After that, the island is back on its trend. Such a time is called a **slump**.
 
+How bad is a slump? One answer is to take the gaps of all bad years, without the minus sign, and to add them up. This sum is called the **cumulative shortfall**. A year with output 1 percent below its trend counts as 1 **percentage-point year**, so a year with a gap of −4 counts as 4.
+
 **Predict:** in how many of these years is output lower than in the year before?""",
     ("python", "slump = pm.cycle(x=[-2, -4, -2])\nslump.plot()"),
     """**What happened?** In none of them. Output goes from 684 to 690, 697, and 732. A person who waits for falling output does not see this slump at all.
 
 Look at year 3. Output grows by 5 percent, faster than in a normal year, and the year is still bad. Growth is fast because the island comes back from far below.
 
-**Your task:** each year now has its own slider. Build a slump that costs as much as this one, 8 percent, but without a gap below −3. Which one would you prefer to live in?""",
+**Your task:** each year now has its own slider. Build a slump with the same cumulative shortfall as this one, 8 percentage-point years, but without a gap below −3. Which one would you prefer to live in?""",
     """The exact numbers help you with the next question: what does the island lose?
 
 **Predict:** add up the difference between the trend and output in years 1, 2, and 3. Is it nearer to 15, to 30, or to 60 units?""",
     ("python", 'slump.table("potential Y", "Y", "u", years=5)'),
-    """**What happened?** The island loses 14, 29, and 15 units, together 58. The graph also gives the loss as 8 percent of one year. This is the sum of the three gaps, 2 + 4 + 2.
+    """**What happened?** The island loses 14, 29, and 15 units, together 58. This is the **lost output**, and it counts units. The cumulative shortfall is the sum of the three gaps, 2 + 4 + 2 = 8, and it counts percentage-point years. It says how deep and how long the slump is, and you can compare it with the slump of a larger island.
 
 From year 4, all is well again. But nobody gives the 58 units back.""",
     """## 4. The trend is a guess
@@ -2414,7 +2416,9 @@ The festival lasts for one year only. After that, the gap is zero again.
 
 **Try this:** move **x** to −2, a bad year for all shops. Does inflation come back this time?
 
-It does not. It falls to 1 percent, and it stays there too. The next sections explain why.""",
+It does not. It falls to 1 percent, and it stays there too. The next sections explain why.
+
+The line under the title now has a new name in it, the **cumulative shortfall**. It adds up the gaps of all bad years, without the minus sign. A year with output 1 percent below its usual level counts as 1 **percentage-point year**, so your bad year counts as 2.""",
     """## 2. What a hairdresser thinks
 
 A haircut costs 100 coins. For the new price, the hairdresser has two thoughts:
@@ -2566,7 +2570,7 @@ first_year''',
 This is 2 + 6 + 1 = 9.""",
     """## 10. Fast or slowly?
 
-Now count what the island pays. When output is 2 percent below its usual level for one year, the island loses 2 percent of the output of one year. Three plans are on the table:
+Now count what the island pays. A year with output 2 percent below its usual level adds 2 percentage-point years to the cumulative shortfall. Three plans are on the table:
 
 - **fast:** one year with a gap of −8
 - **slow:** four years with a gap of −2
@@ -2574,11 +2578,11 @@ Now count what the island pays. When output is 2 percent below its usual level f
 
 **Predict:** which plan is the cheapest? In the right graph, each part of a bar is one year.""",
     ("python", 'pm.inflation(start=6).plot("plans")'),
-    """**What happened?** They all cost 8 percent of the output of one year. In this model, the change of inflation is v times the gap, so the sum of the gaps decides, and not the speed:
+    """**What happened?** They all have a cumulative shortfall of 8 percentage-point years. In this model, the change of inflation is v times the gap, so the sum of the gaps decides, and not the speed:
 
-> lost output = (total fall of inflation) / v
+> cumulative shortfall = (total fall of inflation) / v
 
-Each point of inflation costs 1 / v = 2 percent of the output of one year. This price is called the **sacrifice ratio**.
+Each point of inflation costs 1 / v = 2 percentage-point years. This price is called the **sacrifice ratio**.
 
 **Try this:** move **v** up and down. Is it good or bad for the island when many firms are watchful?
 
@@ -2625,7 +2629,7 @@ In the model, one more point of the gap adds half a point to inflation. Is this 
 - **The central bank:** when it cools a good year in time, the inflation that it prevented is in no table.
 - **The gap:** nobody can measure it exactly.
 
-If v were really 0.15, each point of lower inflation would cost almost 7 percent of the output of one year. Studies of real cases find much less.""",
+If v were really 0.15, each point of lower inflation would cost almost 7 percentage-point years. Studies of real cases find much less.""",
     """## 13. Your own experiment
 
 1. Fuel becomes expensive for two years in a row, and the bank does nothing. Open `pm.inflation(e=[2, 2]).plot()`. Then find a list of gaps that brings inflation back to 2 percent.
@@ -2667,7 +2671,7 @@ A **function** makes the program useful for any plan. The next cell checks the s
 
 for plan in ([-2, -4, -2], [-1, -2, -3, -2]):
     end, lost = end_and_cost(6, plan)
-    print(plan, "inflation at the end:", end, " lost output:", lost)""",
+    print(plan, "inflation at the end:", end, " cumulative shortfall:", lost)""",
     ),
     """**Your task:** write a plan of six years that ends at 2 percent. What does it cost?
 
@@ -2779,6 +2783,8 @@ Both equations have to be true in the same year, so the island is where the line
 
 Now the ship arrives. Fuel costs 30 percent more, and it is one tenth of the costs of the firms. So all prices rise by 3 percent on top of everything else. This is a **price shock**, written **e**. Fuel stays expensive, but it does not become more expensive a second time. So e is 3 in year 1 and zero after that.
 
+The line under the title adds up the whole bad time. It takes the gaps of all years together, without the minus sign. This sum is called the **cumulative shortfall**. A year with output 1 percent below its usual level counts as 1 **percentage-point year**. A good year is taken off the sum, and that is why nothing was left after the first letter.
+
 **Predict:** after the first letter, output and inflation went down together. What do they do now?""",
     ("python", "island.change(e=3).plot()"),
     """**What happened?** This time they go in opposite directions. Inflation jumps to 4 percent, and output falls by 2 percent. And there is no boom afterwards. Every single year is below normal, until inflation is back.
@@ -2799,13 +2805,13 @@ The rate stands at 4 percent before the ship arrives, and at 5 percent in year 1
 
 Two islands get the same expensive fuel. The first one has a patient bank, with m = 1/2. The second one has a strict bank, with m = 2.
 
-**Predict:** on which island do more people lose their job in year 1? And over all years together, which island pays more?""",
+**Predict:** on which island do more people lose their job in year 1? And over all years together, which island has the larger cumulative shortfall?""",
     ("python", 'pm.shocks(e=3).plot("banks")'),
     """**What happened?** The strict bank makes year 1 twice as bad: a gap of −4 instead of −2. In return, inflation rises only to 3 percent, and the bad time is almost over after three years. With the patient bank, a little pain lasts for a long time.
 
-But add up all the blue bars, and then all the orange bars. Both sums are 6: each island gives up 6 percent of what it makes in one year. The reason is simple. Fuel added 3 points to inflation, and only empty shops can take them away again. With v = 1/2, a gap of 2 is needed for each point:
+But add up all the blue bars, and then all the orange bars. Both sums are 6, so each island has a cumulative shortfall of 6 percentage-point years. The reason is simple. Fuel added 3 points to inflation, and only empty shops can take them away again. With v = 1/2, a gap of 2 is needed for each point:
 
-> lost output = e / v = 3 / (1/2) = 6
+> cumulative shortfall = e / v = 3 / (1/2) = 6
 
 So the bank sets the speed, and the fuel sets the bill.
 
@@ -2831,7 +2837,7 @@ Another island has lived with inflation of 5 percent for a long time. One day it
 
 **Predict:** what does this announcement cost?""",
     ("python", "pm.shocks(target=5, start=5).change(target=2).plot()"),
-    """**What happened?** The announcement costs as much as the expensive fuel, 6 percent of a year of output. Nobody believes the bank on the first day. Everybody expects 5 percent again, and the bank has to prove with empty shops that it means what it says.
+    """**What happened?** The announcement costs as much as the expensive fuel, a cumulative shortfall of 6 percentage-point years. Nobody believes the bank on the first day. Everybody expects 5 percent again, and the bank has to prove with empty shops that it means what it says.
 
 Now imagine people who trust the bank. For them, last year does not matter, only the target does. In your own model, you change one line:
 
@@ -2839,7 +2845,7 @@ Now imagine people who trust the bank. For them, last year does not matter, only
 
 **Predict:** there are two shocks, expensive fuel and a new target, and two kinds of people. Which of the four cases is the cheapest?""",
     ("python", 'pm.shocks(e=3).plot("trust")'),
-    """**What happened?** With trust, expensive fuel costs 2 percent and not 6, because the bad time is over after one year. And the new target costs nothing at all. People hear it, they believe it, and prices slow down in the same year.
+    """**What happened?** With trust, the cumulative shortfall after the expensive fuel is 2 percentage-point years and not 6, because the bad time is over after one year. And the new target costs nothing at all. People hear it, they believe it, and prices slow down in the same year.
 
 Test it with the model that you typed:""",
     ("python", 'island.change("π = target + v x + e").change(e=3).plot()'),
@@ -2942,7 +2948,7 @@ pm.table({"output gap": gaps, "inflation": prices}, title="Three years without o
     ),
     """**What happened?** Year 4, with 1.4 percent. These are the points of the map in Section 7.
 
-**Your task:** add up the lost output of a strict bank. The next cell counts it for the patient one. Change `m` and run it again.""",
+**Your task:** find the cumulative shortfall with a strict bank. The next cell counts it for the patient one. Change `m` and run it again.""",
     (
         "python",
         """past = 2
@@ -2952,7 +2958,7 @@ for year in range(50):
     gap, past = one_year(past, a=0, e=3 if year == 0 else 0, m=1/2)
     lost = lost - gap
 
-print("Lost output:", round(lost, 2), "percent of the output of one year")""",
+print("Cumulative shortfall:", round(lost, 2), "percentage-point years")""",
     ),
     """**Answer:** it is 6 again.
 
@@ -3784,6 +3790,8 @@ Only potential output stays, because the island has the same people, tools, and 
 
 Seven units of tools are missing. They are the bridge between a bad year and the years after it: fewer new tools today mean a slightly lower path tomorrow.
 
+The line under the title adds up all 40 years. A year with output 1 percent below its old path counts as 1 **percentage-point year**.
+
 **Predict:** how large is this mark after 40 years? Is output 100 units lower, 10 units, or less than 1?""",
     ("python", "pm.economy().change(e=3).plot()"),
     """**What happened?** Less than 1 unit of almost 2,300. The black line at the right is the path itself. It falls by 0.4 percent, and then it climbs back, because with fewer tools, fewer tools wear out.
@@ -3839,6 +3847,8 @@ Now everything comes at once. Families are careful for three years, with **a** =
 
 The only other help comes from the government, which can give the banks new own money. In this graph, the help comes in year 4, when the careful years are over.
 
+The line under the title gives the **cumulative shortfall**. This is the sum of the output gaps of all bad years, without the minus sign, in percentage-point years.
+
 **Predict:** in year 4, the premium is gone, and families buy again. Is the output gap back at zero?""",
     ("python", 'pm.economy().plot("crisis")'),
     """**What happened?** No! The crisis goes on without its cause. Look at the black line at the right. Prices fall, and people expect them to fall further. Who takes a loan today, when the money for paying it back is worth more every year? So even a rate of zero is too high. Economists call this a *deflationary spiral*.
@@ -3847,7 +3857,7 @@ The only other help comes from the government, which can give the banks new own 
 
 **Try this:** move **help** to 3, and then to 2. Then put it back to 4, and tick **trust**. Now people do not look at the prices of last year. They believe in the target of the central bank.
 
-**What happened?** One year decides everything. With help in year 3, the bad time is over after two years. And with trust, output is 2 percent below normal for three years, but nothing gets worse and worse. So the trust that a central bank wins in good years is worth most in bad ones.
+**What happened?** One year decides everything. With help in year 3, the bad time is over after two years, and the cumulative shortfall is 6 percentage-point years and not 32. And with trust, output is 2 percent below normal for three years, but nothing gets worse and worse. So the trust that a central bank wins in good years is worth most in bad ones.
 
 **In class:** help for banks makes many people angry. Why should everybody pay for the mistakes of a few owners? Collect reasons for both sides. The graph can tell you what waiting costs. It cannot tell you what is fair.""",
     """## 7. Twenty years at the wheel

@@ -1,6 +1,7 @@
 """The buttons of the page. "Back to the start" brings back the picture that the graph opened with."""
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -99,3 +100,15 @@ def test_the_words_under_a_graph_never_name_an_axis_without_a_title():
 )
 def test_the_words_under_a_graph_name_the_bars_and_the_boxes(graph, told):
     assert words_under(graph)[0].startswith(told)
+
+
+def test_two_bars_never_have_the_same_name():
+    """The coin is worth 100 notes in both bars until the student moves it, so each bar also says where it stands."""
+    first, moved, back = words_under(pm.currency().plot("debt"), ["E", 5], ["back", None])
+    both = "From left to right: left bar: a coin is worth 100 notes; right bar: a coin is worth 100 notes."
+    assert first.endswith(both) and back == first
+    assert "left bar" not in moved and "From left to right: a coin is worth 100 notes; a coin is worth " in moved
+    for name, seen in zip(GRAPHS, pressed(*((g, a_visit(page_of(g))) for g in GRAPHS.values())), strict=True):
+        for step in seen:
+            for names in re.findall(r"rom (?:left to right|top to bottom): (.*?)\. (?=[A-Z])", step["picture"]["axes"]):
+                assert len(set(names.split("; "))) == len(names.split("; ")), (name, names)

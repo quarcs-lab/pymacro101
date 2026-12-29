@@ -340,7 +340,7 @@ class Economy(Model):
         # these words are about a shock alone: a number that moves the path itself hides what the shock does
         told_alone = lambda text: when(lasting, "", if_positive(nothing, "", text))  # noqa: E731
         notes = [
-            {"moved": ["e", "a", "years of a", "premium", "target"], "text": told_alone(total(d, far, n))},
+            {"moved": ["e", "a", "years of a", "premium", "target"], "text": told_alone(total(far, n, path=True))},
             {
                 "moved": ["e", "a", "premium", "target"],
                 "text": told_alone(if_positive(rest, when(["e", "a", "premium"], "The shock passes, and output comes back.", "Output comes back."), "")),

@@ -7,7 +7,7 @@ from pymacro101._equations import ALWAYS
 from pymacro101._live import CLOCK, Graph, calc, if_positive, level, when, words
 from pymacro101._look import ALONG, BLUE, GAP, GRAY, INK, QUIET, SHIFT, axis
 from pymacro101._model import Model
-from pymacro101._say import minus, tenth
+from pymacro101._say import minus, point_years, tenth
 from pymacro101._words import typed
 from pymacro101.models.curvesteps import rule_steps
 from pymacro101.models.prices import _ask
@@ -136,15 +136,15 @@ def rule_graph(name: str, now: dict[str, float]) -> Graph:
 
 
 def _lost(gaps: object) -> dict:
-    """All gaps together, as output that the island loses."""
+    """All gaps together without the minus sign: the cumulative shortfall, in percentage-point years."""
     return minus(calc("sum", gaps))
 
 
 def _bill(lost: object) -> dict:
-    """It loses 6 percent, it gains 6 percent, or it loses and gains the same."""
+    """It has a cumulative shortfall, it is above normal, or good and bad years are the same."""
     return if_positive(
-        calc("-", lost, 0.05), words("loses ", tenth(lost), " percent"),
-        if_positive(calc("-", minus(lost), 0.05), words("gains ", tenth(minus(lost)), " percent"), "loses nothing"),
+        calc("-", lost, 0.05), words("has a cumulative shortfall of ", point_years(lost)),
+        if_positive(calc("-", minus(lost), 0.05), words("is above its normal output by ", point_years(minus(lost))), "has no cumulative shortfall"),
     )  # fmt: skip
 
 
@@ -220,12 +220,14 @@ def banks_graph(name: str, now: dict[str, float], trust: bool = False) -> Graph:
     # With memory, v × (all gaps together) = target − first inflation − e, for every bank that answers. The sum has no end.
     bill = calc("/", d.now("past π + e − target"), d.now("v"))
     bills = [_lost(d.years(LONG, g)) for g in ("gap", "second gap")] if trust else [bill, bill]
-    each = words("All years together, each island ", _bill(bills[0]), " of the output of one normal year.")
+    each = words("All years together, each island ", _bill(bills[0]), ".")
     if trust:
         alike = calc("-", 0.05, calc("size", calc("-", *bills)))
-        sums = if_positive(alike, each, words("All years together, island 1 ", _bill(bills[0]), " of the output of one normal year, and island 2 ", _bill(bills[1]), "."))  # fmt: skip
+        sums = if_positive(alike, each, words("All years together, island 1 ", _bill(bills[0]), ", and island 2 ", _bill(bills[1]), "."))  # fmt: skip
     else:
         sums = each
+    good = calc("most", *(calc("sum", calc("most", d.years(LONG, g), 0)) for g in ("gap", "second gap")))
+    sums = words(sums, if_positive(calc("least", calc("-", calc("most", *bills), 0.05), calc("-", good, 0.05)), " Good years are taken off this sum."))  # fmt: skip
     a, even = d.now("a"), calc("-", 0.05, calc("most", *(calc("size", b) for b in bills)))
     after = if_positive(minus(a), "neither island loses anything: a boom follows the bad time.", if_positive(a, "neither island gains anything: a bad time follows the boom.", "both islands stay at their normal output."))  # fmt: skip
     sums = if_positive(even, words("All years together, ", "both islands stay at their normal output." if trust else after), sums)  # fmt: skip
@@ -241,9 +243,9 @@ def banks_graph(name: str, now: dict[str, float], trust: bool = False) -> Graph:
         sums = if_positive(calc("-", 1e-6, calc("least", d.now("m1"), d.now("m2"))), sleeps, words(sums, slow))
     rates = [_too_low(d.years(LONG, f"{R:g} + {waits[p]} + {m} ({p} − target)")) for p, m in (("π", "m1"), ("other", "m2"))]  # fmt: skip
     low = if_positive(calc("most", *rates), words(" But the rule of ", if_positive(calc("least", *rates), "both banks", if_positive(rates[0], "bank 1", "bank 2")), " asks for a rate below zero, and a real bank stops near zero. See .plot(\"rate\")."), "")  # fmt: skip
-    still = "Which island has the better first year, and which one has the better fourth year? Then make bank 2 even more strict: does its bill change?"  # fmt: skip
+    still = "Which island has the better first year, and which one has the better fourth year? Then make bank 2 even more strict: does its cumulative shortfall change?"  # fmt: skip
     if trust:
-        still = "People trust the bank here, so only the years with a shock count. Which island has the better first year? Then make bank 2 even more strict: does its bill change?"  # fmt: skip
+        still = "People trust the bank here, so only the years with a shock count. Which island has the better first year? Then make bank 2 even more strict: does its cumulative shortfall change?"  # fmt: skip
     return d.finish(
         words("Two central banks and the same shock in ", d.place()),
         d.story([], [], "", [], _ask(words(told, sums, low), still)),
@@ -286,17 +288,17 @@ def bills_graph(name: str, now: dict[str, float]) -> Graph:
                 "y": tall,
                 "width": 0.62,
                 "marker": {"color": colors, "opacity": 0.85, "line": {"color": "white", "width": 2}},
-                "hovertemplate": f"year {year}<br>lost output: %{{y:.3~g}} percent<extra></extra>",
+                "hovertemplate": f"year {year}<br>shortfall: %{{y:.3~g}} percentage points<extra></extra>",
             }
         )
     rest = [calc("-", t, calc("sum", [minus(d.now(p, year=y)) for y in range(1, n + 1)])) for t, p in zip(totals, parts, strict=False)]  # fmt: skip
-    d.data.append({"type": "bar", "x": [0, 1, 2, 3], "y": [*rest, 0], "width": 0.62, "marker": {"color": colors, "opacity": 0.45}, "hovertemplate": "all later years<br>lost output: %{y:.3~g} percent<extra></extra>"})  # fmt: skip
+    d.data.append({"type": "bar", "x": [0, 1, 2, 3], "y": [*rest, 0], "width": 0.62, "marker": {"color": colors, "opacity": 0.45}, "hovertemplate": "all later years<br>shortfall: %{y:.3~g} percentage-point years<extra></extra>"})  # fmt: skip
     top = level(8, calc("*", calc("most", totals[0], totals[2]), 1.3))
     for k, total in enumerate(totals):
-        d.note(k, total, words("<b>", tenth(total), " percent</b>"), INK, yanchor="bottom", yshift=3)
+        d.note(k, total, words("<b>", tenth(total), "</b>"), INK, yanchor="bottom", yshift=3)
     d.layout["barmode"] = "stack"
     d.layout["xaxis"] = axis("", range=[-0.55, 3.55], tickvals=[0, 1, 2, 3], ticktext=["price<br>shock,<br>memory", "price<br>shock,<br>trust", "new<br>target,<br>memory", "new<br>target,<br>trust"], showgrid=False, zeroline=False, tickangle=0)  # fmt: skip
-    d.layout["yaxis"] = axis("Lost output (percent of one year)", range=[0, top], zerolinewidth=1.6)
+    d.layout["yaxis"] = axis("Cumulative shortfall (percentage-point years)", range=[0, top], zerolinewidth=1.6)
     d.layout["margin"] |= {"r": 20, "b": 78}
     d.note(
         3.5,
@@ -308,8 +310,8 @@ def bills_graph(name: str, now: dict[str, float]) -> Graph:
         yshift=-3,
     )
     told = words(
-        "People with memory pay ", tenth(totals[0]), " percent for the price shock, and people who trust the bank pay ", tenth(totals[1]), " percent. A target that is ",
-        d.now("fall"), " points lower costs ", tenth(totals[2]), " percent with memory, and nothing with trust.",
+        "After the price shock, the cumulative shortfall is ", point_years(totals[0]), " when people have memory, and ", tenth(totals[1]), " when they trust the bank. After a target that is ",
+        d.now("fall"), " points lower, it is ", tenth(totals[2]), " with memory, and 0 with trust.",
     )  # fmt: skip
     calm, old = typed(R), d.now("target + fall")
     first = words(" The bank announces ", calc("+", R, old), " percent under the old target. In year 1 of the new one, it needs ", d.now(f"{calm} + target + fall + m high", year=1), " percent with memory, and only ", d.now(f"{calm} + target"), " percent with trust.")  # fmt: skip

@@ -58,18 +58,34 @@ def output(d, x: object) -> dict:
     return if_positive(dust, if_positive(near, almost, told), told)
 
 
-def total(d, gaps: object, years: int) -> dict:
-    """All output gaps together, as a part of the output of one normal year."""
+def point_years(x: object) -> dict:
+    """1 percentage-point year, 6 percentage-point years: one point of the gap for one year counts as one."""
+    one = calc("-", 0.05, calc("size", calc("-", x, 1)))
+    return words(tenth(x), " percentage-point year", if_positive(one, "", "s"))
+
+
+def mixed(gaps: object) -> dict:
+    """In a sum with bad and good years, the good ones count against the bad ones. The reader has to know this."""
+    good = calc("sum", calc("most", gaps, 0))
+    return if_positive(calc("-", good, 0.05), " Good years are taken off this sum.")
+
+
+def total(gaps: object, years: int, path: bool = False) -> dict:
+    """The sum of all output gaps: the cumulative shortfall, in percentage-point years, when bad years weigh more.
+
+    With path, the numbers are distances from the path without the shock. They are no output gaps, so they have no such name.
+    """
+    below = "output is below its old path by " if path else "the cumulative shortfall is "
+    above = "its old path" if path else "normal"
     add, size = calc("sum", gaps), calc("sum", calc("size", gaps))
-    rest = " percent of the output of one normal year."
     return if_positive(
         calc("-", size, 0.0005),
         if_positive(
             calc("-", add, 0.05),
-            words(f"In {years} years together, ", d.place(), " gains ", tenth(add), rest),
+            words(f"In {years} years together, output is above {above} by ", point_years(add), "."),
             if_positive(
                 calc("-", minus(add), 0.05),
-                words(f"In {years} years together, ", d.place(), " loses ", tenth(minus(add)), rest),
+                words(f"In {years} years together, {below}", point_years(minus(add)), ".", mixed(gaps)),
                 f"In {years} years together, the good years and the bad years cancel out.",
             ),
         ),

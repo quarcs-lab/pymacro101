@@ -769,7 +769,7 @@ What people expect matters most. If they expect the inflation of last year, one 
             ),
             (
                 "A fast plan and a slow plan",
-                "The plans look very different. Why is the bill the same?",
+                "The plans look very different. Why is the cumulative shortfall, the sum of all gaps, the same?",
                 'pm.inflation(start=6).plot("plans")',
             ),
         ],
@@ -830,7 +830,7 @@ The central bank can fight the first one without a problem. The second one gives
             ),
             (
                 "What trust is worth",
-                "The bill for the same shock, with memory and with trust.",
+                "The cumulative shortfall, the sum of all gaps, after the same shock, with memory and with trust.",
                 'pm.shocks(e=3).plot("trust")',
             ),
             (

@@ -88,7 +88,7 @@ def test_every_graph_keeps_the_equations_of_the_student():
     for m, gap, price in ((0.5, "gap", "π"), (2, "second gap", "other")):
         x, prices, _ = island(10, m=m, e=[3], trust=True)
         assert path(banks, gap) == near(x) and path(banks, price) == near(prices)
-    assert "island 1 loses 2 percent" in banks.text and "island 2 loses 4 percent" in banks.text
+    assert "island 1 has a cumulative shortfall of 2 percentage-point years" in banks.text and "island 2 has a cumulative shortfall of 4 percentage-point years" in banks.text  # fmt: skip
     for own in ("π = 2 past π + v x + e", "x = a - (π - target)"):
         for name in ("banks", "rate", "trust"):
             with pytest.raises(ValueError, match="other equations"):
@@ -103,7 +103,7 @@ def test_the_bill_has_no_end_of_its_own(v, m):
     lost = -sum(island(20000, m=m, v=v, e=[3])[0])
     assert lost == near(3 / v, 1e-6)
     said = move(pm.shocks(e=3).plot("banks"), v=v, m1=m, m2=m).text
-    assert f"each island loses {round(3 / v, 1):g} percent" in said
+    assert f"each island has a cumulative shortfall of {round(3 / v, 1):g} percentage-point years" in said
 
 
 def test_the_border_of_the_trap():
@@ -165,12 +165,12 @@ def test_two_banks(shock):
 
 def test_the_bill_of_two_banks():
     graph = pm.shocks(e=3).plot("banks")
-    assert "4 percent with bank 1 and 3 percent with bank 2" in graph.text and "each island loses 6 percent" in graph.text  # fmt: skip
-    assert "each island loses 3 percent" in move(graph, v=1.0).text
+    assert "4 percent with bank 1 and 3 percent with bank 2" in graph.text and "each island has a cumulative shortfall of 6 percentage-point years" in graph.text  # fmt: skip
+    assert "each island has a cumulative shortfall of 3 percentage-point years" in move(graph, v=1.0).text
     assert "does nothing against inflation" in move(graph, m1=0.0).text and "5 percent with bank 1" in move(graph, m1=0.0).text
     assert "neither island loses anything" in pm.shocks(a=-3).plot("banks").text
     fall = pm.shocks(target=5, start=5).change(target=2).plot("banks")
-    assert "each island loses 6 percent" in fall.text and "target" in {s["letter"] for s in fall._picture.sliders}
+    assert "each island has a cumulative shortfall of 6 percentage-point years" in fall.text and "target" in {s["letter"] for s in fall._picture.sliders}
     assert pm.shocks(m=3).plot("banks")._state.now["m2"] == 3 and pm.shocks(m=1).plot("banks")._state.now["m1"] == 1
 
 
@@ -178,8 +178,8 @@ def test_the_bill_of_two_banks():
 def test_the_bill_with_trust(m):
     graph = pm.shocks(e=3, m=m).plot("trust")
     with_trust = -sum(island(60, m=m, e=[3], trust=True)[0])
-    assert f"pay 6 percent for the price shock, and people who trust the bank pay {with_trust:g} percent" in graph.text
-    assert "3 points lower costs 6 percent with memory, and nothing with trust" in graph.text
+    assert f"shortfall is 6 percentage-point years when people have memory, and {with_trust:g} when they trust the bank" in graph.text
+    assert "3 points lower, it is 6 with memory, and 0 with trust" in graph.text
     tall = [sum(t.y[k] for t in graph.figure.data if t.hoverinfo != "skip") for k in range(4)]
     assert tall == near([6, with_trust, 6, 0], 1e-3)
     later = move(graph, fall=2.0).text
@@ -281,3 +281,23 @@ def test_how_many_banks_are_below_the_rule():
         text = move(graph, year=year - graph._picture.clock["zero"]).text
         assert f"{(gap > 1e-9).sum()} of {len(gap)} central banks were below the rule" in text
     assert isinstance(rate, pd.DataFrame) and math.isfinite(gap.sum())
+
+
+def test_a_sum_of_gaps_is_a_cumulative_shortfall_and_lost_output_counts_units():
+    """A gap is a percent of the output of its own year, so a sum of gaps is no percent of one year."""
+    slump = pm.cycle(x=[-2, -4, -2]).plot().text
+    assert "8 percentage-point years, and the lost output is 58 units" in slump
+    crisis = pm.economy().plot("crisis")
+    assert "shortfall is 2 percentage-point years" in move(crisis, help=2.0).text
+    assert "shortfall is 6 percentage-point years" in move(crisis, help=3.0).text
+    assert "shortfall is 1 percentage-point year." in pm.inflation(x=-1).plot().text
+    # one bad year of 4 and one good year of 1: the reader hears that the good one counts against the bad one
+    both = pm.inflation(x=[-4, 1]).plot().text
+    assert "shortfall is 3 percentage-point years. Good years are taken off this sum." in both
+    # the distance from an old path is no output gap, so it keeps its own words
+    whole = pm.economy().change(e=3).plot().text
+    assert "below its old path by 13.2 percentage-point years" in whole and "shortfall" not in whole
+    prices, fuel = pm.inflation(start=6), pm.shocks(e=3)
+    graphs = (fuel.plot("trust"), fuel.plot("banks"), prices.plot("plans"), prices.plot("rate"))
+    for graph in graphs:
+        assert "shortfall" in graph.text and "lost output" not in str(graph._picture.layout).lower() + graph.text.lower()

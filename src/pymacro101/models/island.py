@@ -10,7 +10,7 @@ from pymacro101._draw import Drawing
 from pymacro101._live import THE_NAME, Graph, calc, if_positive, level, when, words
 from pymacro101._look import ALONG, BLUE, GAP, GRAY, INK, SHIFT, axis
 from pymacro101._model import Model
-from pymacro101._say import goes, minus, output, tenth
+from pymacro101._say import goes, minus, output, point_years, tenth
 from pymacro101._words import nice, show
 from pymacro101.models._make import fast
 from pymacro101.models.countries import (
@@ -688,20 +688,20 @@ class Slump(Cycle):
         falls = calc("sum", calc("above", d.years(n, "Y"), d.years(n + 1, "Y", first=1)))  # also the year after the last gap
         bad = calc("sum", calc("above", -1.9999, d.years(n, "x", first=1)))
         years = {k: if_positive(calc("-", v, 1), " years", " year") for k, v in (("falls", falls), ("bad", bad))}
-        cost = words("The bad years cost ", tenth(lost("x")), " percent of the output of one year, or ", calc("round", lost("Y − potential Y")), " units.")  # fmt: skip
+        cost = words("The cumulative shortfall is ", point_years(lost("x")), ", and the lost output is ", calc("round", lost("Y − potential Y")), " units.")  # fmt: skip
         first = words("Output is clearly below its trend in ", if_positive(bad, bad, "no"), years["bad"], ", and it falls in ", if_positive(falls, falls, "no"), years["falls"], ". ", if_positive(lost("x"), cost, if_positive(falls, "Nothing is lost, because output is never below its trend.", "Nothing is lost.")))  # fmt: skip
         deep = calc("-", -3, calc("min", d.years(n, "x", first=1)))
         can = calc("-", 3 * n + 1e-6, lost("x"))  # n years with a gap of −3 cost 3 n percent, and not more
         still = if_positive(
             calc("least", deep, can),
-            "Move the gap of each year. Can you make a slump without a gap below −3 that costs the same?",
+            "Move the gap of each year. Can you make a slump without a gap below −3 that has the same cumulative shortfall?",
             "Move the gap of each year. Which change makes a slump more expensive, and which one makes it cheaper?",
         )
         return (
             first,
             still,
             [],
-            [goes(d, "the lost output", tenth(lost("x")), tenth(lost("x", start=True)), " percent")],
+            [goes(d, "the cumulative shortfall", tenth(lost("x")), tenth(lost("x", start=True)), " percentage-point years")],
         )
 
 

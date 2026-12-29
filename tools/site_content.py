@@ -1133,6 +1133,17 @@ Here you can also play. You are the central bank for 20 years, and nobody tells 
 
 # The live graphs and tables of the pages that are written by hand: {{< include _live/NAME.md >}}
 LIVE = {
+    "home-facts": 'pm.facts.inflation(["Bolivia", "Japan", "United States"], since=1995).plot()',
+    "facts-group": 'pm.facts.inflation("OECD", country="Japan", since=1990).plot()',
+    "facts-wrong": 'try:\n    pm.facts.inflation("Boliva")\nexcept ValueError as problem:\n    print(problem)',
+    "facts-year": 'pm.facts.unemployment_rate(["Bolivia", "Japan", "Spain", "United States"], year=[2010, 2020]).plot()',
+    "facts-log": 'pm.facts.income_per_person(["South Korea", "United States"], form="log", since=1950).plot()',
+    "facts-relative": 'pm.facts.income_per_person(["South Korea", "Bolivia"], form="relative", since=1950).plot()',
+    "facts-measure": 'pm.facts.parts_of_output("Japan", measure=["investment", "government"]).plot()',
+    "facts-by": 'pm.facts.inflation("all", by="region", since=1990).plot()',
+    "facts-table": 'debt = pm.facts.government_debt_ratio(["Bolivia", "Chile"], since=2000)\ndebt.table()',
+    "facts-compare": 'pm.facts.inflation("Bolivia", since=2000).compare(pm.facts.inflation("Peru", since=2000))',
+    "facts-own": 'my_table = {\n    "year": [2019, 2020, 2021, 2022, 2023],\n    "inflation": [1.8, 0.9, 0.7, 1.7, 2.6],\n}\npm.facts.inflation(country="My country", data=my_table).plot()',
     "home": "pm.saving(k=1).plot()",
     "home-steps": '''islandia = pm.learn.saving("""
     A = 2              # productivity

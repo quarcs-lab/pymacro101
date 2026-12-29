@@ -4,10 +4,9 @@ A new function needs an entry in the file of its topic here. Then it has a page,
 arguments come from the help of the function.
 """
 
+import pymacro101 as pm
 from facts_pages import banks, currencies, government, growth, output, prices, trade, work
 from facts_pages.shape import Page
-
-import pymacro101 as pm
 
 _found: dict[str, Page] = {}
 for _part in (growth, output, work, prices, banks, government, trade, currencies):

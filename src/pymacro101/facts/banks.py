@@ -9,6 +9,8 @@ from pymacro101.facts._core import Facts
 from pymacro101.facts._files import BANKS, BANKS_YEARLY
 from pymacro101.facts._lines import Lines
 from pymacro101.facts._panels import over_time
+from pymacro101.facts._study import said
+from pymacro101.facts._words import capital, the
 from pymacro101.facts._years import Bars
 
 RATE = What("rate", "central bank rate", "percent a year", (BANKS,), note="The rate is the one at the end of each month. For the United States, it is the average of the month. Japan has no rate in the years in which its central bank steered the amount of money.")
@@ -78,6 +80,8 @@ def central_bank_rate_cuts(countries=None, *, country=None, since=None, until=No
     cut = (frame.before - frame.lowest)[names]
     if len(cut) > 1:
         made.text += f" {int((cut > 0).sum())} of {len(cut)} central banks lowered their rate, by {cut.median():.1f} points in the middle."
+    else:
+        made.text = f"{capital(the(names[0]))}: {said(frame.before[names[0]], 2)} percent in {shown[0]}, and at the lowest {said(frame.lowest[names[0]], 2)} percent until {shown[1]}."
     return made
 
 

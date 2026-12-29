@@ -15,7 +15,7 @@ page-layout: full
 
 Move an economy, and watch what happens.
 
-20 models, 20 lessons, and real data, in Python.
+20 models, 20 lessons, and 49 data functions, in Python.
 :::
 :::
 
@@ -67,6 +67,14 @@ Get the same results at once, as a graph or as a table.
 :::
 
 :::
+
+## Look at real countries
+
+A model says how an economy could work. The data show what happened. Write the name of a topic, your countries, and the first year. **Predict:** which of these three countries had falling prices?
+
+{{< include _live/home-facts.md >}}
+
+There are 49 functions of this kind, from inflation to currency crises: [all topics](facts/index.qmd), [all graphs](facts/gallery.qmd), and [how to choose countries and years](choose-data.qmd).
 
 ## Be the central bank
 

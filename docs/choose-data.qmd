@@ -1,0 +1,147 @@
+---
+title: "Countries, years, and forms"
+subtitle: "How to choose the data in a graph."
+description-meta: "How to choose countries, groups of countries, years, periods, growth, and ratio scales in the data functions of pymacro101."
+toc-depth: 2
+---
+
+Each function of `pm.facts` has the name of its topic, such as `pm.facts.inflation()`. [This list](facts/index.qmd) has all of them. This page shows what you can write between the parentheses. The same words work in most functions, so you learn them only once.
+
+You will learn to:
+
+- choose countries, and give one of them a color
+- choose years, or one year for all countries
+- change the form of the numbers: growth, a ratio scale, or an index
+- see the table, the source, and the numbers behind a graph
+- use your own numbers
+
+Begin each notebook with the line that loads the library. Then write `.plot()` at the end of a line, and you get the graph. Without it, you get the table.
+
+```python
+import pymacro101 as pm
+
+pm.facts.inflation().plot()    # the graph
+pm.facts.inflation()           # the same numbers as a table
+```
+
+## Countries {#countries}
+
+The names of countries stand first. Put each name in quotation marks. Several names stand in square brackets:
+
+| You write | You get |
+|:---|:---|
+| `pm.facts.inflation("Bolivia").plot()` | one country |
+| `pm.facts.inflation(["Bolivia", "Peru", "Japan"], since=1992).plot()` | three countries, one line for each |
+| `pm.facts.inflation("OECD").plot()` | a group of countries |
+| `pm.facts.inflation("South Asia", country="India").plot()` | a group, and one country in color |
+| `pm.facts.inflation("all").plot()` | every country with data |
+
+: {tbl-colwidths="[62,38]"}
+
+A group has many lines, so they are gray. `country=` gives a color to one of them. **Predict:** was inflation in Japan higher or lower than in most countries of the OECD?
+
+{{< include _live/facts-group.md >}}
+
+You can write these groups:
+
+- **Regions:** `"East Asia and Pacific"`, `"Europe and Central Asia"`, `"Latin America and Caribbean"`, `"Middle East and North Africa"`, `"North America"`, `"South Asia"`, and `"Sub-Saharan Africa"`
+- **Income levels:** `"high income"`, `"upper middle income"`, `"lower middle income"`, and `"low income"`
+- **Clubs:** `"OECD"`, `"first members of the OECD"`, `"G7"`, `"G20"`, and `"euro area"`
+
+A group has the countries that belong to it today, also in the graphs about the past.
+
+A wrong name is no problem. The library tells you the right one:
+
+{{< include _live/facts-wrong.md >}}
+
+## Years {#years}
+
+`since=` is the first year, and `until=` is the last one. `year=` draws bars, so it compares countries in one year:
+
+{{< include _live/facts-year.md >}}
+
+| You write | You get |
+|:---|:---|
+| `since=1990` | a line from 1990 to the last year with data |
+| `since=1990, until=2010` | a line from 1990 to 2010 |
+| `year=2020` | bars for 2020 |
+| `year=[2000, 2020]` | two bars for each country, for 2000 and for 2020 |
+| `year=(2003, 2007)` | bars for the average of the years 2003 to 2007 |
+| `since="2020-02"` | a line that begins in February 2020, for the rates of central banks |
+| `average=5` | a smooth line: each number is the average of five years |
+
+: {tbl-colwidths="[40,60]"}
+
+Look at the brackets. **Square** brackets hold a list of years. **Round** brackets hold the first and the last year of a period.
+
+## The form of the numbers {#forms}
+
+`form=` shows the same data in another way:
+
+- **`"level"`:** the numbers as they are.
+- **`"growth"`:** growth in percent a year.
+- **`"change"`:** the change since the year before, in percentage points. It is for numbers that are already in percent, such as inflation.
+- **`"log"`:** a ratio scale. Equal distances are equal changes in percent. So a country that always grows by the same percent is a straight line.
+- **`"index"`:** the first year is 100. This shows who grew more, and not who is larger.
+- **`"relative"`:** the United States is 100 in every year. This shows who comes closer.
+
+Not every form fits every topic. The page of each function says which ones it has. **Predict:** in which decades is the line of South Korea the steepest?
+
+{{< include _live/facts-log.md >}}
+
+The same data with `form="relative"` ask another question: who comes closer to the United States?
+
+{{< include _live/facts-relative.md >}}
+
+## What is measured {#measures}
+
+Some topics have several numbers, such as exports and imports. `measure=` chooses one of them, or a list:
+
+{{< include _live/facts-measure.md >}}
+
+## Groups and decades {#by}
+
+`by="region"` and `by="income"` draw one line for each group: the country in the middle of the group in each year. `by="decade"` gives one number for ten years.
+
+{{< include _live/facts-by.md >}}
+
+Half of the countries of a group are above the country in the middle, and half are below. Here a small country counts as much as a large one.
+
+## The numbers behind a graph {#numbers}
+
+Give an answer a name, and you can ask it for more:
+
+{{< include _live/facts-table.md >}}
+
+| You write | You get |
+|:---|:---|
+| `debt.plot()` | the graph |
+| `debt.table()` | the numbers. With `every=1`, the table has all rows |
+| `debt.text` | what the numbers say, in sentences |
+| `debt.sources()` | who made the numbers, and their units |
+| `debt.change(since=2010)` | the same topic with other countries, other years, or another form |
+| `debt.compare(other)` | two answers of the same function in one table |
+| `debt.data` | the numbers with all decimals, for pandas |
+| `debt.python()` | the code for pandas, to go on by yourself |
+
+: {tbl-colwidths="[36,64]"}
+
+Two countries beside each other:
+
+{{< include _live/facts-compare.md >}}
+
+`pm.save()` writes a graph or a table into a file, as for every model.
+
+## Your own numbers {#own}
+
+`data=` takes a table of your own. The page of each function says which columns it needs, and in which unit:
+
+{{< include _live/facts-own.md >}}
+
+`data="my-file.csv"` reads the same table from a file.
+
+## Before you say what a graph means {#care}
+
+1. **Look at the unit.** Percent of output, percent a year, and dollars are different things.
+2. **Ask who is missing.** The words above a graph say how many countries it has. Poor countries and early years often have no data.
+3. **Two lines that move together are not yet a cause and its effect.** The [models](models/index.qmd) say how one thing could move the other. The data show whether the numbers agree.

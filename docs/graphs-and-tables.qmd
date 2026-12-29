@@ -222,6 +222,23 @@ pm.save(table, "saving.tex")       # a LaTeX table, also as .html
 
 [The commands of every model](reference/commands.qmd) shows each one with its result.
 
+## Real data {#facts}
+
+The functions of `pm.facts`, such as `pm.facts.inflation("Bolivia")`, have the same commands. You choose countries, years, and the form of the numbers **between the parentheses of the function**, and not in `.plot()`. So `.plot()` and `.table()` have only two arguments here:
+
+- **A name:** a few functions have a second graph, such as `.plot("over time")`, and most have two tables, `.table("years")` and `.table("countries")`. The page of each function lists them.
+- **`every`, for a table:** `.table(every=1)` shows all rows, and `.table(every=10)` shows every tenth year.
+
+```python
+debt = pm.facts.government_debt_ratio(["Bolivia", "Chile"], since=2000)
+debt.plot()
+debt.table(every=1)
+debt.table("countries")
+debt.change(since=2010).plot()
+```
+
+[Countries, years, and forms](choose-data.qmd) explains everything that you can choose.
+
 ## The names of all graphs {#names}
 
 The first graph of each list is the main one: `.plot()` without a name draws it. **Steps** means that the graph has the button **Step by step** and takes `steps=True`. **Country** means that it takes `country=`.

@@ -41,7 +41,7 @@ Twenty lessons open in Google Colab, with nothing to install on your computer:
 - [What is a coin worth?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/what-is-a-coin-worth.ipynb) One lesson about exchange rates, fixed and flexible currencies, and currency crises, with data for 178 countries.
 - [Run the whole economy](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/run-the-whole-economy.ipynb) The last lesson: one shock on its way through the island, a crisis of banks, 20 years as the central bank, a plan for the government, 114 real crises, and a final project in six parts.
 
-**One notebook for each function:** the [reference](https://quarcs-lab.github.io/pymacro101/reference/) lists all functions and the ten commands of every model. Each of them has its own small notebook with the button **Open in Colab**, so you can try it alone. The files are in [notebooks/reference](notebooks/reference).
+**One notebook for each function:** the [reference](https://quarcs-lab.github.io/pymacro101/reference/) lists all functions, the 49 data functions, and the ten commands of every model. Each of them has its own small notebook with the button **Open in Colab**, so you can try it alone. The files are in [notebooks/reference](notebooks/reference).
 
 This is an early version, so names can still change.
 
@@ -73,6 +73,30 @@ This is an early version, so names can still change.
 **Compare two ways to grow:** `pm.ideas().compare(pm.saving(k=1)).plot()` shows growth that goes on beside growth that fades.
 
 `help(pm.saving)` shows the numbers that a model takes. Interest rates, inflation, and gaps are in percent, so 2 is 2 percent. Shares are parts of one, so a saving rate of 0.2 is 20 percent. The rates of `pm.debt()` are parts of one too, because they multiply the debt: 0.04 is 4 percent.
+
+## Real data
+
+`pm.facts` has 49 functions for real countries, one for each topic. The name of the function is the name of the topic. You choose the countries and the years:
+
+```python
+pm.facts.inflation(["Bolivia", "Peru", "Japan"], since=1992).plot()  # your countries and your years
+pm.facts.income_per_person(["South Korea", "Bolivia"], form="relative", since=1950).plot()  # the United States is 100
+pm.facts.unemployment_rate("OECD", country="Greece", since=2000).plot()  # a group, and one country in color
+pm.facts.government_debt_ratio("Latin America and Caribbean", year=2024).plot()  # one year, as bars
+```
+
+- **Growth and income:** `income_per_person`, `income_then_and_now`, `growth_and_income`, `researchers_and_income`, `researchers_and_growth`, `predicted_and_actual_income`, `sources_of_income_gaps`, `capital_per_person`, `productivity`, `investment_and_income`, `population`
+- **Output in good and bad years:** `countries_with_falling_output`, `real_and_nominal_growth`, `income_at_common_prices`, `parts_of_output`, `real_output`, `output_and_trend`, `output_gap`, `growth_and_output_gap`, `output_gap_and_unemployment`, `output_gap_and_inflation`, `growth_of_investment_and_consumption`
+- **Work:** `unemployment_rate`, `employment_rate`, `labor_share`, `unemployment_and_income`, `self_employment_and_income`
+- **Prices and money:** `inflation`, `price_of_a_basket`, `money_growth`, `money_growth_and_inflation`, `deposit_rate_and_inflation`, `countries_with_high_inflation`, `real_interest_rate`, `real_interest_rate_and_investment`, `big_mac_index`
+- **Central banks:** `central_bank_rate`, `central_bank_rate_cuts`, `central_bank_rate_and_inflation`
+- **Government:** `government_debt_ratio`, `debt_and_interest_payments`
+- **Trade:** `exports_and_imports`, `trade_balance`, `saving_and_investment`
+- **Currencies and crises:** `currency_value`, `currency_crises`, `inflation_and_currency_value`, `real_exchange_rate`, `output_after_bank_crises`
+
+`since=`, `until=`, and `year=` choose the years. `form=` is `"level"`, `"growth"`, `"change"`, `"log"`, `"index"`, or `"relative"`. `by="region"` compares groups of countries, and `data=` takes your own table. `.table()`, `.text`, `.sources()`, `.change()`, and `.compare()` work too. [Countries, years, and forms](https://quarcs-lab.github.io/pymacro101/choose-data.html) shows all of this with examples, and [the gallery](https://quarcs-lab.github.io/pymacro101/facts/gallery.html) has all graphs.
+
+`pm.inflation()` is the model of inflation, and `pm.facts.inflation()` shows real countries.
 
 ## Plot or table?
 
@@ -271,13 +295,15 @@ These commands draw model graphs of the book [Data Science and Macroeconomic Mod
 
 ## Data
 
-`pm.data()` lists the tables, and each one loads as a pandas table, for example `pm.data("production")` or `pm.data("money")`. It also has `.table()` and `.plot()`, such as `pm.data("jobs").head(10).plot("unemployment", "self_employed")`. They come from five databases, and all of them have the license CC BY 4.0:
+`pm.data()` lists the tables, and each one loads as a pandas table, for example `pm.data("production")` or `pm.data("money")`. It also has `.table()` and `.plot()`, such as `pm.data("jobs").head(10).plot("unemployment", "self_employed")`. They come from seven databases, and all of them have the license CC BY 4.0:
 
 - [Penn World Table 11.0](https://doi.org/10.34894/FABVLR) (Feenstra, Inklaar and Timmer 2015): output, capital, population, and exchange rates
 - [Maddison Project Database 2023](https://doi.org/10.34894/INZBF2) (Bolt and van Zanden 2025): income per person since 1870. When you show it in a graph, its authors ask you to cite the original papers for each country too. Its source sheet lists them.
 - [World Development Indicators](https://databank.worldbank.org/source/world-development-indicators) of the World Bank: the parts of GDP, growth and prices, income in two kinds of prices, trade, money, inflation, interest, researchers, and jobs
 - [A Cross-Country Database of Fiscal Space](https://datacatalog.worldbank.org/search/dataset/0065313/a-cross-country-database-of-fiscal-space) of the World Bank: public debt
 - [Global Financial Development Database](https://datacatalog.worldbank.org/search/dataset/0038648/global-financial-development) of the World Bank: the first and the last year of 137 crises of banks
+- [AMECO](https://economy-finance.ec.europa.eu/economic-research-and-databases/economic-databases/ameco-database_en), the database of the European Commission: unemployment in most rich countries, in `pm.facts.unemployment_rate()`
+- [The Big Mac index](https://github.com/TheEconomist/big-mac-data) of The Economist, in `pm.facts.big_mac_index()`
 - Interest rates of central banks, in `pm.data("central banks")`: [Bank for International Settlements](https://data.bis.org/topics/CBPOL), and for the United States the effective federal funds rate of the Board of Governors of the Federal Reserve System. These rates are **not a part of the library**. It reads them from the public files of Macro 102 when you ask for them, so this table needs the internet. The Bank for International Settlements has [its own terms of use](https://www.bis.org/terms_statistics.htm): name it as the source, and do not charge more because of its numbers.
 
 The numbers of the World Development Indicators were read page by page from the site of the World Bank, in its update of December 16, 2026. So some percentages can differ from the original file by up to 0.02, and incomes by one dollar.

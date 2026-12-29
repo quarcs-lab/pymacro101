@@ -1,6 +1,5 @@
-from facts_pages.shape import Page
-
 from facts_pages.growth import YEARS
+from facts_pages.shape import Page
 
 OFFICIAL = "**This is the official exchange rate.** When a government fixes a rate that is not realistic, people pay another one in the street."
 PROOF = "**The graph does not prove that banks were the cause.** A country can have a crisis of banks because its economy was already falling."

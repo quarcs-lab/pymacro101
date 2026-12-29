@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from build_notebook import NOTEBOOKS
 from build_site import COMMANDS, TOOLS, functions, slug
+from facts_pages import FACTS
 from site_content import COLAB, LESSONS, MODELS, SITE, TOPICS
 
 import pymacro101 as pm
@@ -51,8 +52,10 @@ def graph_names(model: object) -> list[str]:
 def everything_is_there() -> list[str]:
     bad = []
     listed = [m for t in TOPICS for m in t.models]
-    if sorted(listed + TOOLS + ["learn"]) != sorted(pm.__all__) or sorted(listed) != sorted(MODELS):
+    if sorted(listed + TOOLS + ["learn", "facts"]) != sorted(pm.__all__) or sorted(listed) != sorted(MODELS):
         bad.append("The topics do not hold every function of the library exactly once.")
+    if f"{len(FACTS)} data functions" not in (DOCS / "index.qmd").read_text(encoding="utf-8"):
+        bad.append(f"index.qmd should say: {len(FACTS)} data functions")
     lessons = [x for t in TOPICS for x in t.lessons]
     files = [f.stem for f in (ROOT / "notebooks").glob("*.ipynb")]
     if sorted(lessons) != sorted(files) or sorted(lessons) != sorted(LESSONS):
@@ -78,6 +81,7 @@ def pages_are_good() -> list[str]:
     wanted = [f"lessons/{x}" for x in LESSONS] + [f"models/{x}" for x in MODELS]
     alone = [slug(x) for x in functions()] + [f"command-{x}" for x in COMMANDS]
     wanted += [f"reference/{x}" for x in alone]
+    wanted += [f"facts/{x}" for x in FACTS] + ["facts/index", "facts/gallery", "choose-data"]
     wanted += ["index", "teachers", "data", "equations", "macro102", "use-with-llms", "changelog", "reference/commands"]
     bad += [f"The page {w} is missing." for w in wanted if SITE_FOLDER / f"{w}.html" not in pages]
     for name in alone:  # each function has a notebook of its own, on its page and in the list of all functions
@@ -86,6 +90,12 @@ def pages_are_good() -> list[str]:
             page = pages.get(SITE_FOLDER / f"{place}.html")
             if page and button not in page.links:
                 bad.append(f"{place} has no button for the notebook of {name}")
+    for name in FACTS:
+        button = f"{COLAB}/reference/facts-{name}.ipynb"
+        for place in (f"facts/{name}", "reference/index"):
+            page = pages.get(SITE_FOLDER / f"{place}.html")
+            if page and button not in page.links:
+                bad.append(f"{place} has no button for the notebook of facts-{name}")
     count = 0
     for file, page in pages.items():
         short = file.relative_to(SITE_FOLDER)

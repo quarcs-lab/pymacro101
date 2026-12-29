@@ -4,7 +4,9 @@ subtitle: "Real countries, beside the models."
 description-meta: "The tables of pymacro101, their sources, and their licenses."
 ---
 
-Many models can open a real country. The numbers come from public databases, and you can also use the tables yourself. This is the list:
+For a graph with real data, take a [data function](facts/index.qmd), such as `pm.facts.inflation("Bolivia").plot()`. You choose the countries and the years, and the library does the rest.
+
+This page is about the tables behind the graphs. You can also use them yourself. This is the list:
 
 {{< include _live/data.md >}}
 
@@ -16,15 +18,17 @@ Without an argument, `.table()` shows the first 12 rows, and `.table(every=1)` s
 
 ## Sources
 
-The data in the library come from five databases. All of them have the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The data in the library come from seven databases. All of them have the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 | Database | What it gives |
 |:---|:---|
-| [Penn World Table 11.0](https://doi.org/10.34894/FABVLR) (Feenstra, Inklaar, and Timmer 2015) | Output, capital, population, and exchange rates |
+| [Penn World Table 11.0](https://doi.org/10.34894/FABVLR) (Feenstra, Inklaar, and Timmer 2015) | Output, capital, population, the labor share, and exchange rates |
 | [Maddison Project Database 2023](https://doi.org/10.34894/INZBF2) (Bolt and van Zanden 2025) | Income per person since 1870 |
 | [World Development Indicators](https://databank.worldbank.org/source/world-development-indicators) of the World Bank | The parts of GDP, growth, prices, trade, money, interest, researchers, and jobs |
 | [A Cross-Country Database of Fiscal Space](https://datacatalog.worldbank.org/search/dataset/0065313/a-cross-country-database-of-fiscal-space) of the World Bank | Public debt |
 | [Global Financial Development Database](https://datacatalog.worldbank.org/search/dataset/0038648/global-financial-development) of the World Bank | The first and the last year of 137 crises of banks |
+| [AMECO](https://economy-finance.ec.europa.eu/economic-research-and-databases/economic-databases/ameco-database_en), the database of the European Commission | Unemployment in most rich countries |
+| [The Big Mac index](https://github.com/TheEconomist/big-mac-data) of The Economist | The price of a Big Mac |
 
 The numbers of the World Development Indicators were read page by page from the site of the World Bank, in its update of December 16, 2026. So some percentages can differ from the original file by up to 0.02, and incomes by one dollar.
 

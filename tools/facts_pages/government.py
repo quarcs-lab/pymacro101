@@ -1,6 +1,5 @@
-from facts_pages.shape import Page
-
 from facts_pages.growth import FIVE, TOGETHER, YEARS
+from facts_pages.shape import Page
 
 PAGES = {
     "government_debt_ratio": Page(

@@ -4,7 +4,7 @@
     quarto render docs
 
 It runs all the code of the pages, so a page always shows what the library does today. An error stops the build. The
-generated files are not in git: docs/lessons, docs/models, docs/reference, docs/graphs, docs/_live, and a few more
+generated files are not in git: docs/lessons, docs/models, docs/facts, docs/reference, docs/graphs, docs/_live, and a few more
 (.gitignore lists them).
 """
 
@@ -26,9 +26,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import build_llms
+import facts_site
 import plotly.graph_objects as go
 from build_notebook import AGAIN, INSTALL, NOTEBOOKS
 from edition import BEFORE, KEPT, VERSION
+from facts_pages import FACTS
 from lesson_text import answer_boxes
 from reference_content import COMMANDS as COMMAND_WORDS
 from reference_content import TOOLS as TOOL_WORDS
@@ -41,7 +43,7 @@ from pymacro101._model import Check, Code, Maths, Model
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 GRAPHS = DOCS / "graphs"
-FOLDERS = ["lessons", "models", "reference", "graphs", "_live"]
+FOLDERS = ["lessons", "models", "facts", "reference", "graphs", "_live"]
 TOOLS = list(TOOL_WORDS)  # data, table, save
 COMMANDS = list(COMMAND_WORDS)  # plot, table, predict, and the other commands that every model has
 QUARTO_MD = "markdown-superscript-subscript-citations+lists_without_preceding_blankline"
@@ -129,6 +131,8 @@ def cell(source: str, names: dict, root: str) -> str:
 
 
 def find(name: str):
+    if name.startswith("facts."):
+        return getattr(pm.facts, name.removeprefix("facts."))
     return getattr(pm.learn, name.removeprefix("learn.")) if name.startswith("learn.") else getattr(pm, name)
 
 
@@ -330,6 +334,7 @@ def model_page(name: str) -> str:
             + f"[All about `pm.learn.{name}`](../reference/learn-{name}.qmd), and [how to write an equation]"
             "(../equations.qmd).\n\n"
         )
+    out.append(facts_site.with_model(name))
     out.append("## Lessons with this model\n\n" + grid([lesson_card(x, "../") for x in dict.fromkeys(own)]))
     return "".join(out)
 
@@ -500,6 +505,8 @@ def indexes() -> dict[str, str]:
         *[f"### {t.name}\n\n" + rows(t.models) for t in TOPICS],
         "## Learn: models that you write\n\n",
         rows([n for n in functions() if n.startswith("learn.")]),
+        "## Facts: real data, one function for each topic\n\n[All of them with their questions](../facts/index.qmd), and [the gallery](../facts/gallery.qmd).\n\n",
+        facts_site.rows(sys.modules[__name__]),
         "## Data, tables, and files\n\n",
         rows(TOOLS),
         ":::\n",
@@ -519,6 +526,7 @@ def indexes() -> dict[str, str]:
     return {
         "lessons/index.qmd": "".join(lessons),
         "models/index.qmd": "".join(models),
+        "facts/index.qmd": facts_site.index(sys.modules[__name__]),
         "reference/index.qmd": "".join(reference),
         "_live/topics.md": grid(topics),
         "_live/order.md": "".join(teachers),
@@ -560,6 +568,7 @@ def sidebars() -> str:
     bars = [
         menu("lessons", "Lessons", "All lessons", [(t.name, t.lessons) for t in TOPICS]),
         menu("models", "Models", "All models", [(t.name, t.models) for t in TOPICS]),
+        menu("facts", "Real data", "All data functions", [("All graphs", ["gallery"]), *facts_site.TOPICS.items()]),
         menu(
             "reference",
             "Reference",
@@ -594,6 +603,7 @@ def write(job: tuple[str, str, str]) -> str:
     file, kind, name = job
     makers = {"lesson": lesson_page, "model": model_page, "reference": reference_page, "command": command_page, "live": live}
     makers |= {"commands": lambda _: commands_page(), "macro102": lambda _: macro102_page()}
+    makers |= {"facts": lambda x: facts_site.page(sys.modules[__name__], x), "gallery": lambda _: facts_site.gallery(sys.modules[__name__])}
     with tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder):  # pm.save writes files
         text = ink(makers[kind](name))
     (DOCS / file).write_text(text, encoding="utf-8")
@@ -609,6 +619,7 @@ def main() -> None:
     jobs += [(f"reference/{slug(x)}.qmd", "reference", x) for x in functions()]
     jobs += [(f"reference/command-{x}.qmd", "command", x) for x in COMMANDS]
     jobs += [(f"_live/{x}.md", "live", x) for x in LIVE]
+    jobs += [(f"facts/{x}.qmd", "facts", x) for x in FACTS] + [("facts/gallery.qmd", "gallery", "")]
     jobs += [("reference/commands.qmd", "commands", ""), ("macro102.qmd", "macro102", "")]
     with ProcessPoolExecutor(max_workers=min(6, os.cpu_count() or 1)) as pool:
         done = list(pool.map(write, jobs))

@@ -1,6 +1,5 @@
-from facts_pages.shape import Page
-
 from facts_pages.growth import YEARS
+from facts_pages.shape import Page
 
 READ = "**These numbers are not a part of the library.** Their owner, the Bank for International Settlements, has its own terms. So the library reads them from the internet when you run the cell."
 

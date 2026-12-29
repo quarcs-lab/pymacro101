@@ -9,6 +9,7 @@ the help of the function. The notebooks have no output, so they stay small.
 """
 
 import os
+import re
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -19,9 +20,12 @@ from nbclient import NotebookClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import build_site
 import edition
 from build_notebook import FOLDER, INSTALL, badge, build
 from build_site import COMMANDS, functions, help_of, slug
+from facts_pages import FACTS
+from facts_site import calls, first_call, takes, wide
 from reference_content import COMMANDS as COMMAND_WORDS
 from reference_content import LEARN, OWN, TOOLS, TRY, Guide, Learn
 from site_content import COLAB, MODELS, SITE
@@ -46,7 +50,7 @@ WRITE = f"""**How to write an equation:**
 
 def names() -> list[str]:
     """All functions, and then the commands that every model has."""
-    return functions() + [f"command.{c}" for c in COMMANDS]
+    return functions() + [f"command.{c}" for c in COMMANDS] + [f"facts.{n}" for n in FACTS]
 
 
 def python(source: str) -> tuple[str, str]:
@@ -248,7 +252,45 @@ def guide_rows(name: str) -> list:
     return out
 
 
+def on_the_web(words: str) -> str:
+    """A link of a page of the website, as a notebook needs it."""
+    return re.sub(r"\]\((?:\.\./(\w+)/)?([\w-]+)\.qmd", lambda m: f"]({SITE}/{m[1] or 'facts'}/{m[2]}.html", words)
+
+
+def facts_rows(name: str) -> list:
+    """A function with real data: the graph, other choices with a question first, the numbers, and a table of the student."""
+    plain = name.removeprefix("facts.")
+    one, told, first = FACTS[plain], help_of(name), first_call(plain)
+    answer = first.removesuffix(".plot()")
+    out = top(f"pm.{name}(): {one.title[0].lower() if one.title.split()[0] not in ('Big', 'The') else one.title[0]}{one.title[1:]}", name, f"**{one.question}**", on_the_web(one.idea))
+    out += ["## The graph\n\nThe sentences above the graph say what the numbers show. Point at a line or at a bar to read its value.", python(first)]
+    for head, words, source in calls(plain):
+        out += [f"## {head}\n\n{on_the_web(words)}", python(wide(source))]
+    out += [
+        "## The numbers\n\nA line without `.plot()` shows the table. The second cell says who made the numbers, and in which unit they are.",
+        python(answer),
+        "Whenever you show the data to others, name the source.",
+        python(f"{answer}.sources()"),
+    ]
+    if one.own:
+        out += [f"## Your own table\n\n{one.own_words} Change the numbers, and run the cell again.", python(one.table(plain))]
+    out += [
+        "## What the data cannot say\n\n" + "\n".join(f"- {on_the_web(i)}" for i in one.care),
+        f"## What stands between the parentheses\n\n{listed(takes(build_site, plain))}\n\n{told['other'] + chr(10) * 2 if told['other'] else ''}"
+        f"[Countries, years, and forms]({SITE}/choose-data.html) shows these words with examples.",
+        f"## Your turn\n\n{on_the_web(one.yours)}",
+        python("# Write your line here, and run the cell.\n"),
+        f"## Where to go next\n\n[The gallery]({SITE}/facts/gallery.html) has the graphs of all data functions."
+        + (f" The model for this topic is [`pm.{one.model}()`]({COLAB}/reference/{one.model}.ipynb)." if one.model else "")
+        + "\n\nThe help of the library:",
+        python(f"help(pm.{name})"),
+    ]
+    return out
+
+
 def rows(name: str) -> list:
+    if name.startswith("facts."):
+        return facts_rows(name)
     if name.startswith("learn."):
         return learn_rows(name)
     return model_rows(name) if name in MODELS else guide_rows(name)

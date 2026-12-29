@@ -64,7 +64,7 @@ def test_the_guide_names_no_argument_that_does_not_exist():
 
 @pytest.mark.parametrize("name", pm.__all__)
 def test_every_model_is_in_the_list(name):
-    if name not in ("data", "table", "save", "learn"):
+    if name not in ("data", "table", "save", "learn", "facts"):
         assert f"`pm.{name}()`" in LIST
 
 

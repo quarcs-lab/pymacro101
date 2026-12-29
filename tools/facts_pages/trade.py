@@ -1,6 +1,5 @@
-from facts_pages.shape import Page
-
 from facts_pages.growth import YEARS
+from facts_pages.shape import Page
 
 BALANCE = "**A trade deficit is not a loss.** The country gets more goods than it gives, and it pays for them later. Whether this is good depends on what it does with them."
 

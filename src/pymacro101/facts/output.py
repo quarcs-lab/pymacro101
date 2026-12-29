@@ -54,6 +54,7 @@ def output_and_trend(countries=None, *, country=None, since=None, until=None, ye
     """Output, and a smooth trend through it. In good years, output is above the trend, and in bad years below.
 
     form: "level", "growth" in percent a year, "log" for a ratio scale, or "index" with 100 in the first year
+    measure: "output", "trend", or both
     data: your own table with the columns country, year, output, and trend
 
     pm.facts.output_and_trend()
@@ -80,6 +81,7 @@ def growth_and_output_gap(countries=None, *, country=None, since=None, until=Non
     """Growth of output beside the output gap. An economy can grow in a bad year, when it grows less than usual.
 
     measure: "growth", "output gap", or both
+    form: "level", or "change" for the change in percentage points over one year
     data: your own table with the columns country, year, growth, and gap, in percent
 
     pm.facts.growth_and_output_gap()

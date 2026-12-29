@@ -134,6 +134,42 @@ The growth of GDP in money, in the graph of `pm.accounts(country="Germany").plot
 - **What to know:** the series has no crisis for Romania and the Democratic Republic of the Congo, although its source names some. So the graph `pm.economy().plot("world")` leaves both countries out, also among the countries without a crisis.
 - **Changes:** years that follow each other are one crisis here, and the countries have the names of the Penn World Table. This file holds no data that were read from the International Monetary Fund.
 
+## unemployment_countries.csv
+
+This file and the next two are for the functions of `pm.facts`. `tools/build_facts_data.py` makes them from the public data files of https://github.com/quarcs-lab/macro102-site and of pymacro102.
+
+- **Sources:** European Commission, Annual macro-economic database (AMECO), unemployment rate, https://economy-finance.ec.europa.eu/economic-research-and-databases/economic-databases/ameco-database_en. World Bank, World Development Indicators, series SL.UEM.TOTL.ZS, from the modelled estimates of the International Labour Organization, https://data.worldbank.org/indicator/SL.UEM.TOTL.ZS. The column `source` says which one stands behind a row.
+- **License:** Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/. The legal notice of the European Commission gives this license to its content, unless something else is written there: https://commission.europa.eu/legal-notice_en
+- **What it holds:** 51 countries, 1960 to 2025. With the five countries of `unemployment.csv`, `pm.facts.unemployment_rate()` has 56 countries.
+- `unemployment`: people without a job who look for one, in percent of the labor force
+- **The two sources do not count in the same way.** So a small difference between a country of the one and a country of the other means little.
+- **Changes:** rows with other terms of use are left out, such as the ones of the International Monetary Fund. Short names for some countries.
+
+## work.csv
+
+- **Sources:** `employment_rate`: World Bank, World Development Indicators, series SL.EMP.TOTL.SP.ZS, "Employment to population ratio, 15+, total (%) (modeled ILO estimate)", https://data.worldbank.org/indicator/SL.EMP.TOTL.SP.ZS. `labor_share`: Penn World Table 11.0 (see above), variable `labsh`.
+- **License:** Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/.
+- **What it holds:** the employment rate since 1991, and the labor share from 1970 to 2023
+- `employment_rate`: people with a job, in percent of all people aged 15 or older
+- `labor_share`: the income of workers, also of those who work for themselves, in percent of output
+- **Changes:** the source of the labor share repeats its first estimate for all earlier years, and its last one for all later years. This file keeps only the years with an estimate. It is in percent and has two decimals.
+
+## big_mac.csv
+
+- **Source:** The Economist, the Big Mac index, https://github.com/TheEconomist/big-mac-data
+- **License:** Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/.
+- **What it holds:** the price of a Big Mac since 2000, once or twice a year
+- `local_price` and `dollar_price`: the price in the money of the country, and in US dollars at the exchange rate of the day
+- `index`: how much more it costs than in the United States, in percent
+- `adjusted`: the same, but compared with what a Big Mac should cost in a country with this income
+- **Changes:** two decimals, and percent in the place of shares
+
+## groups.csv
+
+- **Sources:** World Bank, country and lending groups, https://datahelpdesk.worldbank.org/knowledgebase/articles/906519, and the lists of members of the OECD, the G7, the G20, and the euro area
+- **License:** Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/. This is the license of the World Bank for its groups. A list of members is a fact.
+- **What it holds:** the region and the income level of 217 countries, and True for the members of each club. The groups are the ones of 2026, also when the data are about earlier years.
+
 ## Notes
 
 In some countries the five parts of GDP come from different sources and miss 100 percent. `pm.accounts(country=...)` uses only years in which the parts add up to 100, give or take half a percent.

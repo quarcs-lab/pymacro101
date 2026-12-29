@@ -12,6 +12,7 @@ docs/_site/
 docs/.quarto/
 docs/_live/
 docs/_sidebars.yml
+docs/facts/
 docs/graphs/
 docs/lessons/
 docs/models/

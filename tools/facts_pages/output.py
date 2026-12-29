@@ -1,6 +1,5 @@
-from facts_pages.shape import Page
-
 from facts_pages.growth import YEARS
+from facts_pages.shape import Page
 
 TREND = "**The trend is an estimate.** Nobody sees it. The library draws a smooth line through all years. Another method gives another trend and another gap."
 LAST = "**The last years are the least sure,** because the smooth line cannot know what comes next."

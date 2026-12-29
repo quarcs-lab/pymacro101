@@ -1,6 +1,5 @@
-from facts_pages.shape import Page
-
 from facts_pages.growth import FIVE, TOGETHER, YEARS
+from facts_pages.shape import Page
 
 RATE = "**Unemployment counts only people who look for a job.** A person who gave up looking is not in the number."
 

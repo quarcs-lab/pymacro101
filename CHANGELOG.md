@@ -1,5 +1,12 @@
 # Changes
 
+## 0.26.0
+
+- **New:** `pm.facts`, 49 functions with real data, one for each topic, such as `pm.facts.inflation()`, `pm.facts.unemployment_rate()`, or `pm.facts.currency_crises()`. The name of a function is the name of its topic. You choose the countries, a group of countries, the years, and the form of the numbers: level, growth, change, ratio scale, index, or percent of the United States. The answer has `.plot()`, `.table()`, `.text`, `.sources()`, `.change()`, `.compare()`, `.python()`, and `.data`, and `data=` takes your own table.
+- **New pages:** a page and a notebook for each of these functions, [a gallery](https://quarcs-lab.github.io/pymacro101/facts/gallery.html) with all graphs, and [Countries, years, and forms](https://quarcs-lab.github.io/pymacro101/choose-data.html), which explains the words that they share. The page of a model shows the data functions for the same topic.
+- **New data:** unemployment in 51 more countries, the employment rate, the labor share, and the Big Mac index. All of them have the license CC BY 4.0.
+- The models, their numbers, and their graphs are the same as in version 0.25.1.
+
 ## 0.25.1
 
 - Parameter constraints now apply to constructors, typed assignments, keyword changes, sweeps, and scheduled simulation values. Invalid inputs get the same explanation through each interface.

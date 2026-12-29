@@ -8,6 +8,7 @@ import json
 import re
 from pathlib import Path
 
+from facts_pages import FACTS
 from site_content import INSTALL, LESSONS, MODELS, REPO, SITE, TOPICS
 
 import pymacro101 as pm
@@ -46,6 +47,11 @@ Rules:
 - Interest rates, inflation, and gaps are in percent, so 2 is 2 percent. Shares are parts of one, so a saving rate of
   0.2 is 20 percent. The rates of pm.debt() are parts of one too: 0.04 is 4 percent.
 - Real countries: country="Spain", and often other="Japan". English names.
+- Real data without a model: pm.facts has one function for each topic, such as pm.facts.inflation(["Bolivia", "Japan"], since=1992).plot().
+  countries takes names, a group such as "OECD", or "all". since= and until= choose the years, and year=2020 draws bars for one year.
+  form= is "level", "growth", "change", "log", "index", or "relative", and each function says which ones it has. .table(), .text, .sources(),
+  .change(), .compare(), and .data work too. data= takes a table of the student.
+- pm.inflation() is the model, and pm.facts.inflation() shows the data of real countries.
 - In equations, a space means "times", and AK is one letter. Powers need parentheses: k^(1/3).
 - A wrong name gives a message that lists the right ones. Read it, and do not guess again.
 - For students: ask for a prediction before you show a result.
@@ -62,6 +68,8 @@ def short() -> str:
     for topic in TOPICS:
         for m in topic.models:
             out.append(f"- [pm.{m}]({SITE}/models/{m}.html): {MODELS[m].title}. {MODELS[m].question}")
+    out.append("\n## Real data, one function for each topic\n")
+    out += [f"- [pm.facts.{x}]({SITE}/facts/{x}.html): {one.title}. {one.question}" for x, one in FACTS.items()]
     out.append("\n## Lessons\n")
     out += [f"- [{title(x)}]({SITE}/lessons/{x}.html): {LESSONS[x].words}" for t in TOPICS for x in t.lessons]
     out += [
@@ -69,6 +77,8 @@ def short() -> str:
         f"- [Reference]({SITE}/reference/index.html): every function",
         f"- [Commands]({SITE}/reference/commands.html): .plot(), .table(), .predict(), .change(), and the others",
         f"- [Graphs and tables]({SITE}/graphs-and-tables.html): every argument of .plot() and .table(), and all graphs",
+        f"- [Gallery of real data]({SITE}/facts/gallery.html): the graphs of all data functions, with their code",
+        f"- [Countries, years, and forms]({SITE}/choose-data.html): how to choose the data in pm.facts",
         f"- [How to write an equation]({SITE}/equations.html)",
         f"- [Data]({SITE}/data.html): tables, sources, and licenses",
         f"- [For teachers]({SITE}/teachers.html): an order for the lessons, and a game for a class",
@@ -97,6 +107,8 @@ def full() -> str:
     out += [entry(f"pm.{m}", getattr(pm, m)) for m in models]
     out.append("\n## Learn\n")
     out += [entry(f"pm.learn.{m}", getattr(pm.learn, m)) for m in [*models, "model"] if hasattr(pm.learn, m)]
+    out.append("\n## Facts: real data\n")
+    out += [entry(f"pm.facts.{x}", getattr(pm.facts, x)) for x in FACTS]
     out.append("\n## Data, tables, and files\n")
     out += [entry(f"pm.{m}", getattr(pm, m)) for m in ["data", "table", "save"]]
     tables = pm.data()

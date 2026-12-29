@@ -1,6 +1,5 @@
-from facts_pages.shape import Page
-
 from facts_pages.growth import TOGETHER, YEARS
+from facts_pages.shape import Page
 
 BASKET = "**Every family buys other things.** The basket is the one of an average family. For a family that spends more on food, the number can be another one."
 SOURCE = "**In some countries, the official number was wrong for years,** because a government wanted it to look better."
@@ -13,7 +12,7 @@ PAGES = {
         "**Inflation** says how much more a basket of goods costs than one year before, in percent. The first graph has a gray line for each of 117 countries, and the dashed line is the country in the middle. In 2022, it jumped up. This function shows real countries. With [`pm.inflation()`](../models/inflation.qmd), you move the model of inflation.",
         [
             ("Your own countries", "**Predict:** which of these countries had falling prices in some years?", 'inflation(["Bolivia", "Peru", "Japan"], since=1992).plot()'),
-            ("A country with very high inflation", "In 1985, prices in Bolivia rose more than a hundred times. On a normal scale, all other years look like zero.", 'inflation("Bolivia", since=1980, until=1995).plot()'),
+            ("A country with very high inflation", "In 1985, prices in Bolivia were more than a hundred times as high as one year before. On a normal scale, all other years look like zero.", 'inflation("Bolivia", since=1980, until=1995).plot()'),
             ("A group, and one country in color", "**Predict:** is Japan above or below the middle of the OECD?", 'inflation("OECD", country="Japan", since=2000).plot()'),
             ("One year, one region", "**Predict:** which countries of the region had more than 10 percent in 2022?", 'inflation("Latin America and Caribbean", country="Bolivia", year=2022).plot()'),
             ("The regions of the world", "**Predict:** in which region was inflation the highest in the 1990s?", 'inflation("all", by="region", since=1990).plot()'),

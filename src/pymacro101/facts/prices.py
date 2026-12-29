@@ -148,7 +148,7 @@ def real_interest_rate(countries=None, *, country=None, since=None, until=None, 
 def real_interest_rate_and_investment(countries=None, *, country=None, since=None, until=None, data=None) -> Facts:
     """The real interest rate and investment. Firms borrow for new machines, so a high rate can make them wait.
 
-    Without a country, there is one bar for each country with data: investment in years with a high rate minus investment in years with a low rate. One to six countries have a point for each year.
+    Without a country, each country with data has one bar. It is investment in years with a high rate minus investment in years with a low rate. One to six countries have a point for each year.
     data: your own table with the columns country, year, real, and investment
 
     pm.facts.real_interest_rate_and_investment()

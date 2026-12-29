@@ -27,10 +27,11 @@ class Points(Facts):
     graphs = {"points": "_draw"}
     tables = {"points": "_points_table"}
 
-    def __init__(self, function: str, typed: dict, points: pd.DataFrame, x: What, y: What, *, usual: list[str], when: str = "", years_of: str = "", log: tuple[bool, bool] = (False, False), topic: str = "", story: str = "", source: str = "", note: str = "", line: bool = True, equal: bool = False, meaning: tuple[str, str] = ("", "")):
+    def __init__(self, function: str, typed: dict, points: pd.DataFrame, x: What, y: What, *, usual: list[str], when: str = "", years_of: str = "", log: tuple[bool, bool] = (False, False), topic: str = "", story: str = "", source: str = "", note: str = "", below: str = "", line: bool = True, equal: bool = False, meaning: tuple[str, str] = ("", "")):
         """years_of: the country whose years are the points. log: ratio scales for x and for y."""
         self.function, self.typed, self.x, self.y, self.when, self.years_of, self.log = function, typed, x, y, when, years_of, log
         self.topic, self.story, self.source, self.note, self.usual, self.equal = topic, story, source, note, usual, equal
+        self.below = f"{below} " if below else ""
         self.same = meaning[0] or "both numbers are equal"  # what the line of equal numbers means
         self.above = meaning[1]  # what a point above this line means
         t = points.rename(columns={x.column: "x", y.column: "y"})[["x", "y"]].replace([np.inf, -np.inf], np.nan)
@@ -167,7 +168,7 @@ class Points(Facts):
         d.layout["margin"] |= {"r": 24}
         each = [f"{capital(the(i)) if not self.years_of else i}: {self._pair(k)}." for i, k in zip(names, t.index, strict=True)]
         first = words(self._slope_said() + " " if self.slope else "", pick(me, d.table("each", each)))
-        d.source = f"{self._count()}{', ' + self.when if self.when else ''}. Data: {self.source}"
+        d.source = f"{self._count()}{', ' + self.when if self.when else ''}. {self.below}Data: {self.source}"
         return d.finish(self.title, d.story([], [], self.story, [], first), [], [], "", places=places, height=480)
 
 

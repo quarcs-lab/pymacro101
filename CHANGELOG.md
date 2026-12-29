@@ -8,7 +8,8 @@
 - **New data:** unemployment in 51 more countries, the employment rate, the labor share, and the Big Mac index. All of them have the license CC BY 4.0.
 - **Prices of all output:** `pm.currency(country="Japan").plot("prices")` compares the prices of all output with those of the United States. Its words no longer call this the cost of living.
 - **Estimates:** the changes of consumption and investment in `pm.spending(country="Spain")` are called estimates, because both use the price of all output.
-- The line under a graph names the bars, boxes, or small graphs where an axis has no title.
+- **Cumulative shortfall:** a sum of output gaps in percent has this name now, in percentage-point years. Lost output counts units. A line says when good years are taken off the sum. `pm.economy().change(e=3)` compares output with its old path, so it says "below its old path".
+- The line under a graph names the bars, boxes, or small graphs where an axis has no title. When two bars have the same name, it says left bar and right bar.
 - In nine lessons, the sentences that introduce the next step stand outside the closed answers.
 - The models, their numbers, and the lines of their graphs are the same as in version 0.25.1.
 

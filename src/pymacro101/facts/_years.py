@@ -293,11 +293,12 @@ def slopes(function: str, typed: dict, x: What, y: What, usual: list[str], *, le
     return Bars(function, typed, pd.DataFrame({"slope": rows}), what, people.names, period, source=source, inside=f"from {period}", topic=topic, story=story)
 
 
-def cross(function: str, typed: dict, x: What, y: What, usual: list[str], *, since: int | None = None, until: int | None = None, year: object = None, mean: str = "average", keep: Callable[[pd.DataFrame], pd.Series] | None = None, full: bool | Callable[[int, int], set[str]] = True, **more) -> Points:
+def cross(function: str, typed: dict, x: What, y: What, usual: list[str], *, since: int | None = None, until: int | None = None, year: object = None, mean: str = "average", keep: Callable[[pd.DataFrame], pd.Series] | None = None, full: bool | Callable[[int, int], set[str]] = True, gaps: str = "", **more) -> Points:
     """One point for each country: one year, or an average of some years.
 
     mean: "average", or "rate" for the steady rate that gives the same result over all years.
-    full: a country needs a number for every year of the period. A function gives the countries for a period. keep: which rows count."""
+    full: a country needs a number for every year of the period. A function gives the countries for a period. keep: which rows count.
+    gaps: why some countries have fewer years. Then a sentence below the graph names them."""
     table, source = table_of((x, y), typed)
     if typed.get("data") is not None and year is not None:  # the last year of the table of a student
         year = int(table.time.max())
@@ -332,8 +333,12 @@ def cross(function: str, typed: dict, x: What, y: What, usual: list[str], *, sin
         points = 100 * (np.exp(points) - 1)
     else:
         points = t.groupby("country")[[x.column, y.column]].mean()
+    years = t.groupby("country").time.nunique()
+    short = years[years < years.max()] if gaps else years[:0]
+    fewer = [f"{listed([the(i) for i in f.index])} {'have' if len(f) > 1 else 'has'} {k} years and not {years.max()}" for k, f in short.groupby(short)]
+    note = f"{capital(', and '.join(fewer))}, because {gaps}." if fewer else ""
     period = str(a) if a == b else f"average of {t.time.min()} to {t.time.max()}"
-    return Points(function, typed, points, x, y, usual=usual, when=period, source=source, **more)
+    return Points(function, typed, points, x, y, usual=usual, when=period, source=source, below=note, **more)
 
 
 __all__ = ["Bars", "Years", "amount", "cross", "is_group", "people_of", "slopes", "table_of"]

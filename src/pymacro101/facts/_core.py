@@ -36,6 +36,10 @@ def once(*notes: str) -> str:
     return " ".join(dict.fromkeys(i for note in notes for i in re.split(r"(?<=[.?]) (?=[A-Z])", note) if i))
 
 
+# topics beside the figures of the book: their first graph is our own choice
+NOT_IN_THE_BOOK = {"real_output", "population", "capital_per_person", "productivity", "labor_share", "investment_and_income", "employment_rate", "money_growth", "countries_with_high_inflation", "output_gap", "real_interest_rate", "big_mac_index"}
+
+
 class Facts(Study):
     """The answer of a function of `pm.facts`.
 
@@ -96,7 +100,7 @@ class Facts(Study):
 
         def told(f: Facts) -> str:
             if all(v is None or str(v) == str(usual.get(k)) for k, v in f.typed.items()):
-                return "as in the book"
+                return "as at the start" if self.function in NOT_IN_THE_BOOK else "as in the book"
             parts = []
             for k in differ:
                 v = f.typed.get(k)
@@ -110,7 +114,7 @@ class Facts(Study):
             if years and all(f.typed.get(k) is None for k in ("since", "until", "year")):
                 parts.append("all years")
             if not parts and all(f.typed.get(k) is None for k in ("countries", "country")):
-                parts.append("countries of the book")
+                parts.append("the usual countries" if self.function in NOT_IN_THE_BOOK else "countries of the book")
             return ", ".join(parts) or "the first one"
 
         a, b = told(self), told(other)

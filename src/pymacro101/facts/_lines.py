@@ -808,6 +808,8 @@ class Lines(Facts):
             parts.append("Each number is the one of the median country of a group, and every country counts the same.")
             parts += self._groups_said()
             parts.append("The groups are the ones of the World Bank of today.")
+            if self.typed.get("data") is None and len(self.path) > 1 and not self.years and "year" in self.typed:
+                parts.append("The lines follow the same countries in all years. For one year alone, year= takes all countries with data, so its numbers can be a little different.")
         elif self.people.words not in ("", "countries") and len(self.levels_of) > 1:
             parts.append("The group has its members of today in every year.")
         if self.form == "index" and self.years is None and self.path.shape[1] > 1:

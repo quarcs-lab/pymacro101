@@ -97,7 +97,7 @@ def money_growth_and_inflation(countries=None, *, country=None, since=None, unti
     typed, topic = locals(), "Money growth and inflation"
     if year is not None or is_group(typed, ["Bolivia"]):
         story = "Do the points lie close to a line? Compare one year with an average of many years."
-        return cross("money_growth_and_inflation", typed, MONEY_GROWTH, OF_MONEY, sorted(MONEY.names()), since=1994, until=2023, mean="rate", full=_reported, topic=topic, story=story)
+        return cross("money_growth_and_inflation", typed, MONEY_GROWTH, OF_MONEY, sorted(MONEY.names()), since=1994, until=2023, mean="rate", full=_reported, gaps="years with a new definition of money are left out", topic=topic, story=story)
     return Years("money_growth_and_inflation", typed, MONEY_GROWTH, OF_MONEY, ["Bolivia"], 1980, 1990, first="over time", ratio=True, topic=topic, story="Which one stopped first: the fast growth of money, or the fast rise of prices?")
 
 

@@ -192,3 +192,26 @@ def test_the_guide_names_every_group_and_form():
 
 def test_the_models_and_the_data_have_their_own_functions():
     assert pm.inflation is not facts.inflation and hasattr(pm.inflation(), "simulate") and not hasattr(facts.inflation(), "simulate")
+
+
+def test_the_words_say_which_countries_have_fewer_years():
+    """A year with a new definition of money is left out, so the average of a country can hold fewer years."""
+    page = facts.money_growth_and_inflation("all", since=1994, until=2023).plot().page()
+    assert "Bolivia and Japan have 29 years and not 30, because years with a new definition of money are left out." in page
+    assert "years and not" not in facts.money_growth_and_inflation("all", year=2023).plot().page()
+
+
+def test_groups_over_the_years_have_the_same_countries():
+    lines, one = facts.government_debt_ratio(by="income"), facts.government_debt_ratio(by="income", year=2024)
+    assert lines.text.startswith("173 countries") and "The lines follow the same countries in all years." in lines.text
+    assert one.text.startswith("189 countries") and "The lines follow" not in one.text
+
+
+def test_only_figures_of_the_book_are_called_so():
+    book, own = facts.inflation(), facts.money_growth()
+    assert "as in the book" in book.compare(book.change(since=1990)).title
+    title = own.compare(own.change(since=1990)).title
+    assert "as at the start" in title and "book" not in title
+    from pymacro101.facts._core import NOT_IN_THE_BOOK
+
+    assert set(facts.__all__) >= NOT_IN_THE_BOOK and len(NOT_IN_THE_BOOK) == 12

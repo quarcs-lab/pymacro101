@@ -57,7 +57,7 @@ pm.save(pm.saving(k=1).table(), "saving.tex")   # a LaTeX table
 A picture needs Google Chrome and two more packages:
 
 ```bash
-pip install "pymacro101[print] @ git+https://github.com/quarcs-lab/pymacro101@e2b0da2a110907ba87dcf110c84efc1736b5b271"
+pip install "pymacro101[print] @ git+https://github.com/quarcs-lab/pymacro101@a0aa175a19c78c603da1fa96ea95912588490201"
 ```
 
 `pm.saving(k=1).python()` gives the same calculation in plain Python. This is useful for a class that also learns to program. In the updated export, `python(years=5)` ends with every variable at year 5, matching `simulate(years=5)`. Programs with simultaneous equations import NumPy and SciPy, which Colab supplies. They start at the equilibrium selected by the model and report a failed or inaccurate solve.

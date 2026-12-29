@@ -11,6 +11,7 @@
 - **Cumulative shortfall:** a sum of output gaps in percent has this name now, in percentage-point years. Lost output counts units. A line says when good years are taken off the sum. `pm.economy().change(e=3)` compares output with its old path, so it says "below its old path".
 - The line under a graph names the bars, boxes, or small graphs where an axis has no title. When two bars have the same name, it says left bar and right bar.
 - In nine lessons, the sentences that introduce the next step stand outside the closed answers.
+- Eight lessons follow the newest text of the book: three tasks, four words, and the change of inflation from 2022 to 2023, which is −1.25 points in the middle of 117 countries.
 - The models, their numbers, and the lines of their graphs are the same as in version 0.25.1.
 
 ## 0.25.1

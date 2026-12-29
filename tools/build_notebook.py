@@ -2607,7 +2607,7 @@ Now real countries. After the pandemic, prices sped up almost everywhere. Put al
 
 **Try this:** move the year to 2024. The country in the middle is at 3.2 percent, after 7.9 in 2022. In Chile, inflation went from 11.6 to 4.3 percent.
 
-Does this look like memory? Take the change of inflation from 2022 to 2023 in each of the 117 countries, and put these changes in a row. The one in the middle is a fall of 1.25 points. With memory alone and v = 1/2, such a fall needs a gap of −2.5. In 2023, the gap of the country in the middle was only about −0.7. So something else helped. Two parts of our model can do it:
+Does this look like memory? Take the change of inflation from 2022 to 2023 in each of the 117 countries, and put these changes in a row. In the middle of this row stands a fall of 1.25 points. With memory alone and v = 1/2, such a fall needs a gap of −2.5. In 2023, the gap of the country in the middle was only about −0.7. So something else helped. Two parts of our model can do it:
 
 - **Trust:** people expected that inflation would come back.
 - **A shock below zero:** some food and energy became cheaper again. Then e is negative, and inflation falls even with memory.

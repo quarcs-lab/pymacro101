@@ -9,11 +9,11 @@ A lesson in KEPT still loads the version before this one. Today, the list is emp
 import subprocess
 from pathlib import Path
 
-VERSION = "0.25.1"
-COMMIT = "b86158a282b7779b86a6d68193a1cadbc3b75bee"  # the full name of the commit with this version: it cannot change, but a tag can
+VERSION = "0.26.0"
+COMMIT = "e2b0da2a110907ba87dcf110c84efc1736b5b271"  # the full name of the commit with this version: it cannot change, but a tag can
 
-BEFORE = "0.24.0"
-BEFORE_COMMIT = "e2e29b58f002ceda820690929f2d6f55cb8f2bc4"
+BEFORE = "0.25.1"
+BEFORE_COMMIT = "b86158a282b7779b86a6d68193a1cadbc3b75bee"
 KEPT = []
 
 HOME = "git+https://github.com/quarcs-lab/pymacro101@"

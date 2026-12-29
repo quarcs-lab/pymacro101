@@ -87,7 +87,7 @@ News arrives each year, and you choose the interest rate. Can you keep output an
 In Google Colab, you install nothing on your computer. The first cell of each lesson loads the library. On your own computer, you need Python 3.11 or newer:
 
 ```bash
-pip install git+https://github.com/quarcs-lab/pymacro101@a0aa175a19c78c603da1fa96ea95912588490201
+pip install git+https://github.com/quarcs-lab/pymacro101@f24b053172c3ce775870bf95934194e3548098d5
 ```
 
 This is version 0.26.0. For the newest version, leave out the `@` and everything after it.

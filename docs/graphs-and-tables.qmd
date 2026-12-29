@@ -694,7 +694,7 @@ The models that you write with `pm.learn` have the same names. Each graph needs 
 | Name | What it shows | |
 |:---|:---|:---|
 | `"value"` | The money of Mexico in dollars |  |
-| `"prices"` | How expensive is life in Mexico? |  |
+| `"prices"` | How high are the prices of all output in Mexico? |  |
 | `"world"` | Prices and currencies in 128 countries |  |
 
 : {tbl-colwidths="[20,60,20]"}

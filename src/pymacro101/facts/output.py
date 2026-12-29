@@ -24,7 +24,7 @@ from pymacro101.facts._panels import over_time
 from pymacro101.facts._shares import Shares
 from pymacro101.facts._years import Years, cross, is_group, slopes
 
-TREND_SAID = "The trend is an estimate: a smooth line through all years. Other methods give other gaps."
+TREND_SAID = "The trend is an estimate: a smooth line through all years of the data, also when the graph shows fewer years. Other methods give other gaps."
 OF_2021 = "billions of dollars of 2021"
 REAL_OUTPUT = What("output", "real output", OF_2021, (OUTPUT,), kind="amount", money=True, note="The dollars have the prices of one year, 2021.")
 PATHS = {
@@ -157,8 +157,8 @@ def output_gap_and_inflation(countries=None, *, country=None, since=None, until=
 
 TEN = ["Thailand", "Türkiye", "Chile", "Spain", "Germany", "United States", "Japan", "France", "South Africa", "Mexico"]
 MOVES = {
-    "investment": What("investment", "growth of investment", "percent", (REAL_PARTS,), label="growth of investment"),
-    "consumption": What("consumption", "growth of consumption", "percent", (REAL_PARTS,), label="growth of consumption", note="Investment and consumption have the prices of the whole output here."),
+    "investment": What("investment", "growth of investment", "percent", (REAL_PARTS,), label="growth of investment", note="Investment and consumption are estimates: both use the price of all output, and not their own prices."),
+    "consumption": What("consumption", "growth of consumption", "percent", (REAL_PARTS,), label="growth of consumption", note="Investment and consumption are estimates: both use the price of all output, and not their own prices."),
     "output": What("output", "growth of output", "percent", (REAL_PARTS,), label="growth of output"),
 }
 
@@ -186,7 +186,7 @@ GROWTHS = {
 NINE = ["Argentina", "Ghana", "Egypt", "India", "Brazil", "United States", "Germany", "Japan", "Bolivia"]
 INCOMES = {
     "exchange rate": What("at_exchange_rate", "income per person at the exchange rate", "dollars of each year", (TWO_PRICES,), kind="amount", money=True, label="at the exchange rate"),
-    "common prices": What("at_common_prices", "income per person at common prices", "dollars of each year", (TWO_PRICES,), kind="amount", money=True, label="at common prices", note="At common prices, every good has its price in the United States. The dollars are those of each year, so compare countries, and not years."),
+    "common prices": What("at_common_prices", "income per person at common prices", "dollars of each year", (TWO_PRICES,), kind="amount", money=True, label="at common prices", note="At common prices, all output has the prices of the United States. The dollars are those of each year, so compare countries, and not years."),
 }
 BUYERS = {
     "consumption": What("consumption", "consumption", "percent of output", (SPENDING,), label="consumption"),
@@ -221,7 +221,7 @@ def income_at_common_prices(countries=None, *, country=None, since=None, until=N
     pm.facts.income_at_common_prices("South Asia", measure="common prices", form="relative", year=2023)
     """
     ten = ["Switzerland", "United States", "Germany", "Japan", "Brazil", "Egypt", "Viet Nam", "Bolivia", "India", "Ghana"]
-    return over_time("income_at_common_prices", locals(), INCOMES, ten, year=2023, several=["exchange rate", "common prices"], topic="income at common prices", story="How far are the two lines from each other? The distance shows how cheap the country is.", story_year="In which countries do people live better than the exchange rate says?")
+    return over_time("income_at_common_prices", locals(), INCOMES, ten, year=2023, several=["exchange rate", "common prices"], topic="income at common prices", story="How far are the two lines from each other? A large distance means that the prices of all output are low, compared with the United States.", story_year="In which countries is income higher at common prices than at the exchange rate? What does this say about their prices?")
 
 
 def parts_of_output(countries=None, *, country=None, since=None, until=None, year=None, form="level", by=None, measure=None, average=None, data=None) -> Facts:
@@ -243,7 +243,7 @@ def parts_of_output(countries=None, *, country=None, since=None, until=None, yea
 
 
 def growth_of_investment_and_consumption(countries=None, *, country=None, since=None, until=None, year=None, measure=None, average=None, data=None) -> Facts:
-    """How much investment and consumption grew or fell, in percent. Investment moves much more in good and bad years.
+    """How much investment and consumption grew or fell, in percent: estimates with the price of all output for both.
 
     measure: "investment", "consumption", "output", or a list of them. Without it, you get investment and consumption.
     data: your own table with the columns country, year, investment, and consumption, in percent a year
@@ -252,7 +252,7 @@ def growth_of_investment_and_consumption(countries=None, *, country=None, since=
     pm.facts.growth_of_investment_and_consumption(["Bolivia", "Chile"], since=2000)
     pm.facts.growth_of_investment_and_consumption("G7", year=2020)
     """
-    return over_time("growth_of_investment_and_consumption", locals(), MOVES, TEN, year=2009, several=["investment", "consumption"], topic="growth of investment and consumption", story="Which one falls more in a bad year? Why can people not stop eating, but firms can wait with a new machine?")
+    return over_time("growth_of_investment_and_consumption", locals(), MOVES, TEN, year=2009, several=["investment", "consumption"], topic="growth of investment and consumption", story="By these estimates, which one falls more in a bad year? Why can people not stop eating, but firms can wait with a new machine?")
 
 
 __all__ = ["countries_with_falling_output", "real_and_nominal_growth", "income_at_common_prices", "parts_of_output", "real_output", "output_and_trend", "output_gap", "growth_and_output_gap", "output_gap_and_unemployment", "output_gap_and_inflation", "growth_of_investment_and_consumption"]

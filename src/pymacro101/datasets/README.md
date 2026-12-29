@@ -16,7 +16,7 @@ The MIT license of pymacro101 covers the code. The data keep their own licenses.
 - `output_millions` (`rgdpna`): output in millions of 2021 US dollars, at the constant prices of each country. Use it to follow one country over the years.
 - `pop_millions` (`pop`): population
 - `dollar_price` (`xr`): units of the national currency for one US dollar, as an average of the year. This is the official rate, and people may have paid another one.
-- `price_level` (`pl_gdpo`, divided by the value of the United States in the same year): the prices of a country in US dollars, compared with those of the United States
+- `price_level` (`pl_gdpo`, divided by the value of the United States in the same year): the prices of all output of a country in US dollars, compared with those of the United States. It is not the cost of living
 - **Changes:** this file keeps six of the variables, rounds them to five digits, adds regions, and uses short names for some countries.
 
 `pm.data("production")` uses the countries with at least one million people and complete data in 2023. It leaves out Venezuela, because very high inflation broke its price data.

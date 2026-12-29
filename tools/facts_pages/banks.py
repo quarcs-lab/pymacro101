@@ -43,7 +43,7 @@ PAGES = {
             ("One year, three countries", "**Predict:** which of the three had a rate below inflation in 2022?", 'central_bank_rate_and_inflation(["Brazil", "Peru", "Japan"], year=2022).plot()'),
             ("The United States", "**Predict:** how long did it take until the rate was above inflation again?", 'central_bank_rate_and_inflation("United States", since=2015).plot()'),
         ],
-        (READ, "**The rate is the one of December,** and inflation compares the whole year with the year before.", "**Other things also bring inflation down,** such as cheaper oil. The graph alone does not prove that the rate did it."),
+        (READ, "**The rate is the one of December,** and inflation compares the whole year with the year before. For a loan, the inflation that people expect counts. So the distance between the two lines is only a rough real rate.", "**Other things also bring inflation down,** such as cheaper oil. The graph alone does not prove that the rate did it."),
         "You are the central bank, inflation is 9 percent, and an election is near. The government asks you to lower the rate. What do you say?",
         {"year": YEARS, "rate": [2.5, 1.5, 0.25, 0.25, 4.25, 5.25], "inflation": [2.4, 1.8, 1.2, 4.7, 8.0, 4.1]},
         "Both numbers are in percent.",

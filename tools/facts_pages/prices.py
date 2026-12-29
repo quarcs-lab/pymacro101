@@ -32,7 +32,7 @@ PAGES = {
             ("Türkiye on a ratio scale", 'With `form="log"`, a line that becomes steeper means that inflation rises. **Predict:** in which year does it begin to be steep?', 'price_of_a_basket("Türkiye", form="log").plot()'),
             ("Another first year", '`form="index"` puts 100 at the first year that you choose.', 'price_of_a_basket(["Bolivia", "Chile", "Peru"], form="index", since=2015).plot()'),
         ],
-        ("**The graph compares how fast prices rose.** It does not say which country is expensive. For this question, use the [real exchange rate](real_exchange_rate.qmd).", BASKET, "**Wages rose too.** A basket for 276 coins is no problem for a family whose income also went from 100 to 300."),
+        ("**The graph compares how fast prices rose.** It does not say in which country prices are higher. The [real exchange rate](real_exchange_rate.qmd) compares the prices of all output.", BASKET, "**Wages rose too.** A basket for 276 coins is no problem for a family whose income also went from 100 to 300."),
         "How much would 1,000 coins under a mattress since 1999 buy today in your country?",
         {"year": YEARS, "cost": [240, 244, 246, 248, 252, 259]},
         "The cost of the basket is 100 in the first year that you choose.",

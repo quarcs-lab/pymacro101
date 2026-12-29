@@ -1,4 +1,4 @@
-"""The money of real countries: its value in dollars, and how expensive life is, compared with the United States."""
+"""The money of real countries: its value in dollars, and the prices of all output, compared with the United States."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ class RealCurrency(Model):
         return _value(self)
 
     def _draw_prices(self) -> Graph:
-        """Is life in this country cheaper or more expensive than in the United States?"""
+        """Are the prices of all output in this country lower or higher than in the United States?"""
         return _level(self)
 
     def _draw_world(self) -> Graph:
@@ -246,20 +246,20 @@ def _level(real: RealCurrency) -> Graph:
 
     def told(x: object) -> dict:
         more = calc("round", calc("-", x, 100))
-        return if_positive(more, words(more, " percent more than"), if_positive(calc("*", more, -1), words(calc("*", more, -1), " percent less than"), "the same as"))  # fmt: skip
+        return if_positive(more, words(more, " percent higher than"), if_positive(calc("*", more, -1), words(calc("*", more, -1), " percent lower than"), "the same as"))  # fmt: skip
 
     year = pick(CLOCK, YEARS)
-    mine_said = words("In ", year, ", life in ", THE_NAME, " cost ", told(now), " in the United States.")
+    mine_said = words("In ", year, ", the prices of all output in ", THE_NAME, " were on average ", told(now), " in the United States.")
     said = if_positive(calc("-", late[0], at_year), words("For ", THE_NAME, ", the numbers begin in ", pick(calc("-", late[0], FIRST), YEARS), "."), mine_said)  # fmt: skip
     if real.other:
-        its = words(f" In {the(real.other)}, it cost ", told(pick(CLOCK, shown[1][1])), " there.")
-        alone = words(" In ", year, f", life in {the(real.other)} cost ", told(pick(CLOCK, shown[1][1])), " in the United States.")
+        its = words(f" In {the(real.other)}, they were ", told(pick(CLOCK, shown[1][1])), " there.")
+        alone = words(" In ", year, f", the prices of all output in {the(real.other)} were on average ", told(pick(CLOCK, shown[1][1])), " in the United States.")
         its = if_positive(calc("-", late[0], at_year), alone, its)
         said = words(said, if_positive(calc("-", late[1], at_year), f" For {the(real.other)}, the numbers begin in {late[1]}.", its))  # fmt: skip
-    still = "When was the country most expensive? Choose a country that caught up, such as South Korea, and one that did not."  # fmt: skip
-    d.source = f"The real exchange rate: prices of all goods and services in dollars, at the official exchange rate, compared with the United States in the same year. Data: {PENN}."  # fmt: skip
+    still = "When were prices highest, compared with the United States? Choose a country that caught up, such as South Korea, and one that did not."  # fmt: skip
+    d.source = f"The real exchange rate: the prices of all output in dollars, at the official exchange rate, compared with the United States in the same year. Output is more than what families buy, so this is not the cost of living. Data: {PENN}."  # fmt: skip
     return d.finish(
-        words("How expensive is life in ", THE_NAME, f" and in {the(real.other)}" if real.other else "", "?"),
+        words("How high are the prices of all output in ", THE_NAME, f" and in {the(real.other)}" if real.other else "", "?"),
         d.story([], [], still, [], said),
         [],
         [],

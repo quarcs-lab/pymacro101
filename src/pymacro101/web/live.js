@@ -488,6 +488,39 @@
     if (rule.whole && !Number.isInteger(x)) return "Enter a whole number.";
     return "";
   }
+  // The words under a graph, for people who cannot see it: what each axis measures, and the names of the bars where an axis has no title
+  const oneLine = (text) => String(text ?? "").split(/<br\s*\/?\s*>/i).map((t) => plain(t).trim()).filter(Boolean)
+    .reduce((all, t) => all + (!all ? "" : /[=:] /.test(t) ? ", " : " ") + t, "").replace(/([a-z])- (?=[a-z])/g, "$1");
+  function described(data, layout) {
+    const notes = (layout.annotations || []).filter((a) => a.visible !== false && a.text), pairs = new Map();
+    for (const t of data) if (t.visible !== false && t.visible !== "legendonly") {
+      const key = (t.xaxis || "x") + " " + (t.yaxis || "y");
+      pairs.set(key, [...(pairs.get(key) || []), t]);
+    }
+    const spec = (a) => layout[a[0] + "axis" + a.slice(1)] || {}, title = (a) => oneLine(spec(a).title?.text);
+    const bars = (a, traces) => {                 // the names under or beside the bars, in the order in which they stand
+      const own = traces.filter((t) => t.type === "bar").flatMap((t) => (Array.isArray(t[a[0]]) ? t[a[0]] : [])).filter((v) => typeof v === "string");
+      const names = (spec(a).ticktext || [...new Set(own)]).map((t) => oneLine(String(t).replace(/^(\d[\d.,]*)<br>(.*)$/s, "$2 ($1)"))).filter(Boolean), range = spec(a).range;
+      const down = spec(a).autorange === "reversed" || (range && range[0] > range[1]);
+      return names.length ? [a[0] === "x" ? "from left to right" : "from top to bottom", (a[0] === "y" && !down ? names.reverse() : names).join("; ")] : null;
+    };
+    const titled = [], named = [], rows = [];
+    for (const [key, traces] of pairs) {
+      const [x, y] = key.split(" "), head = oneLine(notes.find((a) => a.xref === x + " domain" && a.yref === y + " domain" && a.y === 1)?.text.replace("</b><br>", "</b>, "));
+      const across = title(x), up = title(y) || (head ? "" : title("y"));      // the second graph can share the axis of the first one
+      const axes = [across && across + " on the horizontal axis", up && up + " on the vertical axis"].filter(Boolean).join(" and ");
+      const names = [!across && bars(x, traces), !up && bars(y, traces)].filter(Boolean);
+      if (head && !up) named.push(head + ": " + [axes, ...names.map(([way, all]) => all + " (" + way + ")")].filter(Boolean).join(", "));
+      else { if (axes) titled.push(axes); rows.push(...names.map(([way, all]) => way + ": " + all)); }
+    }
+    const each = [...new Set(rows)];
+    named.push(...each.map((t, i) => (each.length > 1 ? ["First", "Second", "Third", "Fourth"][i] + " graph, " + t : t[0].toUpperCase() + t.slice(1))));
+    if (!titled.length && !named.length) {        // a map has boxes and no axes
+      const parts = [...new Set(notes.map((a) => oneLine(a.text)))].filter((t) => t.length > 1 && !/^[\u2212-]?[\d.,]/.test(t));
+      if (parts.length) named.push("The parts of this picture: " + parts.join("; "));
+    }
+    return [[...new Set(titled)].join("; "), ...new Set(named)].filter(Boolean).map((t) => t + ". ").join("");
+  }
   // The same resolved points that Plotly receives, including comparisons and the current teaching step.
   // Hidden traces and future years of a game never enter this table. Work is deferred until it is opened.
   class Values {
@@ -645,11 +678,7 @@
       if (narrow !== null && narrow !== small) P.purge(chart);
       narrow = small;
       if (step !== 0) P.react(chart, data, layout, { responsive: true, displayModeBar: false, scrollZoom: false });
-      const axes = [...new Set(data.filter((t) => t.visible !== false && t.visible !== "legendonly").map((t) => {
-        const name = (a, fallback) => plain((layout[a[0] + "axis" + a.slice(1)] || {}).title?.text || fallback);
-        return name(t.xaxis || "x", "horizontal value") + " on the horizontal axis and " + name(t.yaxis || "y", "vertical value") + " on the vertical axis";
-      }))];
-      byId("chart-description").textContent = (layout.meta?.axes || axes.join("; ")) + ". Open View values to read the points with a keyboard.";
+      byId("chart-description").textContent = (layout.meta?.axes ? layout.meta.axes + ". " : described(data, layout)) + "Open View values to read the points with a keyboard.";
       byId("chart-description").hidden = step === 0;
       chart.setAttribute("aria-label", byId("title").textContent);
       values.update(data, layout, byId("title").textContent + (page.clock ? ", " + page.clock.unit + " " + (state.year + (page.clock.zero || 0)) : ""), step === 0, legend);
@@ -988,7 +1017,7 @@
     }));
   }
 
-  const parts = { show, clean, value, ratio, finish, walk, stepped, Engine, Scene, start, load };
+  const parts = { show, clean, value, ratio, described, finish, walk, stepped, Engine, Scene, start, load };
   if (typeof module === "object" && module.exports) module.exports = parts;
   else { window.pymacro101 = parts; load(JSON.parse(document.getElementById("page").textContent)); }
 })();

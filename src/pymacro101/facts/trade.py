@@ -16,7 +16,7 @@ TEN = ["Viet Nam", "Thailand", "Germany", "South Korea", "Ghana", "Bolivia", "In
 MANY = ["Singapore", "Norway", "Viet Nam", "Germany", "Brazil", "China", "South Africa", "Chile", "United Kingdom", "Japan", "India", "Egypt", "United States", "Bolivia", "Kenya", "Philippines", "Mozambique", "Nepal"]
 BALANCE = What("balance", "trade balance", "percent of output", (BANK,), alone={"Norway": NORWAY}, note="The trade balance is exports minus imports. Above zero, a country sells more than it buys.", note_change="The trade balance is exports minus imports.")
 LOANS = {
-    "saving": What("saving", "saving", "percent of output", (BANK,), alone={"Norway": NORWAY}, label="saving", note="Saving is investment plus exports minus imports. A country that saves more than it invests lends to other countries."),
+    "saving": What("saving", "saving", "percent of output", (BANK,), alone={"Norway": NORWAY}, label="saving", note="This is domestic saving: output minus what families and the government consume. When it is above investment, the country sells more abroad than it buys."),
     "investment": What("investment", "investment", "percent of output", (BANK,), alone={"Norway": NORWAY}, label="investment"),
 }
 

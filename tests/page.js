@@ -46,7 +46,7 @@ const answers = JSON.parse(require("fs").readFileSync(0, "utf8")).map(({ page, s
       return { letters: stacks.map((s) => s.children[0].textContent), numbers: stacks.map((s) => (s.className.includes(" up") ? "^" : "") + s.children[1].textContent), orange: stacks[0].className.includes("point") };
     });
     const order = get("sliders").children.map((e) => (e.id || e.className).split(" ").slice(0, 2).join(" ").trim());
-    return { equations, order, disabled: get("reset").disabled, picture: { ...picture, title: get("title").textContent, story: get("story").textContent, boxes, place: list ? list.value || "" : "", ratio: picked } };
+    return { equations, order, disabled: get("reset").disabled, picture: { ...picture, title: get("title").textContent, story: get("story").textContent, axes: get("chart-description").textContent, boxes, place: list ? list.value || "" : "", ratio: picked } };
   };
   start(page, { react: (chart, data, layout) => { picture = JSON.parse(JSON.stringify({ data, layout })); }, purge() {} });
   return [seen(), ...steps.map(([what, value]) => {

@@ -70,3 +70,32 @@ def test_the_game_begins_again_after_a_decision():
     first, decided, again = pressed((game, [["decide", None], ["back", None]]))[0]
     assert first["disabled"] and not decided["disabled"] and decided["picture"] != first["picture"]
     assert again == first
+
+
+def words_under(graph, *steps) -> list[str]:
+    return [seen["picture"]["axes"].removesuffix("Open View values to read the points with a keyboard.").strip() for seen in pressed((graph, list(steps)))[0]]  # fmt: skip
+
+
+def test_the_words_under_a_graph_never_name_an_axis_without_a_title():
+    """An empty name, such as "horizontal value", says nothing to a person who listens to the page."""
+    names = list(GRAPHS)
+    for name, seen in zip(names, pressed(*((g, a_visit(page_of(g))) for g in GRAPHS.values())), strict=True):
+        for step in seen:
+            told = step["picture"]["axes"]
+            assert "horizontal value" not in told and "vertical value" not in told, name
+            assert "undefined" not in told and "<" not in told and ". . " not in told, name
+
+
+@pytest.mark.parametrize(
+    ("graph", "told"),
+    [
+        (pm.accounts(country="Ghana").plot(), "Percent of GDP on the vertical axis. From left to right: people, C; investment, I; government, G; exports; imports; GDP, Y."),  # fmt: skip
+        (pm.cycle().plot("map"), "The parts of this picture: Interest rate, i; Real rate, R; Output gap, x; Unemployment rate, u; Inflation, π; the bank answers; demand shock, a; price shock, e."),  # fmt: skip
+        (pm.accounts().plot("counts"), "Price in coins on the horizontal axis. From top to bottom: haircut; flour; bread;"),  # fmt: skip
+        (pm.spending().plot("parts"), "Change from a calm year (percent) on the vertical axis. From left to right: families (60); new tools (20);"),  # fmt: skip
+        (pm.saving().plot("gifts"), "1. Income, per person, in this year: tools per person, k on the horizontal axis. 2. New and worn tools, per person, in this year: boats; ideas (from left to right)."),  # fmt: skip
+        (pm.saving().plot(), "Tools per person, k on the horizontal axis and"),
+    ],
+)
+def test_the_words_under_a_graph_name_the_bars_and_the_boxes(graph, told):
+    assert words_under(graph)[0].startswith(told)

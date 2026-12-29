@@ -6,7 +6,11 @@
 - **New pages:** a page and a notebook for each of these functions, [a gallery](https://quarcs-lab.github.io/pymacro101/facts/gallery.html) with all graphs, and [Countries, years, and forms](https://quarcs-lab.github.io/pymacro101/choose-data.html), which explains the words that they share. The page of a model shows the data functions for the same topic.
 - **Small graphs on a phone:** graphs with three or more small pictures have the numbers of **Look closer**, one for each picture, and not only graphs with four.
 - **New data:** unemployment in 51 more countries, the employment rate, the labor share, and the Big Mac index. All of them have the license CC BY 4.0.
-- The models, their numbers, and their graphs are the same as in version 0.25.1.
+- **Prices of all output:** `pm.currency(country="Japan").plot("prices")` compares the prices of all output with those of the United States. Its words no longer call this the cost of living.
+- **Estimates:** the changes of consumption and investment in `pm.spending(country="Spain")` are called estimates, because both use the price of all output.
+- The line under a graph names the bars, boxes, or small graphs where an axis has no title.
+- In nine lessons, the sentences that introduce the next step stand outside the closed answers.
+- The models, their numbers, and the lines of their graphs are the same as in version 0.25.1.
 
 ## 0.25.1
 

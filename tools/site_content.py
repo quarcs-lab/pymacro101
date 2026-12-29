@@ -654,12 +654,12 @@ At the end, output is lower. Other books call this line of spending the *IS curv
         [
             (
                 "Investment and consumption in a real country",
-                "Which of the two falls more in a bad year?",
+                "Which of the two falls more in a bad year? Both lines are estimates, made with the price of all output.",
                 'pm.spending(country="Spain").plot()',
             ),
             (
                 "One year in 81 countries",
-                "Countries below the line lost more investment than consumption.",
+                "In countries below the line, investment did worse than consumption, by our estimates.",
                 'pm.spending().plot("world", country="Spain")',
             ),
             (
@@ -1057,8 +1057,8 @@ A country can fix its coin. Then it has to give something up. It can have two of
                 'pm.currency(country="Japan", other="Mexico").plot()',
             ),
             (
-                "How expensive is life?",
-                "The prices of a country, compared with those of the United States.",
+                "How high are prices?",
+                "The prices of all output in a country, compared with those of the United States.",
                 'pm.currency(country="Japan").plot("prices")',
             ),
             (

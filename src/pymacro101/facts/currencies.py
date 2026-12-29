@@ -24,7 +24,7 @@ VALUES = {
     "price of a dollar": What("dollar_price", "price of one dollar", "units of the currency", (PENN,), kind="amount", label="price of one dollar", note=f"A line that goes up means a weaker currency, because one dollar costs more of it. {OFFICIAL}"),
 }
 SIX = ["Switzerland", "Denmark", "Bolivia", "Japan", "Kenya", "Türkiye"]
-LEVEL = What("level", "real exchange rate", "prices in the United States = 100", (PENN,), kind="ratio", note="It compares the prices of a country, in dollars, with the prices in the United States. Above 100, the country is more expensive.")
+LEVEL = What("level", "real exchange rate", "prices in the United States = 100", (PENN,), kind="ratio", note="It compares the prices of all output of a country, in dollars, with those of the United States. Above 100, they are higher than there. Output is more than what families buy, so this is not the cost of living.")
 FELL = 10.0  # percent: a smaller loss of value in the year before is no part of the crisis
 CASES = ["Mexico", "Indonesia", "Argentina"]
 
@@ -50,7 +50,7 @@ def currency_value(countries=None, *, country=None, since=None, until=None, year
 
 
 def real_exchange_rate(countries=None, *, country=None, since=None, until=None, year=None, form="level", by=None, average=None, data=None) -> Lines:
-    """How expensive a country is for people with dollars. The prices in the United States are 100.
+    """The prices of all output of a country, in dollars. The prices of all output in the United States are 100.
 
     form: "level", "change" over one year, "log" for a ratio scale, or "index" with 100 in the first year
     data: your own table with the columns country, year, and level
@@ -59,7 +59,7 @@ def real_exchange_rate(countries=None, *, country=None, since=None, until=None, 
     pm.facts.real_exchange_rate(["Bolivia", "Switzerland"], since=1990)
     pm.facts.real_exchange_rate("OECD", country="Japan", year=2023)
     """
-    return Lines("real_exchange_rate", locals(), LEVEL, ["Japan"], 1970, 2023, topic="real exchange rate", shade=False, story="In which years was the country expensive? What does that mean for its exports?", story_year="Which countries are expensive for a visitor, and which ones are cheap?")
+    return Lines("real_exchange_rate", locals(), LEVEL, ["Japan"], 1970, 2023, topic="real exchange rate", shade=False, story="In which years were prices high, compared with the United States? What does that mean for exports?", story_year="Where are the prices of all output higher than in the United States, and where are they lower?")
 
 
 def _start(s: pd.Series, a: int, b: int) -> int | None:

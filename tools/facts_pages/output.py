@@ -2,7 +2,7 @@ from facts_pages.growth import YEARS
 from facts_pages.shape import Page
 
 TREND = "**The trend is an estimate.** Nobody sees it. The library draws a smooth line through all years. Another method gives another trend and another gap."
-LAST = "**The last years are the least sure,** because the smooth line cannot know what comes next."
+LAST = "**The last years are the least sure,** because the smooth line cannot know what comes next. Here the line always uses all years of the data, also when `until=` shows fewer of them. To end the data earlier, use `pm.cycle(country=\"Spain\", until=2007).plot()`."
 PROOF = "**The line shows how two things go together.** It does not prove that one is the cause of the other."
 
 PAGES = {
@@ -39,13 +39,13 @@ PAGES = {
     "income_at_common_prices": Page(
         "Income at common prices",
         "How rich is a country when everybody pays the same prices?",
-        "Income in the money of a country has to become dollars before we can compare. There are two ways. The **exchange rate** gives the dollars that you get at a bank. **Common prices** count every good with its price in the United States. A haircut is cheap in India, so people there can buy more than the exchange rate says.",
+        "Income in the money of a country has to become dollars before we can compare. There are two ways. The **exchange rate** gives the dollars that you get at a bank. **Common prices** count all output with the prices of the United States. A haircut costs less in India, so the same income in dollars buys more there.",
         [
             ("Three countries", "**Predict:** for which country is the second number smaller than the first one?", 'income_at_common_prices(["Bolivia", "Peru", "Switzerland"], year=2024).plot()'),
             ("One country over the years", "**Predict:** which of the two lines jumps more from year to year?", 'income_at_common_prices("Japan").plot()'),
             ("As a share of the United States", "`measure=` chooses one of the two ways.", 'income_at_common_prices("South Asia", measure="common prices", form="relative", year=2023).plot()'),
         ],
-        ("**The dollars are those of each year.** So compare countries, and not years. For income over the years, use [income per person](income_per_person.qmd).", "**It is not easy to find the same goods everywhere.** Prices are compared for large lists of goods, and not all of them exist in every country."),
+        ("**The dollars are those of each year.** So compare countries, and not years. For income over the years, use [income per person](income_per_person.qmd).", "**The prices are those of all output,** and not only of what families buy. So this is not the cost of living.", "**It is not easy to find the same goods everywhere.** Prices are compared for large lists of goods, and not all of them exist in every country."),
         "You want to know who can buy the most rice at home. Which of the two numbers do you use? And who can buy the most airplanes abroad?",
         {"year": YEARS, "at_exchange_rate": [3500, 3500, 3100, 3400, 3600, 3700], "at_common_prices": [9300, 9600, 8900, 9900, 11000, 11600]},
         "Both columns are in dollars for each person.",
@@ -60,7 +60,7 @@ PAGES = {
             ("One part, three countries", "**Predict:** in which of these countries do families buy the smallest part?", 'parts_of_output(["India", "France", "China"], measure="consumption", since=1980).plot()'),
             ("The regions of the world", 'With `by="region"`, a line is the country in the middle of its region.', 'parts_of_output("all", measure="investment", by="region", since=1990).plot()'),
         ],
-        ("**A part can be above 100 percent.** Families can buy more than the country makes when much comes from abroad. Then net exports are far below zero.", "**The government here is what it buys,** such as schools and police. Money that it only gives to people, such as pensions, counts when these people spend it.", "**Years in which the parts do not add up to 100 percent are left out.**"),
+        ("**A part can be above 100 percent.** Families can buy more than the country makes when much comes from abroad. Then net exports are far below zero.", "**Investment includes changes in inventories,** the goods that firms keep in stock. So a good that nobody has bought yet is not lost.", "**The government here is what it buys,** such as schools and police. Money that it only gives to people, such as pensions, counts when these people spend it.", "**Years in which the parts do not add up to 100 percent are left out.**"),
         "Compare a country that grows fast with one that does not. Which part looks different?",
         {"year": YEARS, "consumption": [67, 68, 69, 68, 68, 69], "investment": [20, 19, 15, 17, 18, 18], "government": [17, 18, 19, 18, 18, 17], "net_exports": [-4, -5, -3, -3, -4, -4]},
         "The four parts of a year give 100.",
@@ -159,13 +159,13 @@ PAGES = {
     "growth_of_investment_and_consumption": Page(
         "Investment and consumption in a bad year",
         "What do people stop buying first?",
-        "People eat every day, also in a bad year. A new machine or a new house can wait. So **investment** falls much more than **consumption** when times are bad, and it rises more when they are good.",
+        "People eat every day, also in a bad year. A new machine or a new house can wait. So **investment** usually falls much more than **consumption** when times are bad, and it rises more when they are good. The numbers of this graph are estimates.",
         [
             ("Two countries over the years", "**Predict:** which line moves more?", 'growth_of_investment_and_consumption(["Bolivia", "Chile"], since=2000).plot()'),
             ("Another bad year", "In 2020, people could not go to restaurants. **Predict:** was it still investment that fell the most?", 'growth_of_investment_and_consumption("G7", year=2020).plot()'),
             ("With output", "`measure=` takes a list. **Predict:** does output move more like consumption or more like investment?", 'growth_of_investment_and_consumption("Spain", measure=["investment", "consumption", "output"], since=2000).plot()'),
         ],
-        ("**Both numbers have the prices of the whole output.** They show how much output families and firms could buy.", "**Investment is the smaller part of output.** A fall of 20 percent in investment can be fewer coins than a fall of 5 percent in consumption."),
+        ("**Both numbers are estimates.** They use the price of all output for families and for firms. With separate prices, a small fall of consumption can become a small rise, as in Germany in 2009.", "**Investment is the smaller part of output.** A fall of 20 percent in investment can be fewer coins than a fall of 5 percent in consumption."),
         "Think of ten things that a family buys. Which ones can wait a year?",
         {"year": YEARS, "investment": [3.1, -3.0, -25.9, 11.9, 5.5, 2.0], "consumption": [4.3, 3.7, -7.9, 5.3, 4.0, 3.2]},
         "Both numbers are in percent a year.",

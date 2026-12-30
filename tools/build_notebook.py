@@ -485,11 +485,11 @@ Now put two islands side by side. The first one lost most of its tools in a stor
     ("python", "pm.ideas().compare(pm.saving(k=1)).plot()"),
     """**What happened?** The island that saves grows by 9.1 percent in the first year, but only by 0.04 percent a year after 60 years. The island with ideas grows by 0.66 percent all the time. After about 105 years, its income has grown more than the income of the other island.
 
-**Your task:** what keeps this growth alive? One reason is that everybody can use every idea, so nobody has to share them out. But this is not enough. In the next graph, the number of people stays at 100, so there are always five researchers. The dashed line is the island from before.
+**Your task:** what keeps this growth steady? One reason is that everybody can use every idea, so nobody has to share them out. But this is not enough. In the next graph, the number of people stays at 100, so there are always five researchers. The dashed line is the island from before.
 
 **Predict:** does growth stay the same, or does it fade? Then run the cell, and tick **Ratio scale**.""",
     ("python", "pm.ideas().change(n=0).plot()"),
-    """**What happened?** The line bends, so growth becomes slower: 0.33 percent a year after 50 years, and 0.22 percent after 100 years. The researchers still find 2.5 ideas every year. But the island already knows more and more ideas, so 2.5 new ones are a smaller and smaller part. In this model, growth goes on only while the number of researchers grows. So lasting growth needs two things: ideas that everybody can use, and more and more people who look for them.""",
+    """**What happened?** The line bends, so growth becomes slower: 0.33 percent a year after 50 years, and 0.22 percent after 100 years. The researchers still find 2.5 ideas every year. But the island already knows more and more ideas, so 2.5 new ones are a smaller and smaller part. Income still rises, but its growth fades. In this model, growth stays steady only while the number of researchers grows. So growth that does not fade needs two things: ideas that everybody can use, and more and more people who look for them.""",
     """## 4. What do new ideas do to an island that saves?
 
 Productivity A comes from ideas. If ideas help with the power 1/3, then 8 ideas give a productivity of 2, 27 ideas give 3, and 64 ideas give 4.
@@ -1117,12 +1117,12 @@ Five percent of the people do research. Now it becomes ten percent. A researcher
     ("python", 'pm.ideas().predict(share=0.1, y="up", after=1)'),
     """And later? This graph shows 100 years. Move **share** too: can a country do too much research?""",
     ("python", "pm.ideas().change(share=0.1).plot()"),
-    """**What happened?** Income falls at once, and later the island passes its old path. Growth goes on, because everybody can use an idea at the same time, and because the number of researchers grows every year.""",
+    """**What happened?** Income falls at once, and later the island passes its old path. Growth is faster for a long time, and then it slowly comes back to the old one. It never fades to zero, because everybody can use an idea at the same time, and because the number of researchers grows every year.""",
     """Now put two islands side by side. One lost most of its tools in a storm and saves for new ones. The other one looks for new ideas.
 
 **Predict:** whose income has grown more after 20 years? And which island still grows after 150 years?""",
     ("python", "pm.ideas().compare(pm.saving(k=1)).plot()"),
-    """**What happened?** Both lines start at 100, so they show how much each income has grown, and not who is richer. Saving brings fast growth that fades, because more and more new tools only replace worn ones. Growth from ideas is slow, but it goes on: everybody can use every idea, and the number of researchers grows with the number of people.""",
+    """**What happened?** Both lines start at 100, so they show how much each income has grown, and not who is richer. Saving brings fast growth that fades, because more and more new tools only replace worn ones. Growth from ideas is slow, but it does not fade: everybody can use every idea, and the number of researchers grows with the number of people.""",
     """## 5. Why is the unemployment rate never zero?
 
 Each month, 1 percent of the workers lose their job, and 19 percent of the unemployed people find one.
@@ -2165,7 +2165,7 @@ And who decides how many coins there are? The island needs enough coins for all 
 
 coins.compare(coins.change(Y=704.5, name="With your help")).table()''',
     ),
-    """**What happened?** The island needs about 352 coins without your help, and about 359 with it. The 7 new coins leave your bank as loans, because you promised to lend at 3 percent to every bank that asks.
+    """**What happened?** The island needs about 352 coins without your help, and about 359 with it. So about 7 more coins go around on the island. You supply them, because you promised to lend at 3 percent to every bank that asks. This does not say how much the banks lend to builders. It only counts the coins that all sales need.
 
 So the rate and the coins are not two different tools. Once you fix the rate, the banks take as many coins as they need. If you fixed the number of coins instead, the banks would compete for them, and the rate would move. Most central banks today fix the rate. Decisions of this kind have a name that you will meet in every newspaper: **monetary policy**.""",
     """## 4. Write the model yourself
@@ -2270,7 +2270,7 @@ Now a much larger shock. A country that buys a lot from the island has a very ba
     ("python", "ill = bank.change(a=-10)\n\nill.plot()"),
     """**What happened?** The formula asks for 2 + 2 − 5 = −1 percent, but the slider ends at zero. The gap is still −2. You did most of the work, because without you it would be −10.
 
-Why is there an end? Below zero, you lose coins by lending them. A drawer at home is the better bank then, because no coin gets lost in it. So nobody would accept your offer. Economists call this limit the **zero lower bound**. In the real world, it lies a little below zero, because a very large amount of money does not fit into a drawer, and a safe place costs something too. A few central banks went there, but never below −0.75 percent.
+Why is there an end? Below zero, whoever lends coins gets fewer of them back. This is also true for a bank that leaves its coins with you. A drawer is the better place then, because no coin gets lost in it. So nobody would leave coins with you. Economists call this limit the **zero lower bound**. In the real world, it lies a little below zero, because a very large amount of money does not fit into a drawer, and a safe place costs something too. A few central banks went there, but never below −0.75 percent.
 
 How much can you do before you reach zero? The next graph shows the best gap that you can reach, for every shock.
 
@@ -2315,7 +2315,7 @@ Brazil has by far the highest line. Is its central bank the strictest one? You k
     ("python", 'pm.policy(country="Brazil").plot()'),
     """**What happened?** In 2024, the rate minus inflation was about 7.9 percent in Brazil, 1.5 in the United States, 0.7 in the euro area, and −2.5 in Japan. So this time the high rate is not only the result of high inflation.
 
-But this is only a **rough real rate**, and it cannot tell you which bank is the strictest. Two things are missing. A real rate needs the inflation that people expect, and here you see the inflation that came. And the normal real rate may be higher in Brazil than elsewhere.""",
+But this is only a **rough real rate**, and it cannot tell you which bank is the strictest. There are three reasons. The rate is the one of December, and inflation is the one of the whole year. A real rate needs the inflation that people expect, and here you see the inflation that came. And the normal real rate may be higher in Brazil than elsewhere.""",
     """## 12. The test of 2020
 
 In the spring of 2020, a pandemic came to almost all countries at once. Some central banks had high rates on that day, and others had no room left. Here are 39 of them. A point on the dotted line is a bank that did not lower its rate.
@@ -2333,7 +2333,7 @@ The five orange points are Denmark, the euro area, Japan, Sweden, and Switzerlan
 
 1. Another island has **b** = 4, because its people react strongly to interest rates. Is the job of its central bank easier or harder? Compare `pm.policy(a=-2, b=4).plot()` with your own island, and then do the same with `.plot("room")`.
 2. After a crisis, worried banks ask for more than your rate. The number **premium** is this extra interest. Open `pm.policy(premium=3).plot()`. How far do you have to go?
-3. Choose a country with `pm.policy(country="...").plot()`, and find a year in which its real rate was below zero. Write two sentences: who was happy about this, and who was not?
+3. Choose a country with `pm.policy(country="...").plot()`, and find a year in which its rough real rate was below zero. Write two sentences: who was happy about this, and who was not?
 
 **Where to go next:** see what a bad year does to jobs in [Good years and bad years](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/good-and-bad-years.ipynb), or watch a whole economy in [What happens if ...?](https://colab.research.google.com/github/quarcs-lab/pymacro101/blob/main/notebooks/move-an-economy.ipynb).""",
     """## 14. Extra: try every rate in plain Python

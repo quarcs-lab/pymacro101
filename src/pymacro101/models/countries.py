@@ -1742,11 +1742,11 @@ class RealPolicy(Model):
         year = pick(CLOCK, [str(t) for t in years])
         first = if_positive(
             known,
-            words("In December ", year, ", the central bank of ", THE_NAME, " asked for ", i, " percent. Prices ", if_positive(calc("side", up, -0.05), "rose", "fell"), " by ", tenth(calc("size", up)), " percent in that year, so the real rate was roughly ", tenth(real), " percent."),
+            words("In December ", year, ", the central bank of ", THE_NAME, " asked for ", i, " percent. Prices ", if_positive(calc("side", up, -0.05), "rose", "fell"), " by ", tenth(calc("size", up)), " percent in that year. The rate minus inflation was ", tenth(real), " percent. This is only a rough real rate, because it compares one month with a whole year."),
             words("For ", year, ", the table has no rate or no inflation for ", THE_NAME, "."),
         )  # fmt: skip
         still = "What did this bank do in the gray years? Then look for a country with a higher rate, and compare the real rates."  # fmt: skip
-        paper.source = f"The gray years are {BAD[0]}, {BAD[1]}, and {BAD[2]}. Nobody knows exactly what people expected, so the real rate is rough. Data: {RATES}; {BANK}. {READ}."  # fmt: skip
+        paper.source = f"The gray years are {BAD[0]}, {BAD[1]}, and {BAD[2]}. The real rate is also rough because nobody knows exactly what people expected. Data: {RATES}; {BANK}. {READ}."  # fmt: skip
         return paper.finish(
             words(
                 "The central banks of " if self.other else "The central bank of ",

@@ -11,7 +11,7 @@ from pymacro101._data import BANK, PENN, data, full_years
 from pymacro101._live import CLOCK, NAME, THE_NAME, Graph, calc, if_positive, level, pick, words
 from pymacro101._look import BLUE, GRAY, INK, QUIET, SHIFT, axis
 from pymacro101._say import minus, tenth
-from pymacro101._words import clean, stored, the
+from pymacro101._words import near, stored, the
 from pymacro101.models.countries import SMALL_COUNTRIES, _cloud, _cycles, _find
 
 NEWEST = 2024  # the last year of the inflation data
@@ -144,13 +144,13 @@ def prices_line(country: str) -> Graph:
             "hovertemplate": "<b>%{customdata:d}</b><br>output gap: %{x:.1f} percent<br>change of inflation: %{y:.1f} points<extra></extra>",
         }
     )  # fmt: skip
-    best = pick(turn, [clean(round(slopes[c], 2)) for c in names])
+    best = pick(turn, [near(slopes[c], 2) for c in names])
     place = pick(turn, [order.index(c) for c in names])
     d.data.append(
         {
             "type": "bar",
             "x": list(range(len(order))),
-            "y": [clean(round(slopes[c], 2)) for c in order],
+            "y": [near(slopes[c], 2) for c in order],
             "text": order,
             "textposition": "none",
             "xaxis": "x2",
@@ -190,7 +190,7 @@ def prices_line(country: str) -> Graph:
     )  # fmt: skip
     found = if_positive(
         calc("-", 0.021, calc("size", far)),
-        words("You found it: the best line for ", THE_NAME, " has ", best, f". The best line rises in {up} of {len(order)} countries, and the one in the middle has {middle:.2f}."),
+        words("You found it: the best line for ", THE_NAME, " has ", best, f". The best line rises in {up} of {len(order)} countries, and the one in the middle has {near(middle, 2):.2f}."),
         if_positive(far, "A line that rises less fits better, or one that falls.", "A line that rises more fits better, or one that falls less."),
     )  # fmt: skip
     still = "Does one half fit this country? Move the slider until the line runs through the middle of the points."

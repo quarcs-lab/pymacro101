@@ -7,6 +7,7 @@ from collections.abc import Callable
 import pandas as pd
 
 from pymacro101._table import Table
+from pymacro101._words import near
 from pymacro101.facts._ask import What, by_of
 from pymacro101.facts._countries import groups
 from pymacro101.facts._lines import FEWEST, Lines
@@ -79,7 +80,7 @@ class Shares(Lines):
             s = self.path[i].dropna()
             k = s.idxmax()
             front = "Of every 100 countries" if self.by is None else i
-            parts.append(f"{front}: {s.iloc[-1]:.0f} in {s.index[-1]}, and at most {s[k]:.0f} in {k}.".replace(f", and at most {s[k]:.0f} in {s.index[-1]}.", "."))
+            parts.append(f"{front}: {near(s.iloc[-1]):.0f} in {s.index[-1]}, and at most {near(s[k]):.0f} in {k}.".replace(f", and at most {near(s[k]):.0f} in {s.index[-1]}.", "."))
         n = self.many.sum(axis=1)
         parts.append(f"Not every country has data in every year: {n.iloc[0]} in {a}, and {n.iloc[-1]} in {b}." if n.nunique() > 1 else "All of them have data in every year.")
         parts.append(self.tested.note)

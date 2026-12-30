@@ -11,6 +11,7 @@ from pymacro101._live import CLOCK, NAME, THE_NAME, Graph, calc, if_positive, pi
 from pymacro101._look import ALONG, BLUE, INK, SHIFT, axis
 from pymacro101._model import Model, Result
 from pymacro101._say import tenth
+from pymacro101._table import rounded
 from pymacro101._words import stored, the
 from pymacro101.models._make import fast
 from pymacro101.models.countries import _cloud, _find, _points
@@ -32,7 +33,7 @@ def _columns(what: str) -> pd.DataFrame:
 
 
 def _row(values) -> list[float | None]:
-    return [None if pd.isna(v) else stored(v) for v in values]
+    return [None if pd.isna(v) else stored(v, 3) for v in values]  # as in the data, because the sentences subtract them
 
 
 class _Real(Model):
@@ -50,7 +51,7 @@ class _Real(Model):
         a, b = (_columns(i)[self.country] for i in self.pair)
         made = pd.DataFrame({self.pair[0]: a, self.pair[1]: b, "NX": a - b}).dropna()
         made.index = pd.Index([str(i) for i in made.index], name="year")
-        return made.round(1)
+        return rounded(made, 1)
 
     def solve(self) -> Result:
         return Result(f"{self.name}: {self.pair[0]} and {self.pair[1]} in percent of GDP", self.data, self.plot)

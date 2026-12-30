@@ -12,7 +12,8 @@ from pymacro101._look import BLUE, GAP, GRAY, INK, QUIET, SHIFT, axis
 from pymacro101._model import Model, Result
 from pymacro101._say import goes, minus, tenth
 from pymacro101._steps import both
-from pymacro101._words import clean, stored, the
+from pymacro101._table import rounded
+from pymacro101._words import near, stored, the
 from pymacro101.models._make import fast
 from pymacro101.models.countries import _cloud, _find, _points
 from pymacro101.models.curvesteps import goods_steps, hole_steps
@@ -377,7 +378,7 @@ class _Real(Model):
 
 def _short(x: float) -> float | None:
     """A number for a graph, with as many digits as a reader needs."""
-    return None if pd.isna(x) else clean(round(float(x), 1 if abs(x) < 1000 else 0))
+    return None if pd.isna(x) else near(x, 1 if abs(x) < 1000 else 0)
 
 
 class RealPrices(_Real):
@@ -396,7 +397,7 @@ class RealPrices(_Real):
         return table
 
     def solve(self) -> Result:
-        return Result(f"{self.name}: money and prices, percent a year", self.data.round(1), self.plot)
+        return Result(f"{self.name}: money and prices, percent a year", rounded(self.data, 1), self.plot)
 
     def _draw_path(self) -> Graph:
         prices, money = _wide("inflation"), _wide("money_growth")
@@ -529,7 +530,7 @@ class RealSavings(_Real):
         return table
 
     def solve(self) -> Result:
-        return Result(f"{self.name}: interest on savings and inflation, percent a year", self.data.round(1), self.plot)
+        return Result(f"{self.name}: interest on savings and inflation, percent a year", rounded(self.data, 1), self.plot)
 
     def _draw_path(self) -> Graph:
         every = data("interest")

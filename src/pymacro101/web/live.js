@@ -12,15 +12,20 @@
     const y = Number(x.toPrecision(12));
     return Math.abs(y) < 1e-14 ? 0 : y;
   }
+  function near(x, places) {                      // one rule everywhere: a number exactly half way goes away from zero, 18.65 to 18.7
+    if (!Number.isFinite(x)) return x;           // the computer keeps 18.65 as 18.649999999999998, and this must not decide
+    const ten = 10 ** (places || 0);
+    return ((x < 0 ? -1 : 1) * Math.floor(clean(Math.abs(clean(x)) * ten) + 0.5)) / ten;
+  }
   function show(x, places) {
     x = clean(x);
     if (Number.isNaN(x)) return "?";
     let s;
     if (places !== undefined || Math.abs(x) >= 1) {
-      const [whole, part] = Math.abs(x).toFixed(places ?? 2).split(".");
+      const [whole, part] = Math.abs(near(x, places ?? 2)).toFixed(places ?? 2).split(".");
       s = whole.replace(/\B(?=(\d{3})+$)/g, ",") + "." + part;
       if (places !== undefined) return (x < 0 ? "\u2212" : "") + s;
-    } else s = Math.abs(x) < 1e-6 ? "0" : Number(Math.abs(x).toPrecision(3)).toFixed(9);
+    } else s = Math.abs(x) < 1e-6 ? "0" : near(Math.abs(x), 2 - Number(x.toExponential().split("e")[1])).toFixed(9);
     if (s.includes(".")) s = s.replace(/0+$/, "").replace(/\.$/, "");
     return (x < 0 && s !== "0" ? "\u2212" : "") + s;
   }
@@ -125,7 +130,7 @@
   const ONE = {
     max: (a) => Math.max(...ends(a)), min: (a) => Math.min(...ends(a)),
     sum: (a) => a.reduce((x, y) => x + y, 0), last: (a) => a[a.length - 1],
-    round: (a) => (a < 0 ? -1 : 1) * Math.floor(Math.abs(a) + 0.5), log2: (a) => Math.log2(a), size: (a) => Math.abs(a), root: (a) => (a > 0 ? Math.sqrt(a) : 0),
+    round: (a) => near(a), log2: (a) => Math.log2(a), size: (a) => Math.abs(a), root: (a) => (a > 0 ? Math.sqrt(a) : 0),
     walk: (a) => { let s = 0; return a.map((x) => (s += x)); },
   };
 
@@ -250,7 +255,7 @@
             if (is(1)) return "the same " + words;
             if (is(0.5)) return "half the " + words;
             if (r >= 0.995 && r < 1.005) return "almost the same " + words;   // and not "1 times the income"
-            if (r < 0.995) return show(100 * r >= 1 ? Math.floor(100 * r + 0.5) : 100 * r) + " percent of the " + words;
+            if (r < 0.995) return show(100 * r >= 1 ? near(100 * r) : 100 * r) + " percent of the " + words;
             return (is(2) ? "twice" : show(r) + " times") + " the " + words;
           };
           const than = this.state.named ? " of " + this.state.startThe : "";
@@ -330,8 +335,8 @@
     }
     text(h, v) {
       const { now } = this.scene.state, fixed = h.of === undefined && h.i in now && !(h.i in this.scene.engine.model.moves);
-      const x = h.of !== undefined ? this.scene.resolve(h.of) : v[h.i], ten = 10 ** (h.places || 2);
-      const s = show(fixed ? x : Math.round(x * ten) / ten, h.places && !h.result ? h.places : undefined);   // a result has two decimals
+      const x = h.of !== undefined ? this.scene.resolve(h.of) : v[h.i];
+      const s = show(fixed ? x : near(x, h.places || 2), h.places && !h.result ? h.places : undefined);   // a result has two decimals
       return s[0] === "\u2212" && !h.result ? "(" + s + ")" : s;
     }
     // `shown` are the pictures that are open, `fresh` is the newest one with its sentence, and `short` leaves out the small lines
@@ -441,6 +446,21 @@
     const there = (i) => data[i].visible !== false;
     for (const a of layout.annotations || []) if ("of" in a) { a.visible = there(a.of); delete a.of; }
     return legend.filter((l) => (l.traces || []).some(there) || l.show);
+  }
+
+  // The numbers at a point are written by Plotly, and it would round 18.65 down. So a number that ends in 5 is a very small step larger.
+  function lift(x) {
+    if (Array.isArray(x)) return x.map(lift);
+    if (typeof x !== "number" || !Number.isFinite(x) || Number.isInteger(x)) return x;
+    const y = clean(x);
+    return y.toExponential().split("e")[0].endsWith("5") ? y * (1 + 2 ** -50) : x;
+  }
+  function lifted(data) {
+    return data.map((t) => {
+      const told = JSON.stringify(t.hovertemplate || ""), more = {};
+      for (const k of ["x", "y", "customdata"]) if (Array.isArray(t[k]) && new RegExp("%\\{" + k + "[^}:]*:").test(told)) more[k] = lift(t[k]);
+      return { ...t, ...more };
+    });
   }
 
   // A ratio scale: equal steps up are equal percentages.
@@ -682,7 +702,7 @@
       chart.style.height = layout.height + "px";
       if (narrow !== null && narrow !== small) P.purge(chart);
       narrow = small;
-      if (step !== 0) P.react(chart, data, layout, { responsive: true, displayModeBar: false, scrollZoom: false });
+      if (step !== 0) P.react(chart, lifted(data), layout, { responsive: true, displayModeBar: false, scrollZoom: false });
       byId("chart-description").textContent = (layout.meta?.axes ? layout.meta.axes + ". " : described(data, layout)) + "Open View values to read the points with a keyboard.";
       byId("chart-description").hidden = step === 0;
       chart.setAttribute("aria-label", byId("title").textContent);
@@ -1022,7 +1042,7 @@
     }));
   }
 
-  const parts = { show, clean, value, ratio, described, finish, walk, stepped, Engine, Scene, start, load };
+  const parts = { show, clean, near, lift, lifted, value, ratio, described, finish, walk, stepped, Engine, Scene, start, load };
   if (typeof module === "object" && module.exports) module.exports = parts;
   else { window.pymacro101 = parts; load(JSON.parse(document.getElementById("page").textContent)); }
 })();

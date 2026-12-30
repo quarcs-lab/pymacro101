@@ -13,6 +13,7 @@ from pymacro101._live import NAME, THE_NAME, Graph, calc, if_positive, level, pi
 from pymacro101._look import ALONG, BLUE, GRAY, INK, axis
 from pymacro101._model import Model, Result
 from pymacro101._say import minus, tenth
+from pymacro101._table import rounded
 from pymacro101._words import stored, the, typed
 from pymacro101.models._make import fast
 from pymacro101.models.countries import _cloud, _cycles, _find
@@ -172,7 +173,7 @@ class RealEconomy(Model):
     @property
     def data(self) -> pd.DataFrame:
         gaps, rates = _facts()
-        made = pd.DataFrame({"output gap": gaps[self.country], "inflation": rates[self.country]}).round(1)
+        made = rounded(pd.DataFrame({"output gap": gaps[self.country], "inflation": rates[self.country]}), 1)
         made.index = pd.Index([str(i) for i in made.index], name="year")
         return made.dropna()
 

@@ -14,6 +14,7 @@ import pandas as pd
 from pymacro101._live import NAME, Graph, pick, words
 from pymacro101._look import ALONG, BLUE, GAP, GUESS, INK, SHIFT, axis
 from pymacro101._table import Table
+from pymacro101._words import near
 from pymacro101.facts._ask import (
     What,
     asked,
@@ -576,7 +577,7 @@ class Lines(Facts):
         if level and self._size and not self.what.after:
             text = f"{self._size[1]}{said(v) if abs(v) >= 1 or v == 0 else said(v, 2)}"
         elif level:
-            text = f"${v:,.0f}" if self.what.money and abs(v) >= 100 else ("$" if self.what.money else "") + said(v, 2 if 0 < abs(v) < 1 or self.what.kind == "ratio" and abs(v) < 10 else 1)
+            text = f"${near(v):,.0f}" if self.what.money and abs(v) >= 100 else ("$" if self.what.money else "") + said(v, 2 if 0 < abs(v) < 1 or self.what.kind == "ratio" and abs(v) < 10 else 1)
         else:
             text = said(v, 2) if self.form == "change" and self.what.kind == "ratio" and 0.005 <= abs(v) < 10 else fine(v)
         text = text.replace("$−", "−$").replace("$-", "−$")

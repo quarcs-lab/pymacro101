@@ -13,7 +13,7 @@ import pandas as pd
 
 from pymacro101 import _data
 from pymacro101._look import BLUE, FONT, INK, QUIET
-from pymacro101._words import capital, clean, show
+from pymacro101._words import capital, clean, figures, near, show, written
 
 RULE, LINE, TINT = "#191919", "#e8e8e8", "#eef4fc"
 ROWS = 12  # a longer table shows only some of its years
@@ -303,7 +303,7 @@ def _aligned(values, decimals: int | None = None, digits: int | None = None) -> 
     values = list(values)
     if any(isinstance(v, str) for v in values):
         return [v if isinstance(v, str) else show(_once(v, 2, digits) if abs(v) >= 1 else v) for v in values]
-    numbers = [clean(v) if digits is None else float(f"{v:.{digits}g}") for v in values if v == v]
+    numbers = [clean(v) if digits is None else figures(v, digits) for v in values if v == v]
     needed = max((len(show(v).partition(".")[2]) for v in numbers), default=0)
     largest = max((abs(v) for v in numbers), default=0)
     room = 2 if largest == 0 else max(0, min(6, 2 - int(np.floor(np.log10(largest)) if largest < 1 else 0)))
@@ -316,13 +316,18 @@ def _once(value: float, places: int, digits: int | None) -> float:
     if digits is None or not value or value != value:
         return value
     size = int(np.floor(np.log10(abs(value))))
-    return float(f"{value:.{digits}g}") if digits - 1 - size <= places else float(_round(value, places))
+    return figures(value, digits) if digits - 1 - size <= places else near(value, places)
 
 
 def _round(value: float, places: int) -> Decimal:
-    """The same rounding as in every sentence and graph: 1.125 becomes 1.13."""
-    found = Decimal(clean(value)).quantize(Decimal(1).scaleb(-places), ROUND_HALF_UP)
+    """The same rounding as in every sentence and graph: 1.125 becomes 1.13, and 18.65 becomes 18.7."""
+    found = written(value).quantize(Decimal(1).scaleb(-places), ROUND_HALF_UP)
     return found if found else abs(found)
+
+
+def rounded(t: pd.DataFrame, places: int) -> pd.DataFrame:
+    """All numbers of a table with so many decimals. The rounding of pandas would turn 18.85 into 18.8."""
+    return t.apply(lambda c: c if _is_text(c) else c.map(lambda v: near(v, places)))
 
 
 def _name(i: object) -> str:

@@ -16,6 +16,28 @@ def clean(value: float) -> float:
     return 0.0 if abs(number) < 1e-14 else number
 
 
+def written(value: float) -> Decimal:
+    """The number as a person writes it. A computer keeps 18.65 as 18.649999999999998, and this must not decide how it is rounded."""
+    return Decimal(repr(clean(value)))
+
+
+def near(value: float, places: int = 0) -> float:
+    """The one rule for sentences, labels, and tables: a number exactly half way goes away from zero, as students learn it.
+
+    18.85 becomes 18.9, 18.65 becomes 18.7, and −18.85 becomes −18.9.
+    """
+    if not abs(value) < 1e15:  # so large, or no number at all
+        return value
+    return float(written(value).quantize(Decimal(1).scaleb(-places), ROUND_HALF_UP)) + 0.0
+
+
+def figures(value: float, digits: int) -> float:
+    """The same rule for a number with so many digits: 1,234.5 becomes 1,235 with four of them."""
+    if not math.isfinite(value):
+        return value
+    return float(Context(prec=digits, rounding=ROUND_HALF_UP).plus(written(value))) + 0.0
+
+
 def stored(value: float, places: int = 2) -> float:
     """A number for the table of a graph, short, and safe to round again.
 
@@ -26,7 +48,7 @@ def stored(value: float, places: int = 2) -> float:
     if exact != exact:
         return exact
     for n in range(places, 12):
-        short = f"{Decimal(exact).quantize(Decimal(1).scaleb(-n), ROUND_HALF_UP):f}".rstrip("0")
+        short = f"{written(exact).quantize(Decimal(1).scaleb(-n), ROUND_HALF_UP):f}".rstrip("0")
         if clean(short) == exact or short[-1] not in ".5":
             return clean(short)
     return exact
@@ -55,7 +77,7 @@ def show(value: object, places: int | None = None) -> str:
     number = clean(value)  # type: ignore[arg-type]
     if number != number:
         return ""
-    exact = Decimal(number)  # 1.125 becomes 1.13, as students learn it
+    exact = written(number)  # 1.125 becomes 1.13, as students learn it
     if places is not None:
         return f"{exact.quantize(Decimal(1).scaleb(-places), ROUND_HALF_UP):,}".replace("-", "−")
     if abs(number) >= 1:

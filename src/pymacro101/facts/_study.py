@@ -12,7 +12,8 @@ import pandas as pd
 
 from pymacro101._live import Graph
 from pymacro101._model import no_such_command
-from pymacro101._table import Table, _round
+from pymacro101._table import Table
+from pymacro101._words import near
 from pymacro101.facts._words import show, suggest
 
 COMMANDS = ["plot", "table", "sources"]
@@ -98,7 +99,7 @@ class Study:
 
 def rounded(value: float, places: int = 1) -> float:
     """17.95 becomes 18.0, as in every table and sentence of the library."""
-    return float("nan") if value != value else float(_round(float(value), places))
+    return near(float(value), places)
 
 
 def said(value: float, places: int = 1) -> str:

@@ -10,6 +10,7 @@ import pandas as pd
 from pymacro101._live import Graph
 from pymacro101._look import ALONG, BLUE, INK, axis
 from pymacro101._table import Table
+from pymacro101._words import figures, near
 from pymacro101.facts._ask import What, asked, when, who, year_of, years_of
 from pymacro101.facts._core import Facts, digits, once
 from pymacro101.facts._countries import listed
@@ -25,7 +26,7 @@ from pymacro101.facts._words import capital, clean, named, small_start, the
 def amount(w: What, v: float) -> str:
     """A number of this variable inside a sentence."""
     if w.money:
-        return f"${v:,.0f}"
+        return f"${near(v):,.0f}"
     text = said(v, 2 if 0 < abs(v) < 1 else 1)
     if w.unit == "percentage points":
         return text + (" point" if text in ("1", "−1") else " points")
@@ -106,7 +107,7 @@ class Years(Facts):
         b = self.slopes[i]
         if b is None:
             return ""
-        size = digits(float(f"{abs(b[0]):.2g}"))
+        size = figures(abs(b[0]), 2)
         return f"{capital(the(i))}: where {named(self.x.name)} is 1 point higher, {named(self.y.name)} is on average {size:g} points {'higher' if b[0] >= 0 else 'lower'}."
 
     def _said(self) -> str:

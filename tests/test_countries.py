@@ -337,6 +337,22 @@ def test_the_sentence_about_spending_rounds_only_once(year):
                 assert float(told) == abs(table[column]), (name, column)
 
 
+@pytest.mark.parametrize("call", ["trade", "balance"])
+def test_the_sentence_and_the_table_agree_on_exact_halves(call):
+    """Exports of 18.85 percent are 18.9 in both. The table once said 18.8."""
+    first, second = {"trade": ("exports", "imports"), "balance": ("saving", "investment")}[call]
+    make, checked = getattr(pm, call), 0
+    graph = make(country="Japan").plot("path")
+    for name in [i["name"] for i in graph._picture.places["list"]][::4]:
+        table = make(country=name).data
+        for year in table.index[::5]:
+            text = at(graph, name, int(year) - graph._picture.clock["zero"]).text
+            told = re.search(r"sold ([\d.]+) percent of its GDP to other countries and bought ([\d.]+)" if call == "trade" else r"saved (−?[\d.]+) percent of its GDP and invested ([\d.]+)", text)  # fmt: skip
+            assert [float(i.replace("−", "-")) for i in told.groups()] == [table[first][year], table[second][year]], (name, year)
+            checked += 1
+    assert checked > 300
+
+
 def test_the_years_that_count_as_bad_come_from_the_full_numbers():
     grew, gap = _cycles()
     graph = pm.cycle().plot("shock")

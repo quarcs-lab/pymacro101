@@ -11,7 +11,8 @@ from pymacro101._live import CLOCK, NAME, THE_NAME, Graph, calc, if_positive, pi
 from pymacro101._look import ALONG, BLUE, GAP, INK, QUIET, SHIFT, axis
 from pymacro101._model import Model, Result
 from pymacro101._say import tenth
-from pymacro101._words import clean, the
+from pymacro101._table import rounded
+from pymacro101._words import near, the
 from pymacro101.models._make import fast
 from pymacro101.models.countries import _cloud, _find
 
@@ -43,7 +44,7 @@ def _middles() -> pd.DataFrame:
 
 
 def _row(values, empty: float | None = None) -> list[float | None]:
-    return [empty if pd.isna(v) else clean(round(float(v), 1)) for v in values]
+    return [empty if pd.isna(v) else near(v, 1) for v in values]
 
 
 class RealDebt(Model):
@@ -63,7 +64,7 @@ class RealDebt(Model):
         if self.other:
             made[f"debt of {self.other}"] = d[self.other]
         made.index = pd.Index([str(i) for i in made.index], name="year")
-        return made.round(1)
+        return rounded(made, 1)
 
     def solve(self) -> Result:
         return Result(f"{self.name}: public debt in percent of output", self.data, self.plot)
@@ -208,13 +209,13 @@ def debt_world(country: str) -> Graph:
     middle = d.groupby("group").interest.median()
     likes = []  # the country with nearly the same debt and the most different bill
     for c in names:
-        near = d[(d.debt - d.debt[c]).abs() <= 6].drop(c)
-        far_one = (near.interest - d.interest[c]).abs().idxmax() if len(near) else ""
-        likes.append(f" {the(far_one)[0].upper() + the(far_one)[1:]} had nearly the same debt, {d.debt[far_one]:.0f} percent, and paid {d.interest[far_one]:.1f} percent." if far_one else "")  # fmt: skip
+        alike = d[(d.debt - d.debt[c]).abs() <= 6].drop(c)
+        far_one = (alike.interest - d.interest[c]).abs().idxmax() if len(alike) else ""
+        likes.append(f" {the(far_one)[0].upper() + the(far_one)[1:]} had nearly the same debt, {near(d.debt[far_one]):.0f} percent, and paid {near(d.interest[far_one], 1):.1f} percent." if far_one else "")  # fmt: skip
     told = words(
         "In 2022, the government of ", THE_NAME, " owed ", tenth(x), " percent of output, and interest took ", tenth(y), " percent of the revenue of the central government.",
         pick(turn, paper.table("alike", likes)),
-        f" In the middle of each group, this part was {middle['high']:.0f} percent in rich countries, {middle['middle']:.0f} in middle-income countries, and {middle['low']:.0f} in poor countries.",
+        f" In the middle of each group, this part was {near(middle['high']):.0f} percent in rich countries, {near(middle['middle']):.0f} in middle-income countries, and {near(middle['low']):.0f} in poor countries.",
     )  # fmt: skip
     still = "Where are the green points, and where are the orange ones? Find two countries with the same debt and very different bills."  # fmt: skip
     outside = f"{far} {'country is' if far == 1 else 'countries are'} outside the picture. " if far else ""

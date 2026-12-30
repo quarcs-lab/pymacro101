@@ -9,8 +9,9 @@ import sys
 import pandas as pd
 
 from pymacro101._table import Table
+from pymacro101._words import figures, show
 from pymacro101.facts._study import Study, said
-from pymacro101.facts._words import clean, show, suggest
+from pymacro101.facts._words import suggest
 
 NO_MODEL = {
     "simulate": "Data have already happened, so there is nothing to simulate", "predict": "A prediction needs a model", "check": "There is no equation of yours to check here",
@@ -20,7 +21,7 @@ NO_MODEL = {
 
 def digits(v: float) -> float:
     """Four digits, as in every table."""
-    return float("nan") if pd.isna(v) else clean(float(f"{float(v):.4g}"))
+    return float("nan") if pd.isna(v) else figures(float(v), 4)
 
 
 def fine(v: float) -> str:
@@ -28,7 +29,7 @@ def fine(v: float) -> str:
     text = said(v)
     if v == v and v != 0 and abs(v) < 0.0005:
         return "almost 0"
-    return text if v != v or v == 0 or abs(v) >= 0.95 or text != "0" and abs(v) >= 0.1 else show(float(f"{v:.2g}")).replace("-", "−")
+    return text if v != v or v == 0 or abs(v) >= 0.95 or text != "0" and abs(v) >= 0.1 else show(figures(v, 2)).replace("-", "−")
 
 
 def once(*notes: str) -> str:

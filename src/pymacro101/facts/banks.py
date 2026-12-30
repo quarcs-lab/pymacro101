@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pandas as pd
 
+from pymacro101._words import near
 from pymacro101.facts._ask import What, time_of, who
 from pymacro101.facts._core import Facts
 from pymacro101.facts._files import BANKS, BANKS_YEARLY
@@ -79,7 +80,7 @@ def central_bank_rate_cuts(countries=None, *, country=None, since=None, until=No
     made = Bars("central_bank_rate_cuts", typed, frame, whats, usual, f"{shown[0]} to {shown[1]}", source=source, inside=f"from {shown[0]} to {shown[1]}", topic="cuts of central bank rates", story="Which central banks could cut the most: the ones with a high rate, or the ones with a rate near zero?", story_year="Which central banks could cut the most: the ones with a high rate, or the ones with a rate near zero?")
     cut = (frame.before - frame.lowest)[names]
     if len(cut) > 1:
-        made.text += f" {int((cut > 0).sum())} of {len(cut)} central banks lowered their rate, by {cut.median():.1f} points in the middle."
+        made.text += f" {int((cut > 0).sum())} of {len(cut)} central banks lowered their rate, by {near(cut.median(), 1):.1f} points in the middle."
     else:
         made.text = f"{capital(the(names[0]))}: {said(frame.before[names[0]], 2)} percent in {shown[0]}, and at the lowest {said(frame.lowest[names[0]], 2)} percent until {shown[1]}."
     return made

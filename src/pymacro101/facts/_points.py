@@ -8,6 +8,7 @@ import pandas as pd
 from pymacro101._live import NAME, Graph, pick, words
 from pymacro101._look import ALONG, BLUE, GRAY, INK, axis
 from pymacro101._table import Table
+from pymacro101._words import figures, near
 from pymacro101.facts._ask import What, who
 from pymacro101.facts._core import Facts, digits, once
 from pymacro101.facts._countries import find, listed, world
@@ -74,7 +75,7 @@ class Points(Facts):
 
     def _number(self, w: What, v: float) -> str:
         if w.money:
-            return f"${v:,.0f}"
+            return f"${near(v):,.0f}"
         return said(v, 2 if 0 < abs(v) < 1 and w.unit.startswith("for ") else 1) + (" percent" if w.unit.startswith("percent") and w.unit != "percentage points" else " points" if w.unit.startswith(("percentage points", "points")) else "" if " for " not in f" {w.unit}" else f" {w.unit}")
 
     def _pair(self, i: object) -> str:
@@ -90,10 +91,7 @@ class Points(Facts):
         where = "Where" if not self.years_of else "In years in which"
         verb = "are" if many(self.x.short) else "is"
         step = f"{verb} twice as {'many' if many(self.x.short) else 'large'}" if self.log[0] else f"{verb} 1 point higher"
-        if self.log[1]:
-            size = f"{said(100 * (2 ** abs(b) - 1))} percent"
-        else:
-            size = f"{digits(float(f'{abs(b):.2g}')):g} points"
+        size = f"{said(100 * (2 ** abs(b) - 1))} percent" if self.log[1] else f"{figures(abs(b), 2):g} points"
         return f"{where} {named(self.x.short)} {step}, {named(self.y.short)} is on average {size} {'higher' if b >= 0 else 'lower'}."
 
     def _said(self) -> str:

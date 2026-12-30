@@ -12,7 +12,7 @@ from pymacro101._live import CLOCK, NAME, THE_NAME, Graph, calc, if_positive, le
 from pymacro101._look import ALONG, BLUE, QUIET, axis
 from pymacro101._model import Model, Result
 from pymacro101._say import tenth
-from pymacro101._words import clean, stored, the
+from pymacro101._words import clean, near, stored, the
 from pymacro101.models._make import fast
 from pymacro101.models.countries import _cloud, _find, currency_world
 
@@ -56,7 +56,7 @@ class RealCurrency(Model):
             if c:
                 end = "" if c == self.country else f" of {c}"
                 made["price of a dollar" + end] = dollar[c]
-                made["price level" + end] = prices[c].round(1)
+                made["price level" + end] = prices[c].map(lambda v: near(v, 1))
         made = pd.DataFrame(made)
         made.index = pd.Index([str(i) for i in made.index], name="year")
         return made.dropna()

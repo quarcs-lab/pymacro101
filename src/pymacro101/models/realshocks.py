@@ -10,7 +10,7 @@ from pymacro101._data import BANK, PENN, RATES, READ, data
 from pymacro101._live import CLOCK, NAME, THE_NAME, Graph, calc, if_positive, pick, words
 from pymacro101._look import ALONG, BLUE, GRAY, INK, QUIET, axis
 from pymacro101._say import tenth
-from pymacro101._words import clean
+from pymacro101._words import stored
 from pymacro101.models.countries import SMALL_COUNTRIES, _banks, _cloud, _cycles, _find
 from pymacro101.models.realprices import CALM
 
@@ -40,7 +40,7 @@ def shocks_world(country: str) -> Graph:
     _, d, places = _cloud(me, names, {}, SHOWN - years[0])
 
     def rows(t: pd.DataFrame, empty: float | None) -> list[list[float | None]]:
-        return [[empty if pd.isna(v) else clean(round(float(v), 2)) for v in t.loc[y]] for y in years]
+        return [[empty if pd.isna(v) else stored(v) for v in t.loc[y]] for y in years]
 
     turn = d.now("me")
     known = [[int(pd.notna(a) and pd.notna(b)) for a, b in zip(x.loc[y], p.loc[y], strict=True)] for y in years]
@@ -59,7 +59,7 @@ def shocks_world(country: str) -> Graph:
             "hovertemplate": "<b>%{text}</b><br>change of the gap: %{x:.1f} points<br>change of inflation: %{y:.1f} points<extra></extra>",
         }
     )  # fmt: skip
-    middle = [[clean(round(float(t.loc[y].median()), 2)) for y in years] for t in (x, p)]
+    middle = [[stored(t.loc[y].median()) for y in years] for t in (x, p)]
     d.dot(*(pick(CLOCK, i) for i in middle), "", color=INK, symbol="diamond", hover=words("the middle of all countries<br>change of the gap: ", pick(CLOCK, middle[0]), " points<br>change of inflation: ", pick(CLOCK, middle[1]), " points"))  # fmt: skip
     d.dot(*mine, "", color=BLUE, visible=if_positive(here, True, False), hover=words("<b>", NAME, "</b><br>change of the gap: ", tenth(mine[0]), " points<br>change of inflation: ", tenth(mine[1]), " points"))  # fmt: skip
     d.data[-1]["marker"]["size"] = 13
@@ -130,7 +130,7 @@ def bank_rule(country: str) -> Graph:
     turn, m, target, r = (paper.now(i) for i in ("me", *letters))
 
     def table(name: str, t: pd.DataFrame, empty: float | None = 0.0) -> dict:
-        return pick(turn, paper.table(name, [[empty if not ok else clean(round(float(v), 2)) for v, ok in zip(t[c], ready[c], strict=True)] for c in names]))  # fmt: skip
+        return pick(turn, paper.table(name, [[empty if not ok else stored(v) for v, ok in zip(t[c], ready[c], strict=True)] for c in names]))  # fmt: skip
 
     def asks(now: dict, before: dict) -> dict:
         """r + past π + m (π − target)"""
@@ -152,7 +152,7 @@ def bank_rule(country: str) -> Graph:
                 turn,
                 paper.table(
                     f"near {i}",
-                    [[clean(round(float(t[c].iloc[k]), 2)) for k in row] for c, row in zip(names, near, strict=True)],
+                    [[stored(t[c].iloc[k]) for k in row] for c, row in zip(names, near, strict=True)],
                 ),
             )
             for i, t in (("prices", prices), ("past", past))
@@ -180,7 +180,7 @@ def bank_rule(country: str) -> Graph:
     every = tuple(t.loc[years] for t in every)
     whole = every[0].notna() & every[1].notna() & every[2].notna()
     space, rose = (
-        [[clean(round(float(v), 2)) for v in row] for row in t.where(whole, empty).to_numpy()]
+        [[stored(v) for v in row] for row in t.where(whole, empty).to_numpy()]
         for t, empty in ((every[2] - every[0], -1000.0), (every[1], 0.0))
     )
     all_ = asks(pick(CLOCK, paper.table("all prices", rose)), pick(CLOCK, paper.table("space", space)))
@@ -214,4 +214,4 @@ def bank_rule(country: str) -> Graph:
 
 def rows_of(t: pd.DataFrame, ready: pd.DataFrame, names: list[str]) -> list[list[float | None]]:
     """One list for each country, with nothing where a year has no number."""
-    return [[clean(round(float(v), 2)) if ok else None for v, ok in zip(t[c], ready[c], strict=True)] for c in names]
+    return [[stored(v) if ok else None for v, ok in zip(t[c], ready[c], strict=True)] for c in names]

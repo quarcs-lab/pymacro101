@@ -27,7 +27,7 @@ from pymacro101._live import CLOCK, NAME, THE_NAME, Graph, calc, if_positive, le
 from pymacro101._look import ALONG, BLUE, GAP, GRAY, GUESS, INK, QUIET, SHIFT, axis
 from pymacro101._model import Model, Result
 from pymacro101._say import goes, minus, tenth
-from pymacro101._words import capital, clean, show, the
+from pymacro101._words import capital, clean, show, stored, the
 from pymacro101.models._make import fast
 
 LAST = 2023  # the last year with data for most countries
@@ -115,7 +115,7 @@ def _named(names: list[str], xs: list[pd.Series], ys: list[pd.Series], ends: tup
 
 
 def _lists(tables: list[pd.Series]) -> list[list[float]]:
-    return [[clean(round(v, 2)) for v in t] for t in tables]
+    return [[stored(v) for v in t] for t in tables]
 
 
 def _distance(ys: object, line: object, n: int) -> dict:
@@ -774,8 +774,8 @@ def ideas_world(country: str) -> Graph:
     names = list(t.country)
     me = _find(country, names, "researchers")
     _, d, places = _cloud(me, names, {}, 0)
-    xs = d.table("x", [round(v, 2) for v in t.researchers])
-    money, speed = d.table("income", t.income.astype(int).tolist()), d.table("growth", [round(v, 2) for v in t.growth])
+    xs = d.table("x", [stored(v) for v in t.researchers])
+    money, speed = d.table("income", t.income.astype(int).tolist()), d.table("growth", [stored(v) for v in t.growth])
     ends = [0, 10]
     for y, panel in ((np.log2(t.income), ""), (t.growth, "2")):
         rule = np.polyfit(t.researchers, y, 1)
@@ -1161,7 +1161,7 @@ def one_shock(country: str) -> Graph:
     me = _find(country, names, "output", SMALL_COUNTRIES)
     _, d, places = _cloud(me, names, {}, years.index(2020))
     xs, ys = (
-        pick(CLOCK, d.table(i, [[clean(round(v, 3)) for v in t.loc[y]] for y in t.index]))
+        pick(CLOCK, d.table(i, [[stored(v) for v in t.loc[y]] for y in t.index]))
         for i, t in (("growth", grew), ("gap", gap))
     )
     (low, high), (deep, top) = (-15, 15), (-15, 12)
@@ -1323,7 +1323,7 @@ class RealBasket(Model):
     def _draw_path(self) -> Graph:
         d = Drawing(self)
         d.shift = ["inflation"]
-        every, last = self._prices().round(1), LAST + 1
+        every, last = self._prices().map(lambda v: stored(v, 1)), LAST + 1
         names, years = list(every.columns), [int(t) for t in every.index]
         me = d.now("me")
         if self.other:
@@ -1594,9 +1594,9 @@ def rates_countries(country: str) -> Graph:
         high = one.real > one.real.median()
         pad = 0.06 * (one.real.max() - one.real.min())
         rows.append(
-            {"years": [str(t) for t in one.year], "x": one.real.round(2).tolist(), "y": one.investment.round(2).tolist()}
-            | {"color": [ALONG if i else BLUE for i in high], "middle": round(float(one.real.median()), 2)}
-            | {"up": round(float(one.investment[high].mean()), 2), "down": round(float(one.investment[~high].mean()), 2)}
+            {"years": [str(t) for t in one.year], "x": [stored(v) for v in one.real], "y": [stored(v) for v in one.investment]}
+            | {"color": [ALONG if i else BLUE for i in high], "middle": stored(one.real.median())}
+            | {"up": stored(one.investment[high].mean()), "down": stored(one.investment[~high].mean())}
             | {"low": round(float(one.real.min() - pad), 1), "top": round(float(one.real.max() + pad), 1)}
             | {"span": f"{one.year.min()} to {one.year.max()}", "gap": float(one.investment[high].mean() - one.investment[~high].mean())}
         )  # fmt: skip
@@ -1704,11 +1704,11 @@ class RealPolicy(Model):
         me = paper.now("me")
 
         def rows(table: pd.DataFrame) -> list[list[float | None]]:
-            return [[None if pd.isna(v) else clean(round(float(v), 2)) for v in table[c]] for c in names]
+            return [[None if pd.isna(v) else stored(v) for v in table[c]] for c in names]
 
         both = rate.notna() & prices.notna()
         shown = pick(me, paper.table("rate", rows(rate))), pick(me, paper.table("prices", rows(prices)))
-        full = [pick(me, paper.table(i, [[clean(round(float(v), 2)) for v in t[c].fillna(0)] for c in names])) for i, t in (("rate here", rate), ("prices here", prices))]  # fmt: skip
+        full = [pick(me, paper.table(i, [[stored(v) for v in t[c].fillna(0)] for c in names])) for i, t in (("rate here", rate), ("prices here", prices))]  # fmt: skip
         known = pick(CLOCK, pick(me, paper.table("known", [[int(v) for v in both[c]] for c in names])))
         i, up = (pick(CLOCK, t) for t in full)
         tops = [max(rate[c].max(), prices[c].max()) for c in names]
@@ -1720,7 +1720,7 @@ class RealPolicy(Model):
         low = pick(me, [round(1.25 * min(t, theirs.min() if self.other else 0) - 0.3, 1) for t in lows])
         paper.data.append({"type": "bar", "x": list(BAD), "base": low, "y": [calc("-", high, low)] * len(BAD), "width": 1, "marker": {"color": "#e9e9e9"}, "hoverinfo": "skip"})  # fmt: skip
         if self.other:
-            theirs = [None if pd.isna(v) else clean(round(float(v), 2)) for v in theirs]
+            theirs = [None if pd.isna(v) else stored(v) for v in theirs]
             paper.line(years, theirs, INK, f"{self.other}, December %{{x}}<br>%{{y:.2f}} percent", width=2.2)
         paper.line(years, shown[1], ALONG, "%{x}<br>inflation: %{y:.1f} percent", width=2, dash="dot")
         paper.line(years, shown[0], BLUE, "December %{x}<br>interest rate: %{y:.2f} percent")

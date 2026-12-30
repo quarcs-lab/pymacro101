@@ -156,7 +156,7 @@ def test_the_line_without_a_crisis_leaves_these_countries_out():
     assert facts["without a crisis in the same years"].tolist() == pytest.approx(ours[0])
     assert facts["with a crisis of banks"].tolist() == pytest.approx(ours[1])
     drawn = [list(line["y"]) for line in pm.economy().plot("world").figure.data if len(line["y"]) == 12]
-    assert [round(v, 2) for v in ours[0]] in drawn
+    assert any(line == pytest.approx(ours[0], abs=0.005) for line in drawn)
 
 
 def test_a_real_country_beside_the_island():

@@ -16,6 +16,22 @@ def clean(value: float) -> float:
     return 0.0 if abs(number) < 1e-14 else number
 
 
+def stored(value: float, places: int = 2) -> float:
+    """A number for the table of a graph, short, and safe to round again.
+
+    A graph keeps few decimals, so that its page stays small, and a sentence then rounds to one decimal. 1.7466 would
+    become 1.75, and then 1.8. So a number that is not exact never ends in 5, and never becomes a whole number: 1.747.
+    """
+    exact = clean(value)
+    if exact != exact:
+        return exact
+    for n in range(places, 12):
+        short = f"{Decimal(exact).quantize(Decimal(1).scaleb(-n), ROUND_HALF_UP):f}".rstrip("0")
+        if clean(short) == exact or short[-1] not in ".5":
+            return clean(short)
+    return exact
+
+
 def nice(value: float) -> float:
     """The round number just below: 12 becomes 10, and 7 becomes 5."""
     if not value > 0:

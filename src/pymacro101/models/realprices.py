@@ -11,7 +11,7 @@ from pymacro101._data import BANK, PENN, data, full_years
 from pymacro101._live import CLOCK, NAME, THE_NAME, Graph, calc, if_positive, level, pick, words
 from pymacro101._look import BLUE, GRAY, INK, QUIET, SHIFT, axis
 from pymacro101._say import minus, tenth
-from pymacro101._words import clean, the
+from pymacro101._words import clean, stored, the
 from pymacro101.models.countries import SMALL_COUNTRIES, _cloud, _cycles, _find
 
 NEWEST = 2024  # the last year of the inflation data
@@ -35,8 +35,8 @@ def inflation_wave(country: str, other: str | None = None, since: int | None = N
     me = _find(country, names, "prices", why)
     _, d, places = _cloud(me, names, {}, years.index(max(2022, since + 1)))
     turn, year = d.now("me"), calc("+", CLOCK, since)
-    low, middle, high = (np.round(rates.quantile(q, axis=1), 2).tolist() for q in (0.25, 0.5, 0.75))
-    mine = pick(turn, d.table("rates", [[clean(round(float(v), 2)) for v in rates[c]] for c in names]))
+    low, middle, high = ([stored(v) for v in rates.quantile(q, axis=1)] for q in (0.25, 0.5, 0.75))
+    mine = pick(turn, d.table("rates", [[stored(v) for v in rates[c]] for c in names]))
     d.data.append(
         {
             "type": "scatter",
@@ -53,7 +53,7 @@ def inflation_wave(country: str, other: str | None = None, since: int | None = N
     theirs = None
     if other is not None:
         theirs = _find(other, names, "prices", why)
-        d.line(years, rates[theirs].round(2).tolist(), SHIFT, f"{theirs}, %{{x}}<br>inflation: %{{y:.1f}} percent", width=2.2)  # fmt: skip
+        d.line(years, [stored(v) for v in rates[theirs]], SHIFT, f"{theirs}, %{{x}}<br>inflation: %{{y:.1f}} percent", width=2.2)  # fmt: skip
     d.line(years, mine, BLUE, words(NAME, ", %{x}<br>inflation: %{y:.1f} percent"))
     here = pick(CLOCK, mine)
     d.dot(year, pick(CLOCK, middle), color=INK, hover=words("the country in the middle: ", pick(CLOCK, middle), " percent"))  # fmt: skip
@@ -76,7 +76,7 @@ def inflation_wave(country: str, other: str | None = None, since: int | None = N
     first = words("In ", pick(CLOCK, [str(t) for t in years]), ", prices rose by ", tenth(here), " percent in ", THE_NAME)  # fmt: skip
     if theirs:
         first = words(
-            first, ", by ", tenth(pick(CLOCK, rates[theirs].round(2).tolist())), f" percent in {the(theirs)},"
+            first, ", by ", tenth(pick(CLOCK, [stored(v) for v in rates[theirs]])), f" percent in {the(theirs)},"
         )
     first = words(
         first, " and by ", tenth(pick(CLOCK, middle)), " percent in the country in the middle.",
@@ -123,7 +123,7 @@ def prices_line(country: str) -> Graph:
     slopes = {c: float(np.polyfit(p.x, p.change, 1)[0]) for c, p in points.items()}
     order = sorted(names, key=lambda c: slopes[c])
     xs, ys, years = (
-        pick(turn, d.table(i, [[clean(round(float(v), 2)) for v in values(p)] for p in points.values()]))
+        pick(turn, d.table(i, [[stored(v) for v in values(p)] for p in points.values()]))
         for i, values in (("gap", lambda p: p.x), ("change", lambda p: p.change), ("year", lambda p: p.index))
     )
     wide, tall = ([float(np.ceil(1.12 * p[i].abs().max())) for p in points.values()] for i in ("x", "change"))

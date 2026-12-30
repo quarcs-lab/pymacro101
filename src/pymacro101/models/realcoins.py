@@ -12,7 +12,7 @@ from pymacro101._live import CLOCK, NAME, THE_NAME, Graph, calc, if_positive, le
 from pymacro101._look import ALONG, BLUE, QUIET, axis
 from pymacro101._model import Model, Result
 from pymacro101._say import tenth
-from pymacro101._words import clean, the
+from pymacro101._words import clean, stored, the
 from pymacro101.models._make import fast
 from pymacro101.models.countries import _cloud, _find, currency_world
 
@@ -217,8 +217,8 @@ def _level(real: RealCurrency) -> Graph:
     d, places, names, _, prices, _ = _start(real, {})
     years = list(range(FIRST, LAST + 1))
     me, begins = d.now("me"), _begins(prices, names)
-    rows = [[None if pd.isna(v) else clean(round(float(v), 1)) for v in prices[c].reindex(years)] for c in names]
-    whole = [[clean(round(float(v), 1)) for v in prices[c].reindex(years).bfill()] for c in names]
+    rows = [[None if pd.isna(v) else stored(v, 1) for v in prices[c].reindex(years)] for c in names]
+    whole = [[stored(v, 1) for v in prices[c].reindex(years).bfill()] for c in names]
     mine, full = pick(me, d.table("prices", rows)), pick(me, d.table("prices here", whole))
     most = [max(v for v in row if v is not None) for row in rows]
     shown, at_year = [(mine, full, BLUE, NAME)], calc("+", CLOCK, FIRST)

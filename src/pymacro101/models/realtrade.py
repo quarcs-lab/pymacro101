@@ -11,7 +11,7 @@ from pymacro101._live import CLOCK, NAME, THE_NAME, Graph, calc, if_positive, pi
 from pymacro101._look import ALONG, BLUE, INK, SHIFT, axis
 from pymacro101._model import Model, Result
 from pymacro101._say import tenth
-from pymacro101._words import clean, the
+from pymacro101._words import stored, the
 from pymacro101.models._make import fast
 from pymacro101.models.countries import _cloud, _find, _points
 
@@ -32,7 +32,7 @@ def _columns(what: str) -> pd.DataFrame:
 
 
 def _row(values) -> list[float | None]:
-    return [None if pd.isna(v) else clean(round(float(v), 2)) for v in values]
+    return [None if pd.isna(v) else stored(v) for v in values]
 
 
 class _Real(Model):

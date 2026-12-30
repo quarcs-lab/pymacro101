@@ -7,6 +7,8 @@ import numpy as np
 import pytest
 
 import pymacro101 as pm
+from pymacro101.facts import currencies
+from pymacro101.models import realcrisis
 
 TYPED = """
     s = 0.2, m = 1/2, e = 0, past π = 2, K = 1077, potential Y = 700
@@ -135,6 +137,26 @@ def test_crises_of_banks_have_a_source_and_leave_out_what_is_missing_there():
     assert (table["start"] <= table["end"]).all() and table["end"].max() <= 2017
     text = pm.economy().plot("world", country="Mexico").text
     assert "62 of the 114 crises" in text and "6.1 percent below" in text
+
+
+@pytest.mark.parametrize("place", [realcrisis, currencies])
+def test_the_countries_without_a_list_of_crises_have_the_names_of_the_data(place):
+    """A name that the data no longer have leaves nobody out, and the graph changes without a word."""
+    names = set(pm.data("penn").country)
+    assert set(place.WITHOUT) <= names, f"not in the data: {set(place.WITHOUT) - names}"
+    assert not set(place.WITHOUT) & set(pm.data("bank crises").country)
+
+
+def test_the_line_without_a_crisis_leaves_these_countries_out():
+    hit, others = realcrisis._after()
+    assert not set(realcrisis.WITHOUT) & set(realcrisis._distances().index.get_level_values("country"))
+    assert len(hit) == 114 and others[10].median() == near(2.42) and hit[10].median() == near(-4.93)
+    ours = [others.median().tolist(), hit.median().tolist()]
+    facts = pm.facts.output_after_bank_crises().data  # the same question, calculated in another place of the library
+    assert facts["without a crisis in the same years"].tolist() == pytest.approx(ours[0])
+    assert facts["with a crisis of banks"].tolist() == pytest.approx(ours[1])
+    drawn = [list(line["y"]) for line in pm.economy().plot("world").figure.data if len(line["y"]) == 12]
+    assert any(line == pytest.approx(ours[0], abs=0.005) for line in drawn)
 
 
 def test_a_real_country_beside_the_island():

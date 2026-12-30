@@ -13,12 +13,14 @@ from pymacro101._live import NAME, THE_NAME, Graph, calc, if_positive, level, pi
 from pymacro101._look import ALONG, BLUE, GRAY, INK, axis
 from pymacro101._model import Model, Result
 from pymacro101._say import minus, tenth
-from pymacro101._words import clean, the, typed
+from pymacro101._table import rounded
+from pymacro101._words import stored, the, typed
 from pymacro101.models._make import fast
 from pymacro101.models.countries import _cloud, _cycles, _find
 
 BEFORE, AFTER, PEOPLE = 10, 10, 1.0  # years around a crisis, and millions of people in 2000
-WITHOUT = ("Romania", "D.R. of the Congo")  # the World Bank shows no crisis for them, and its source has some
+# the World Bank shows no crisis for these two, and its source has some
+WITHOUT = ("Romania", "Democratic Republic of the Congo")
 PLACES = list(range(10, 91, 5))  # from the unlucky countries to the lucky ones
 FIRST, LAST, NEWEST = 1981, 2023, 2024
 SHOWN, SCORED = 6, 3  # years of the simulation, and the years that the words compare
@@ -76,10 +78,10 @@ def crises_world(country: str) -> Graph:
     years, spot = list(range(-1, AFTER + 1)), calc("/", calc("-", d.now("place"), PLACES[0]), 5)
 
     def lines(t: pd.DataFrame) -> list[list[float]]:
-        return [[round(float(v), 2) for v in np.percentile(t, p, axis=0)] for p in PLACES]
+        return [[stored(v) for v in np.percentile(t, p, axis=0)] for p in PLACES]
 
-    line, calm = pick(spot, lines(hit)), [round(float(v), 2) for v in others.median()]
-    mine = pick(d.now("me"), d.table("one", [[round(float(v), 2) for v in row] for row in hit.to_numpy()]))
+    line, calm = pick(spot, lines(hit)), [stored(v) for v in others.median()]
+    mine = pick(d.now("me"), d.table("one", [[stored(v) for v in row] for row in hit.to_numpy()]))
     d.line([-1, AFTER], [0, 0], INK, "", width=1.2, dash="dot")
     d.line(years, calm, GRAY, "no crisis of banks<br>year %{x}: %{y:.1f} percent", width=2.4)
     d.line(years, mine, BLUE, words(NAME, "<br>year %{x}: %{y:.1f} percent"), width=1.8)
@@ -171,7 +173,7 @@ class RealEconomy(Model):
     @property
     def data(self) -> pd.DataFrame:
         gaps, rates = _facts()
-        made = pd.DataFrame({"output gap": gaps[self.country], "inflation": rates[self.country]}).round(1)
+        made = rounded(pd.DataFrame({"output gap": gaps[self.country], "inflation": rates[self.country]}), 1)
         made.index = pd.Index([str(i) for i in made.index], name="year")
         return made.dropna()
 
@@ -251,8 +253,8 @@ def _beside(real: RealEconomy) -> Graph:
     panels = (("", gaps, "x", 0, "Output gap, x (percent)"), ("2", rates, "π", 1, "Inflation, π (percent)"))
     for panel, table, letter, k, title in panels:
         values = table.reindex(years)
-        seen = [[None if pd.isna(n) else clean(round(float(n), 2)) for n in values[c]] for c in names]
-        full = [[clean(round(float(n), 2)) for n in values[c].bfill().ffill()] for c in names]
+        seen = [[None if pd.isna(n) else stored(n) for n in values[c]] for c in names]
+        full = [[stored(n, 4) for n in values[c].bfill().ffill()] for c in names]
         row, whole = pick(me, d.table(f"seen {letter}", seen)), pick(me, d.table(f"full {letter}", full))
         model_line = d.years(SHOWN, letter)
         d.line(years, row, INK, words(NAME, ", %{x}: %{y:.1f} percent"), panel=panel, mode="lines+markers", marker={"size": 6})  # fmt: skip

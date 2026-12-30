@@ -8,6 +8,7 @@ import pandas as pd
 from pymacro101._live import NAME, Graph, pick, words
 from pymacro101._look import ALONG, BLUE, GRAY, INK, axis
 from pymacro101._table import Table
+from pymacro101._words import figures, near
 from pymacro101.facts._ask import What, who
 from pymacro101.facts._core import Facts, digits, once
 from pymacro101.facts._countries import find, listed, world
@@ -27,11 +28,11 @@ class Points(Facts):
     graphs = {"points": "_draw"}
     tables = {"points": "_points_table"}
 
-    def __init__(self, function: str, typed: dict, points: pd.DataFrame, x: What, y: What, *, usual: list[str], when: str = "", years_of: str = "", log: tuple[bool, bool] = (False, False), topic: str = "", story: str = "", source: str = "", note: str = "", below: str = "", line: bool = True, equal: bool = False, meaning: tuple[str, str] = ("", "")):
-        """years_of: the country whose years are the points. log: ratio scales for x and for y."""
+    def __init__(self, function: str, typed: dict, points: pd.DataFrame, x: What, y: What, *, usual: list[str], when: str = "", years_of: str = "", log: tuple[bool, bool] = (False, False), topic: str = "", story: str = "", source: str = "", note: str = "", below: str = "", line: bool = True, equal: bool = False, meaning: tuple[str, str] = ("", ""), also: dict[str, str] | None = None):
+        """also: one more sentence about a country. years_of: the country whose years are the points. log: ratio scales for x and for y."""
         self.function, self.typed, self.x, self.y, self.when, self.years_of, self.log = function, typed, x, y, when, years_of, log
         self.topic, self.story, self.source, self.note, self.usual, self.equal = topic, story, source, note, usual, equal
-        self.below = f"{below} " if below else ""
+        self.below, self.also = f"{below} " if below else "", also or {}
         self.same = meaning[0] or "both numbers are equal"  # what the line of equal numbers means
         self.above = meaning[1]  # what a point above this line means
         t = points.rename(columns={x.column: "x", y.column: "y"})[["x", "y"]].replace([np.inf, -np.inf], np.nan)
@@ -74,7 +75,7 @@ class Points(Facts):
 
     def _number(self, w: What, v: float) -> str:
         if w.money:
-            return f"${v:,.0f}"
+            return f"${near(v):,.0f}"
         return said(v, 2 if 0 < abs(v) < 1 and w.unit.startswith("for ") else 1) + (" percent" if w.unit.startswith("percent") and w.unit != "percentage points" else " points" if w.unit.startswith(("percentage points", "points")) else "" if " for " not in f" {w.unit}" else f" {w.unit}")
 
     def _pair(self, i: object) -> str:
@@ -90,36 +91,34 @@ class Points(Facts):
         where = "Where" if not self.years_of else "In years in which"
         verb = "are" if many(self.x.short) else "is"
         step = f"{verb} twice as {'many' if many(self.x.short) else 'large'}" if self.log[0] else f"{verb} 1 point higher"
-        if self.log[1]:
-            size = f"{said(100 * (2 ** abs(b) - 1))} percent"
-        else:
-            size = f"{digits(float(f'{abs(b):.2g}')):g} points"
+        size = f"{said(100 * (2 ** abs(b) - 1))} percent" if self.log[1] else f"{figures(abs(b), 2):g} points"
         return f"{where} {named(self.x.short)} {step}, {named(self.y.short)} is on average {size} {'higher' if b >= 0 else 'lower'}."
 
     def _said(self) -> str:
         first = f"{self._count()}{', ' + self.when if self.when else ''}."
         mine = f"{capital(the(self.marked))}: {self._pair(self.marked)}." if self.marked else ""
+        also = self.also.get(self.marked, "")
         lost = f"Without data: {listed([the(i) for i in self.missing[:8]])}." if self.missing else ""
         up = int((self.points.y > self.points.x * (1 + 1e-9)).sum()) if self.equal else 0
         over = f"{up} of them lie above the line of equal numbers{f': {self.above}' if self.above else ''}." if self.equal else ""
         notes = "" if self.typed.get("data") is not None else once(self.x.note, self.y.note, *(f.note for f in dict.fromkeys((*self.x.files, *self.y.files))))
-        return once(first, self._slope_said(), over, mine, lost, self.note, notes, NO_CAUSE if self.slope else "")
+        return once(first, self._slope_said(), over, mine, also, lost, self.note, notes, NO_CAUSE if self.slope else "")
 
     def _sources(self) -> list[dict]:
         return [{"variable": w.short, "what it is": capital(w.name), "unit": w.unit, "years": self.when, "source": self.source} for w in (self.x, self.y)]
 
     def _points_table(self, every: int | None = None) -> Table:
-        t = self.points.map(digits).rename(columns={"x": self.x.short, "y": self.y.short})
+        t = self.points.rename(columns={"x": self.x.short, "y": self.y.short})
         t.index.name = "year" if self.years_of else "country"
         note = f"{capital(self.x.name)}: {self.x.unit}. {capital(self.y.name)}: {self.y.unit}. Data: {self.source}"
         if not self.years_of and every is None and len(t) > 12:
-            return Table(self.title, t.head(12), self.text, note=f"The first 12 of {len(t)} countries. With every=1, the table shows all of them. {note}")
-        return Table(self.title, t, self.text, every=every, note=note)
+            return Table(self.title, t.head(12), self.text, note=f"The first 12 of {len(t)} countries. With every=1, the table shows all of them. {note}", digits=4)
+        return Table(self.title, t, self.text, every=every, note=note, digits=4)
 
     def _beside(self, other: Facts) -> Table:
         a, b = self._names_of_two(other)
-        rows = {n: {"points": len(f.points), f"average of {self.x.short}": digits(f.points.x.mean()), f"average of {self.y.short}": digits(f.points.y.mean()), "slope of the line": digits(f.slope[0]) if f.slope else float("nan")} for n, f in ((a, self), (b, other))}
-        return Table(self.topic, pd.DataFrame(rows).T, note=f"Data: {self.source}")
+        rows = {n: {"points": len(f.points), f"average of {self.x.short}": f.points.x.mean(), f"average of {self.y.short}": f.points.y.mean(), "slope of the line": f.slope[0] if f.slope else float("nan")} for n, f in ((a, self), (b, other))}
+        return Table(self.topic, pd.DataFrame(rows).T, note=f"Data: {self.source}", digits=4)
 
     def _axis(self, w: What, at: np.ndarray, log: bool, up: bool = False) -> dict:
         room = 0.06 * float(np.ptp(at)) or 1.0
@@ -166,7 +165,7 @@ class Points(Facts):
             d.note(x, y, words("<b>", NAME, "</b>"), BLUE if not self.years_of else ALONG, yanchor="bottom", yshift=9)
         d.layout["xaxis"], d.layout["yaxis"] = self._axis(self.x, px, self.log[0]), self._axis(self.y, py, self.log[1], up=True)
         d.layout["margin"] |= {"r": 24}
-        each = [f"{capital(the(i)) if not self.years_of else i}: {self._pair(k)}." for i, k in zip(names, t.index, strict=True)]
+        each = [f"{capital(the(i)) if not self.years_of else i}: {self._pair(k)}.{' ' + self.also[i] if i in self.also else ''}" for i, k in zip(names, t.index, strict=True)]
         first = words(self._slope_said() + " " if self.slope else "", pick(me, d.table("each", each)))
         d.source = f"{self._count()}{', ' + self.when if self.when else ''}. {self.below}Data: {self.source}"
         return d.finish(self.title, d.story([], [], self.story, [], first), [], [], "", places=places, height=480)

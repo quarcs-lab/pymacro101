@@ -9,7 +9,7 @@ from pymacro101._live import Graph
 from pymacro101._look import INK
 from pymacro101._table import Table
 from pymacro101.facts._ask import What, asked
-from pymacro101.facts._core import Facts, digits, once
+from pymacro101.facts._core import Facts, once
 from pymacro101.facts._countries import listed
 from pymacro101.facts._lines import COLORS, Lines, short_unit
 from pymacro101.facts._paper import numbers, paper
@@ -76,22 +76,22 @@ class Panels(Facts):
 
     def _years_table(self, every: int | None = None) -> Table:
         one = next(iter(self.parts.values()))
-        t = self.data.map(digits)
+        t = self.data.copy()
         t.columns = [f"{i}: {k[:1].lower() + k[1:]}" for i, k in t.columns]
-        return Table(self.title, one._timed(t), self.text, every=every, note=one._note())
+        return Table(self.title, one._timed(t), self.text, every=every, note=one._note(), digits=4)
 
     def _countries_table(self) -> Table:
         rows = {(i, k): p.path[k].dropna() for i, p in self.parts.items() for k in p.path}
-        t = pd.DataFrame({f"{i}: {k[:1].lower() + k[1:]}": {"first": digits(s.iloc[0]), "last": digits(s.iloc[-1]), "average": digits(s.mean()), "smallest": digits(s.min()), "largest": digits(s.max())} for (i, k), s in rows.items() if len(s)}).T
-        return Table(self.title, t, note=f"{capital(self.unit)}. Data: {self.source}")
+        t = pd.DataFrame({f"{i}: {k[:1].lower() + k[1:]}": {"first": s.iloc[0], "last": s.iloc[-1], "average": s.mean(), "smallest": s.min(), "largest": s.max()} for (i, k), s in rows.items() if len(s)}).T
+        return Table(self.title, t, note=f"{capital(self.unit)}. Data: {self.source}", digits=4)
 
     def _beside(self, other: Facts) -> Table:
         a, b = self._names_of_two(other)
-        t = pd.DataFrame({f"average ({n})": f.data.mean().map(digits) for n, f in ((a, self), (b, other))}) if isinstance(other, Panels) else None
+        t = pd.DataFrame({f"average ({n})": f.data.mean() for n, f in ((a, self), (b, other))}) if isinstance(other, Panels) else None
         if t is None:
             raise ValueError("One of the two shows several countries, and the other one a single country or single years. Compare two answers of the same kind.")
         t.index = [f"{i}: {k[:1].lower() + k[1:]}" for i, k in t.index]
-        return Table(f"{self.title}: {a}, and {b}", t, note=f"{capital(self.unit)}. Data: {self.source}")
+        return Table(f"{self.title}: {a}, and {b}", t, note=f"{capital(self.unit)}. Data: {self.source}", digits=4)
 
     def _draw(self) -> Graph:
         d, _ = paper("one", ["one"])

@@ -7,8 +7,8 @@ from collections.abc import Callable
 import pandas as pd
 
 from pymacro101._table import Table
+from pymacro101._words import near
 from pymacro101.facts._ask import What, by_of
-from pymacro101.facts._core import digits
 from pymacro101.facts._countries import groups
 from pymacro101.facts._lines import FEWEST, Lines
 from pymacro101.facts._words import capital
@@ -80,7 +80,7 @@ class Shares(Lines):
             s = self.path[i].dropna()
             k = s.idxmax()
             front = "Of every 100 countries" if self.by is None else i
-            parts.append(f"{front}: {s.iloc[-1]:.0f} in {s.index[-1]}, and at most {s[k]:.0f} in {k}.".replace(f", and at most {s[k]:.0f} in {s.index[-1]}.", "."))
+            parts.append(f"{front}: {near(s.iloc[-1]):.0f} in {s.index[-1]}, and at most {near(s[k]):.0f} in {k}.".replace(f", and at most {near(s[k]):.0f} in {s.index[-1]}.", "."))
         n = self.many.sum(axis=1)
         parts.append(f"Not every country has data in every year: {n.iloc[0]} in {a}, and {n.iloc[-1]} in {b}." if n.nunique() > 1 else "All of them have data in every year.")
         parts.append(self.tested.note)
@@ -94,13 +94,13 @@ class Shares(Lines):
         for i in n[n > 0].index:
             s = rates[i].dropna()
             k = s.idxmin() if self.lowest else s.idxmax()
-            rows[i] = {"years": int(n[i]), "years with data": int(self.rates[i].notna().sum()), "first": str(s.index[0]), "last": str(s.index[-1]), self.worst: digits(s[k]), "in": str(k)}
+            rows[i] = {"years": int(n[i]), "years with data": int(self.rates[i].notna().sum()), "first": str(s.index[0]), "last": str(s.index[-1]), self.worst: s[k], "in": str(k)}
         if not rows:
             raise ValueError("No country of this choice had such a year.")
         t = pd.DataFrame(rows).T.astype({"years": int, "years with data": int, self.worst: float})
         t = t.sort_values(["years", self.worst], ascending=[False, self.lowest])
         t.index.name = "country"
-        return Table(f"Countries {self.words}", t, every=every, note=f"{len(t)} of {len(self.levels_of)} countries had at least one such year. Data: {self.source}")
+        return Table(f"Countries {self.words}", t, every=every, note=f"{len(t)} of {len(self.levels_of)} countries had at least one such year. Data: {self.source}", digits=4)
 
     def _sources(self) -> list[dict]:
         return [{"variable": "share of countries", "what it is": capital(self.what.name), "unit": self.what.unit, "years": f"{self.start} to {self.end}", "source": self.source}]

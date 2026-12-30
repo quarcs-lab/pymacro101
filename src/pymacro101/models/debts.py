@@ -12,7 +12,7 @@ from pymacro101._look import ALONG, BLUE, GAP, GRAY, INK, SHIFT, axis
 from pymacro101._model import Model
 from pymacro101._say import goes, minus, percent, tenth
 from pymacro101._steps import points
-from pymacro101._words import typed
+from pymacro101._words import near, typed
 from pymacro101.models._make import fast
 from pymacro101.models.pathsteps import debt_path_steps
 from pymacro101.models.prices import _ask
@@ -332,7 +332,7 @@ class Debt(Model):
 
 
 def percent_of(x: float) -> str:
-    return f"{100 * x:,.0f}"
+    return f"{near(100 * x):,.0f}"
 
 
 class Lender(Model):

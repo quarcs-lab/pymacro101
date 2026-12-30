@@ -12,7 +12,8 @@ from pymacro101._look import BLUE, GAP, GRAY, INK, QUIET, SHIFT, axis
 from pymacro101._model import Model, Result
 from pymacro101._say import goes, minus, tenth
 from pymacro101._steps import both
-from pymacro101._words import clean, the
+from pymacro101._table import rounded
+from pymacro101._words import near, stored, the
 from pymacro101.models._make import fast
 from pymacro101.models.countries import _cloud, _find, _points
 from pymacro101.models.curvesteps import goods_steps, hole_steps
@@ -377,7 +378,7 @@ class _Real(Model):
 
 def _short(x: float) -> float | None:
     """A number for a graph, with as many digits as a reader needs."""
-    return None if pd.isna(x) else clean(round(float(x), 1 if abs(x) < 1000 else 0))
+    return None if pd.isna(x) else near(x, 1 if abs(x) < 1000 else 0)
 
 
 class RealPrices(_Real):
@@ -396,7 +397,7 @@ class RealPrices(_Real):
         return table
 
     def solve(self) -> Result:
-        return Result(f"{self.name}: money and prices, percent a year", self.data.round(1), self.plot)
+        return Result(f"{self.name}: money and prices, percent a year", rounded(self.data, 1), self.plot)
 
     def _draw_path(self) -> Graph:
         prices, money = _wide("inflation"), _wide("money_growth")
@@ -529,7 +530,7 @@ class RealSavings(_Real):
         return table
 
     def solve(self) -> Result:
-        return Result(f"{self.name}: interest on savings and inflation, percent a year", self.data.round(1), self.plot)
+        return Result(f"{self.name}: interest on savings and inflation, percent a year", rounded(self.data, 1), self.plot)
 
     def _draw_path(self) -> Graph:
         every = data("interest")
@@ -541,7 +542,7 @@ class RealSavings(_Real):
         lines = [pick(me, d.table(n, [[_short(v) for v in t[i]] for i in names])) for n, t in (("rate", rate), ("prices", prices))]  # fmt: skip
         d.line(years, lines[1], INK, words(NAME, ", %{x}<br>prices: %{y} percent"))
         d.line(years, lines[0], BLUE, words(NAME, ", %{x}<br>interest: %{y} percent"))
-        full = [pick(CLOCK, pick(me, d.table(f"all {n}", [[0 if pd.isna(v) else round(float(v), 2) for v in t[i]] for i in names]))) for n, t in (("rate", rate), ("prices", prices))]  # fmt: skip
+        full = [pick(CLOCK, pick(me, d.table(f"all {n}", [[0 if pd.isna(v) else stored(v, 4) for v in t[i]] for i in names]))) for n, t in (("rate", rate), ("prices", prices))]  # fmt: skip
         has = pick(CLOCK, pick(me, d.table("has", [[int(not pd.isna(v)) for v in rate[i]] for i in names])))
         there, now = if_positive(has, True, False), calc("+", CLOCK, years[0])
         d.line([now, now], full, GAP, width=6, visible=there)
@@ -590,7 +591,7 @@ def interest_world(model: Model, country: str) -> Graph:
     start = model["expected R"] if "expected R" in model._letters() else 2.0
     w, d, places = _cloud(me, names, {"R": start}, 0)
     w.name = w.place = me
-    xs, ys = (d.table(i, [round(float(v), 2) for v in t[c]]) for i, c in (("x", "inflation"), ("y", "deposit_rate")))
+    xs, ys = (d.table(i, [stored(v) for v in t[c]]) for i, c in (("x", "inflation"), ("y", "deposit_rate")))
     ends = [-2, 27]
     before = d.old(ends, [calc("+", x, d.start("R")) for x in ends], [calc("+", x, d.now("R")) for x in ends], INK)
     d.line(ends, [calc("+", x, d.now("R")) for x in ends], INK, width=2)

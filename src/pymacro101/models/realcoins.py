@@ -12,7 +12,7 @@ from pymacro101._live import CLOCK, NAME, THE_NAME, Graph, calc, if_positive, le
 from pymacro101._look import ALONG, BLUE, QUIET, axis
 from pymacro101._model import Model, Result
 from pymacro101._say import tenth
-from pymacro101._words import clean, the
+from pymacro101._words import DOLLARS_SINCE, clean, near, stored, sucre, the
 from pymacro101.models._make import fast
 from pymacro101.models.countries import _cloud, _find, currency_world
 
@@ -56,7 +56,7 @@ class RealCurrency(Model):
             if c:
                 end = "" if c == self.country else f" of {c}"
                 made["price of a dollar" + end] = dollar[c]
-                made["price level" + end] = prices[c].round(1)
+                made["price level" + end] = prices[c].map(lambda v: near(v, 1))
         made = pd.DataFrame(made)
         made.index = pd.Index([str(i) for i in made.index], name="year")
         return made.dropna()
@@ -192,6 +192,8 @@ def _value(real: RealCurrency) -> Graph:
         also = told[1][0]
         said = words(said, f" The currency of {the(real.other)} was ", if_positive(calc("-", also, 1), words("at ", tenth(also), "."), "worth less than 1 percent of its old value."))  # fmt: skip
     said = words(said, *(_late(year, since, who) for year, who in late))
+    lost = " " + sucre("the line does not show the fall of the sucre")
+    said = words(said, if_positive(calc("-", DOLLARS_SINCE - 0.5, first), lost if real.other == "Ecuador" else pick(me, [lost if i == "Ecuador" else "" for i in names]), ""))
     still = "Did the currency fall in one year, or slowly over many years? Move since to another year."
     d.source = f"A higher line is a stronger currency. The news often shows the price of a dollar, and then higher is weaker. {OFFICIAL} Data: {PENN}."  # fmt: skip
     title = words("The money of ", THE_NAME, f" and of {the(real.other)}" if real.other else "", " in dollars")
@@ -217,8 +219,8 @@ def _level(real: RealCurrency) -> Graph:
     d, places, names, _, prices, _ = _start(real, {})
     years = list(range(FIRST, LAST + 1))
     me, begins = d.now("me"), _begins(prices, names)
-    rows = [[None if pd.isna(v) else clean(round(float(v), 1)) for v in prices[c].reindex(years)] for c in names]
-    whole = [[clean(round(float(v), 1)) for v in prices[c].reindex(years).bfill()] for c in names]
+    rows = [[None if pd.isna(v) else stored(v, 1) for v in prices[c].reindex(years)] for c in names]
+    whole = [[stored(v, 1) for v in prices[c].reindex(years).bfill()] for c in names]
     mine, full = pick(me, d.table("prices", rows)), pick(me, d.table("prices here", whole))
     most = [max(v for v in row if v is not None) for row in rows]
     shown, at_year = [(mine, full, BLUE, NAME)], calc("+", CLOCK, FIRST)

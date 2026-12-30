@@ -11,6 +11,8 @@ from urllib.request import urlopen
 import numpy as np
 import pandas as pd
 
+from pymacro101._words import clean
+
 YEAR = 2023
 SMALLEST = 1  # million people
 LEFT_OUT = {"VEN": "very high inflation broke its price data"}
@@ -85,14 +87,14 @@ def _spending() -> pd.DataFrame:
 def _trade() -> pd.DataFrame:
     """Exports, imports, investment, and what this means for saving. Norway has ten more years, from before 1980."""
     d = pd.concat([_file("norway_1970s.csv"), _bank()]).dropna(subset=["exports", "imports"])
-    d = d.assign(saving=(d.investment + d.exports - d.imports).round(2))
+    d = d.assign(saving=(d.investment + d.exports - d.imports).map(clean))
     return _by_country(d[["country", "iso3", "year", "exports", "imports", "investment", "saving"]])
 
 
 def _bolivia() -> pd.DataFrame:
     """The growth of money in Bolivia before 1990, from the amount of money at the end of each year."""
     d = _file("money_bolivia.csv").sort_values("year")
-    return d.assign(older=(100 * d.broad_money.pct_change()).round(2))[["iso3", "year", "older"]]
+    return d.assign(older=(100 * d.broad_money.pct_change()).map(clean))[["iso3", "year", "older"]]
 
 
 @lru_cache

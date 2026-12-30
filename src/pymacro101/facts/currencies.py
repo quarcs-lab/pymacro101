@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 
 from pymacro101 import _data
+from pymacro101._words import DOLLARS_SINCE, sucre
 from pymacro101.facts._after import After
 from pymacro101.facts._ask import What, when, who, year_of, years_of
 from pymacro101.facts._core import Facts
@@ -46,6 +47,9 @@ def currency_value(countries=None, *, country=None, since=None, until=None, year
         raise ValueError('One unit is worth very different amounts in different currencies, so compare years: write a period with since= and until=, or form="growth" with year=.')
     made = Lines("currency_value", typed, VALUES, SIX, 2000, 2023, topic="value of the currency", shade=False, story="Which currencies became stronger, and which ones lost most of their value?", story_one="In which years did the currency lose much value, and when did it become stronger?", story_year="Which currencies became stronger, and which ones weaker?")
     made.hint = "" if len(made.whats) > 1 or made.form in ("growth", "change") else ", up = stronger" if made.whats[0].column == "value" else ", up = weaker"
+    seen = [made.people.marked] if made.people.marked else made.people.names if len(made.people.names) <= len(SIX) else []
+    if data is None and "Ecuador" in seen and made.start - (made.form == "growth") < DOLLARS_SINCE:
+        made.text += " " + sucre("the fall of the sucre is missing")
     return made
 
 
@@ -110,8 +114,9 @@ def currency_crises(countries=None, *, country=None, since=None, until=None, by=
         low = path.loc[t:].idxmin()
         told.append(f"{capital(the(i))}: the value of the currency fell from 100 in {t} to {said(path[low], 0) if path[low] >= 1 else 'less than 1'} in {low}.")
     if not rows:
-        raise ValueError(f"The currency of {listed([the(i) for i in people.names])} never lost more than {FELL:g} percent of its value in one year from {a} to {b}, so there is no crisis to show. See pm.facts.currency_value().")
-    text = " ".join(i for i in [*told, f"No loss of more than {FELL:g} percent in one year: {listed([the(i) for i in calm])}." if calm else "", OFFICIAL if data is None else ""] if i)
+        lost = " " + sucre("the fall of the sucre is missing") if data is None and "Ecuador" in calm and a < DOLLARS_SINCE else ""
+        raise ValueError(f"The currency of {listed([the(i) for i in people.names])} never lost more than {FELL:g} percent of its value in one year from {a} to {b}, so there is no crisis to show. See pm.facts.currency_value().{lost}")
+    text = " ".join(i for i in [*told, f"No loss of more than {FELL:g} percent in one year: {listed([the(i) for i in calm])}." if calm else "", sucre("the fall of the sucre is missing") if data is None and "Ecuador" in calm and a < DOLLARS_SINCE else "", OFFICIAL if data is None else ""] if i)
     return After("currency_crises", typed, pd.DataFrame(rows), unit="last year before the fall = 100", what="value of the currency in dollars", source=source, topic="Currency crises", story="How much of its value did each currency lose, and did it come back?", text=text, zero=100, axis_name="Value in dollars (before the fall = 100)", x="Years after the last year before the fall")
 
 
@@ -145,7 +150,7 @@ def inflation_and_currency_value(countries=None, *, country=None, since=None, un
     t = pd.DataFrame({"gap": mean - mean["United States"], "rise": rise}).dropna().drop(index="United States")
     x = What("gap", "inflation minus the inflation of the United States", "points a year", (BANK,), label="more inflation than the United States")
     y = What("rise", "loss of value: the rise of the price of a dollar", "percent a year", (PENN,), label="rise of the price of a dollar", note=OFFICIAL)
-    return Points("inflation_and_currency_value", typed, t, x, y, usual=sorted(t.index), when=str(b) if b == a + 1 else f"average of {a} to {b}", topic="Inflation and the value of the currency", story="Do the points lie close to the dashed line? Compare one year with 30 years.", source=f"{_data.PENN}; {_data.BANK}", line=False, equal=True, meaning=("the currency loses value as fast as prices rise", "the currency lost more value than its prices explain"))
+    return Points("inflation_and_currency_value", typed, t, x, y, usual=sorted(t.index), when=str(b) if b == a + 1 else f"average of {a} to {b}", topic="Inflation and the value of the currency", story="Do the points lie close to the dashed line? Compare one year with 30 years.", source=f"{_data.PENN}; {_data.BANK}", line=False, equal=True, meaning=("the currency loses value as fast as prices rise", "the currency lost more value than its prices explain"), also={"Ecuador": sucre("the fall of the sucre is missing, and the point of Ecuador is too low")} if a < DOLLARS_SINCE else None)
 
 
 # Crises of banks --------------------------------------------------------------------------------------------

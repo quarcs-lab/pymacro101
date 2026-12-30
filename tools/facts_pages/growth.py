@@ -72,7 +72,7 @@ PAGES = {
     "researchers_and_growth": Page(
         "Researchers and growth",
         "Do countries with more researchers grow faster?",
-        "In a model with ideas, more researchers bring faster growth. This is true for the world as a whole. For one country alone, it can be different, because ideas cross borders. Compare this graph with the one of [researchers and income](researchers_and_income.qmd).",
+        "In the model of ideas, more researchers bring faster growth for some time, and a higher income in the end. For one country alone, it can be different, because ideas cross borders. Compare this graph with the one of [researchers and income](researchers_and_income.qmd).",
         [
             ("Find a country", "**Predict:** South Korea has very many researchers. Did it also grow faster than most others?", 'researchers_and_growth(country="South Korea").plot()'),
             ("Only rich countries", "**Predict:** is the line steeper inside this group?", 'researchers_and_growth("OECD").plot()'),

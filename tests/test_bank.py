@@ -149,7 +149,7 @@ def test_a_real_central_bank():
     assert bank.name == "Brazil" and list(bank.data) == ["rate", "inflation", "rough real rate", "rate of Japan"]
     graph = bank.plot()
     row = bank.data.loc["2024"]
-    assert f"roughly {round(row['rough real rate'], 1):g} percent" in graph.text and "banks of Brazil and Japan" in graph.title  # fmt: skip
+    assert f"minus inflation was {round(row['rough real rate'], 1):g} percent. This is only a rough real rate" in graph.text and "banks of Brazil and Japan" in graph.title  # fmt: skip
     assert "has no rate" in move(pm.policy(country="Japan").plot(), year=14).text
     with pytest.raises(ValueError, match="Euro area"):
         pm.policy(country="Spain")

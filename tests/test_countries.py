@@ -8,7 +8,9 @@ import pytest
 
 import pymacro101 as pm
 from pymacro101._data import average_growth, full_years
-from pymacro101.models.countries import BENDS, trend_of
+from pymacro101._table import _round
+from pymacro101._words import stored
+from pymacro101.models.countries import BENDS, _buying, _cycles, trend_of
 
 
 def test_every_table_loads_and_names_its_source():
@@ -296,3 +298,95 @@ def test_a_country_whose_complete_years_are_unusual():
         pm.accounts(country="Djibouti", year=2023)
     with pytest.raises(ValueError, match="has no numbers for Nigeria"):
         pm.accounts(country="Nigeria")
+
+
+def at(graph, name, frame):
+    """The graph with another country, and with another year of Play."""
+    country = next(i for i in graph._picture.places["list"] if i["name"] == name)
+    state = type(graph._state)(**graph._state.__dict__ | {"now": graph._state.now | country["numbers"], "year": frame})
+    return type(graph)(graph._engine, graph._before, state, graph._picture)
+
+
+def once(value):
+    """One decimal, rounded one time."""
+    return f"{abs(_round(value, 1)):f}".removesuffix(".0")
+
+
+def test_a_number_that_a_graph_keeps_can_be_rounded_again():
+    assert [stored(v) for v in (1.7466, -1.7496, 12.4953, -2.0003, 1 / 3)] == [1.747, -1.7496, 12.4953, -2.0003, 0.33]
+    assert [stored(v) for v in (1.75, -2.0, 0.0, 9.125)] == [1.75, -2.0, 0.0, 9.13] and stored(54.46, 1) == 54.46
+    assert np.isnan(stored(np.nan))
+    for v in np.random.default_rng(1).normal(0, 5, 20000):
+        short = stored(v)
+        assert abs(short - v) <= 0.005 and np.sign(short) == np.sign(v)
+        assert _round(short, 1) == _round(v, 1) and _round(short, 0) == _round(v, 0)
+
+
+@pytest.mark.parametrize("year", [1998, 2009, 2020])
+def test_the_sentence_about_spending_rounds_only_once(year):
+    """Consumption of Thailand fell by 1.7466 percent in 2009. The graph once kept 1.75, and its sentence said 1.8."""
+    graph = pm.spending().plot("world")
+    assert " fell by 1.7 percent, and investment fell by 27.4 percent." in at(graph, "Thailand", 2009 - 1981).text
+    for name in _buying()[0].columns:
+        text = at(graph, name, year - graph._picture.clock["zero"]).text
+        found = re.search(r"consumption in .*? (grew by|fell by|stayed the same)(?: ([\d.]+) percent)?, and investment (?:grew|fell|stayed)(?: by ([\d.]+))?", text)  # fmt: skip
+        table = pm.spending(country=name).data.loc[str(year)]
+        for told, column, exact in zip(found.groups()[1:], ("consumption", "investment"), _buying()[1:], strict=True):
+            if told is not None:
+                assert told == once(exact.loc[year, name]), (name, column)
+                assert float(told) == abs(table[column]), (name, column)
+
+
+@pytest.mark.parametrize("call", ["trade", "balance"])
+def test_the_sentence_and_the_table_agree_on_exact_halves(call):
+    """Exports of 18.85 percent are 18.9 in both. The table once said 18.8."""
+    first, second = {"trade": ("exports", "imports"), "balance": ("saving", "investment")}[call]
+    make, checked = getattr(pm, call), 0
+    graph = make(country="Japan").plot("path")
+    for name in [i["name"] for i in graph._picture.places["list"]][::4]:
+        table = make(country=name).data
+        for year in table.index[::5]:
+            text = at(graph, name, int(year) - graph._picture.clock["zero"]).text
+            told = re.search(r"sold ([\d.]+) percent of its GDP to other countries and bought ([\d.]+)" if call == "trade" else r"saved (−?[\d.]+) percent of its GDP and invested ([\d.]+)", text)  # fmt: skip
+            assert [float(i.replace("−", "-")) for i in told.groups()] == [table[first][year], table[second][year]], (name, year)
+            checked += 1
+    assert checked > 300
+
+
+def test_the_years_that_count_as_bad_come_from_the_full_numbers():
+    grew, gap = _cycles()
+    graph = pm.cycle().plot("shock")
+    for year in range(1971, 2024):
+        text = at(graph, "Spain", year - graph._picture.clock["zero"]).text
+        bad = gap.loc[year] < -2
+        told = re.search(r"The year was bad in (\d+) of (\d+) countries, and in (\d+) of them", text)
+        assert [int(i) for i in told.groups()] == [bad.sum(), len(bad), (bad & (grew.loc[year] > 0)).sum()], year
+
+
+def test_a_graph_says_why_the_dollar_never_moves_in_ecuador():
+    """The Penn World Table has one dollar = 1 for Ecuador in every year, also when its money was the sucre."""
+    d = pm.data("currency")
+    assert set(d[d.country == "Ecuador"].dollar_price) == {1.0}
+    world, note = pm.currency().plot("world", country="Mexico"), "Before 2000, the money of Ecuador was the sucre."
+    said = at(world, "Ecuador", 30).text
+    assert "inflation was 9.4 points more than in the United States, and the price of a dollar stayed the same. " + note in said
+    assert "The countries are 1.2 points away" in said  # Ecuador still counts
+    assert note in at(world, "Ecuador", 24).text  # from 1999
+    assert note not in at(world, "Ecuador", 23).text  # from 2000
+    assert note not in at(world, "Mexico", 30).text
+    assert note in pm.currency(country="Ecuador", since=1999).plot().text
+    assert note not in pm.currency(country="Ecuador", since=2000).plot().text
+    assert note in pm.currency(country="Peru", other="Ecuador", since=1995).plot().text
+    assert "sucre" not in pm.currency(country="Peru", since=1995).plot().text
+
+
+def test_the_data_functions_say_it_too():
+    note = "Before 2000, the money of Ecuador was the sucre."
+    points, value = pm.facts.inflation_and_currency_value, pm.facts.currency_value
+    assert note in points(country="Ecuador").text and note in points().plot(country="Ecuador").text
+    assert "sucre" not in points().text + points(country="Ecuador", since=2000).text
+    assert note in value("Ecuador").text and note in value(["Ecuador", "Peru"], form="growth", year=1999).text
+    assert "sucre" not in value().text + value("Ecuador", since=2000).text
+    assert note in pm.facts.currency_crises(["Ecuador", "Mexico"]).text
+    with pytest.raises(ValueError, match=note):
+        pm.facts.currency_crises("Ecuador")

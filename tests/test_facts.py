@@ -7,6 +7,7 @@ import re
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -215,3 +216,26 @@ def test_only_figures_of_the_book_are_called_so():
     from pymacro101.facts._core import NOT_IN_THE_BOOK
 
     assert set(facts.__all__) >= NOT_IN_THE_BOOK and len(NOT_IN_THE_BOOK) == 12
+
+
+def test_a_table_rounds_only_once():
+    """The number is 1.38492. The table once made 1.385 of it, and then 1.39, and the sentence said 1.38."""
+    answer = pm.facts.sources_of_income_gaps(country="South Korea", year=2023)
+    assert "From productivity: 1.38 in 2023" in answer.text and answer.table()._numbers().loc["From productivity", "2023"] == "1.38"
+
+
+@pytest.mark.parametrize("name", facts.__all__)
+def test_every_number_of_a_table_is_the_nearest_one(name):
+    """With its four digits and its decimals, no other number is closer to the data."""
+    answer = getattr(pm.facts, name)()
+    for one in answer.tables:
+        table = answer.table(one)
+        shown = table._numbers()
+        for column in shown:
+            for text, exact in zip(shown[column], table._rows[column], strict=True):
+                if isinstance(exact, str) or not text:
+                    continue
+                number = float(text.replace("−", "-").replace(",", ""))
+                size = 0 if exact == 0 else int(np.floor(np.log10(abs(exact))))
+                step = 10.0 ** -min(len(text.partition(".")[2]), 3 - size)
+                assert abs(number - exact) <= 0.5 * step * (1 + 1e-9), (one, column, exact, text)

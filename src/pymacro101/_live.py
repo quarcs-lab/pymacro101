@@ -18,7 +18,7 @@ import plotly.graph_objects as go
 
 from pymacro101 import _equations as eq
 from pymacro101._look import QUIET, look
-from pymacro101._words import clean, show, the
+from pymacro101._words import clean, near, show, the
 
 PLOTLY = "4.4.0"
 LIBRARY = [
@@ -234,7 +234,7 @@ ONE = {
     "sum": sum,
     "last": lambda a: a[-1],
     "walk": _walk,
-    "round": lambda a: math.copysign(math.floor(abs(a) + 0.5), a),
+    "round": lambda a: near(a),  # 18.65 × 10 can have dust: 186.49999999999997
     "log2": lambda a: math.log2(a),
     "size": abs,
     "root": lambda a: math.sqrt(a) if a > 0 else 0.0,
@@ -500,7 +500,7 @@ def times(a: float, b: float, what: str) -> str:
         return f"almost the same {what}"
     if r < 0.995:
         part = 100 * r
-        return f"{show(math.floor(part + 0.5) if part >= 1 else part)} percent of the {what}"
+        return f"{show(near(part) if part >= 1 else part)} percent of the {what}"
     return f"{'twice' if abs(r - 2) < 0.001 else show(r) + ' times'} the {what}"
 
 

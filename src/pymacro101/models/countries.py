@@ -27,7 +27,8 @@ from pymacro101._live import CLOCK, NAME, THE_NAME, Graph, calc, if_positive, le
 from pymacro101._look import ALONG, BLUE, GAP, GRAY, GUESS, INK, QUIET, SHIFT, axis
 from pymacro101._model import Model, Result
 from pymacro101._say import goes, minus, tenth
-from pymacro101._words import capital, clean, show, the
+from pymacro101._table import rounded
+from pymacro101._words import DOLLARS_SINCE, capital, clean, near, show, stored, sucre, the
 from pymacro101.models._make import fast
 
 LAST = 2023  # the last year with data for most countries
@@ -115,7 +116,7 @@ def _named(names: list[str], xs: list[pd.Series], ys: list[pd.Series], ends: tup
 
 
 def _lists(tables: list[pd.Series]) -> list[list[float]]:
-    return [[clean(round(v, 2)) for v in t] for t in tables]
+    return [[stored(v) for v in t] for t in tables]
 
 
 def _distance(ys: object, line: object, n: int) -> dict:
@@ -208,7 +209,9 @@ def currency_world(country: str) -> Graph:
     miss, alone = _distance(ys, xs, len(names)), _distance(pick(0, ys_all), pick(0, xs_all), len(names))
     more = if_positive(x, words(_points_of(x), " more"), words(_points_of(minus(x)), " less"))
     price = if_positive(calc("-", calc("size", y), 0.05), words(if_positive(y, "rose by ", "fell by "), tenth(calc("size", y)), " percent a year"), "stayed the same")  # fmt: skip
-    first = words("Average of ", _span(), ". ", THE_NAME, ": inflation was ", more, " than in the United States, and the price of a dollar ", price, ". The countries are ", tenth(miss), " points away from the line on average", if_positive(turn, words(", and ", tenth(alone), " points with one year alone."), "."), pick(turn, _named(names, faster, dear, ends)))  # fmt: skip
+    lost = [" " + sucre("the fall of the sucre is missing, and the point of Ecuador is too low") if i == "Ecuador" else "" for i in names]
+    lost = if_positive(calc("-", CLOCK, LAST - DOLLARS_SINCE + 0.5), pick(d.now("me"), lost), "")  # the average begins before 2000
+    first = words("Average of ", _span(), ". ", THE_NAME, ": inflation was ", more, " than in the United States, and the price of a dollar ", price, ".", lost, " The countries are ", tenth(miss), " points away from the line on average", if_positive(turn, words(", and ", tenth(alone), " points with one year alone."), "."), pick(turn, _named(names, faster, dear, ends)))  # fmt: skip
     play = "Does a currency lose value when prices at home rise faster than in other countries? Press Play."
     still = if_positive(turn, "", play)
     story = d.story([], [], still, [], first)
@@ -265,7 +268,7 @@ def spending_of(country: str, year: int | None) -> tuple[str, int, dict[str, flo
         )
     if year not in d.index:
         raise ValueError(f"{name} has no complete data for {year}. Its last year is {d.index.max()}.")
-    return name, year, {i: clean(round(float(d.loc[year, i]), 1)) for i in PARTS}, late
+    return name, year, {i: near(d.loc[year, i], 1) for i in PARTS}, late
 
 
 PARTS = ("C", "I", "G", "exports", "imports")
@@ -291,7 +294,7 @@ def spending_places(year: int) -> dict:
             {
                 "name": r.country,
                 "the": the(r.country),
-                "numbers": {i: clean(round(float(getattr(r, i)), 1)) for i in PARTS},
+                "numbers": {i: near(getattr(r, i), 1) for i in PARTS},
             }  # fmt: skip
             for r in d.itertuples()
         ],
@@ -315,7 +318,7 @@ def spending_years(country: str) -> Graph:
     turn, here = d.now("me"), d.now("share")
     ends = []
     for i, (color, word) in parts.items():
-        rows = [[None if pd.isna(v) else clean(round(float(v), 1)) for v in tables[i][c]] for c in names]
+        rows = [[None if pd.isna(v) else near(v, 1) for v in tables[i][c]] for c in names]
         mine = pick(turn, d.table(i, rows))
         wide = 2.8 if i == "C" else 1.6
         d.line(years, mine, color, f"%{{x}}<br>{word}: %{{y}} percent of GDP", width=wide, connectgaps=True)
@@ -334,14 +337,14 @@ def spending_years(country: str) -> Graph:
     d.line([years[0], years[-1]], [here, here], INK, "your rule: %{y} percent", width=1.8)
     d.note(years[0], here, "your rule", INK, xanchor="left", yanchor="top", xshift=6, yshift=-2)
     lows, highs = tables["C"].min(), tables["C"].max()
-    low, high = (pick(turn, [clean(round(float(v), 1)) for v in t]) for t in (lows, highs))
+    low, high = (pick(turn, [near(v, 1) for v in t]) for t in (lows, highs))
     when_ = [pick(turn, [str(int(getattr(tables["C"][c], "idx" + of)())) for c in names]) for of in ("min", "max")]
     d.layout["xaxis"] = axis("Year", range=[years[0], years[-1]])
     least = pick(turn, [float(min(-5, 1.1 * tables["NX"][c].min())) for c in names])
     most = pick(turn, [float(max(80, 1.06 * max(tables[i][c].max() for i in parts))) for c in names])
     d.layout["yaxis"] = axis("Percent of GDP", range=[least, calc("most", most, calc("*", here, 1.05))])
     d.layout["margin"] |= {"r": 118}
-    clean_c = [[clean(round(float(v), 1)) for v in tables["C"][c].dropna()] for c in names]
+    clean_c = [[near(v, 1) for v in tables["C"][c].dropna()] for c in names]
     miss = calc("/", calc("sum", calc("size", calc("-", pick(turn, clean_c), here))), pick(turn, [len(c) for c in clean_c]))  # fmt: skip
     first = words("In ", THE_NAME, ", people spent between ", low, " percent of GDP (in ", when_[0], ") and ", high, " percent (in ", when_[1], ").")  # fmt: skip
     still = "Is there a fixed share that is right in every year? Move share, and make the mistake of the rule small. Then try another country."  # fmt: skip
@@ -391,7 +394,7 @@ def growth_years(country: str) -> Graph:
     money = 100 * ((1 + real / 100) * (1 + prices / 100) - 1)
     has = pick(CLOCK, pick(turn, d.table("has", [real[c].notna().astype(int).tolist() for c in names])))
     rows = {
-        i: d.table(i, [[None if pd.isna(v) else clean(round(float(v), 1)) for v in f[c]] for c in names])
+        i: d.table(i, [[None if pd.isna(v) else near(v, 1) for v in f[c]] for c in names])
         for i, f in (("goods", real), ("prices", prices), ("money", money))
     }
     bright = [if_positive(calc("size", calc("-", CLOCK, n)), 0.45, 1) for n in range(len(years))]
@@ -538,7 +541,7 @@ class RealCycle(Model):
         trend = trend_of(output, BENDS[int(self["bend"])])
         gap = 100 * (output / trend - 1)
         index = pd.Index([str(i) for i in series.index], name="year")
-        return pd.DataFrame({"output": output, "trend": trend, "gap": gap.round(2)}, index=index)
+        return pd.DataFrame({"output": output, "trend": trend, "gap": [near(v, 2) for v in gap]}, index=index)
 
     def solve(self) -> Result:
         return Result(f"{self.name}: output, trend, and output gap (x)", self.data.rename(columns={"gap": "x"}), self.plot)  # fmt: skip
@@ -774,8 +777,8 @@ def ideas_world(country: str) -> Graph:
     names = list(t.country)
     me = _find(country, names, "researchers")
     _, d, places = _cloud(me, names, {}, 0)
-    xs = d.table("x", [round(v, 2) for v in t.researchers])
-    money, speed = d.table("income", t.income.astype(int).tolist()), d.table("growth", [round(v, 2) for v in t.growth])
+    xs = d.table("x", [stored(v) for v in t.researchers])
+    money, speed = d.table("income", t.income.astype(int).tolist()), d.table("growth", [stored(v) for v in t.growth])
     ends = [0, 10]
     for y, panel in ((np.log2(t.income), ""), (t.growth, "2")):
         rule = np.polyfit(t.researchers, y, 1)
@@ -813,9 +816,9 @@ def jobs_world(country: str) -> Graph:
     me = _find(country, names, "jobs")
     _, d, places = _cloud(me, names, {}, 0)
     money = d.table("x", [round(v, 3) for v in np.log2(t.income)])
-    rich = d.table("income", [round(100 * v, 1) for v in t.income])
+    rich = d.table("income", [near(100 * v, 1) for v in t.income])
     without, alone = (
-        d.table(i, [round(v, 1) for v in t[c]]) for i, c in (("y", "unemployment"), ("z", "self_employed"))
+        d.table(i, [near(v, 1) for v in t[c]]) for i, c in (("y", "unemployment"), ("z", "self_employed"))
     )
     ends = [-6.8, 1.3]
     for y, panel in ((t.unemployment, ""), (t.self_employed, "2")):
@@ -876,7 +879,7 @@ class RealJobs(Model):
         return table
 
     def solve(self) -> Result:
-        return Result(f"{self.name}: unemployment in percent of the labor force", self.data.round(1), self.plot)
+        return Result(f"{self.name}: unemployment in percent of the labor force", rounded(self.data, 1), self.plot)
 
     def _nothing(self, *_args, **_values):
         raise ValueError("These are real numbers of the past, so only the level can change: .change(level=6), or the slider in .plot().")  # fmt: skip
@@ -887,7 +890,7 @@ class RealJobs(Model):
         d = Drawing(self)
         d.shift = ["level"]
         full = data("unemployment").pivot(index="year", columns="country", values="unemployment")
-        every = full.round(1)  # the lowest and the highest year come from the full numbers, because rounded ones can be equal
+        every = rounded(full, 1)  # the lowest and the highest year come from the full numbers, because rounded ones can be equal
         names, years = list(every.columns), [int(t) for t in every.index]
         me = d.now("me")
         if self.other:
@@ -908,7 +911,7 @@ class RealJobs(Model):
         d.layout["margin"] |= {"r": 110}
         low_year, high_year = (pick(me, [str(getattr(full[i], "idx" + of)()) for i in names]) for of in ("min", "max"))
         first = words("Unemployment in ", THE_NAME, " was lowest in ", low_year, ", with ", calc("min", mine), " percent, and highest in ", high_year, ", with ", calc("max", mine), " percent.")  # fmt: skip
-        middle = pick(me, [round(float(every[i].mean()), 1) for i in names])
+        middle = pick(me, [near(every[i].mean(), 1) for i in names])
         away = calc("size", calc("-", here, middle))
         above = calc("sum", calc("above", mine, here))
         told = words("In ", above, f" of {len(years)} years, unemployment was above your level of ", here, " percent.")
@@ -990,7 +993,7 @@ class RealGrowth(Model):
         return table
 
     def solve(self) -> Result:
-        return Result(f"{self.name}: income per person in dollars of 2022", self.data.round(0), self.plot)
+        return Result(f"{self.name}: income per person in dollars of 2022", rounded(self.data, 0), self.plot)
 
     def _nothing(self, *_args, **_values):
         raise ValueError("These are real numbers of the past, so only the steady growth can change: .change(growth=3), or the slider in .plot().")  # fmt: skip
@@ -1029,7 +1032,7 @@ class RealGrowth(Model):
         d.layout["xaxis"] = axis("Year", range=[calc("-", begin, 2), END + 1] if not self.other else [calc("-", calc("least", begin, int(theirs.index[0])), 2), END + 1])  # fmt: skip
         d.layout["yaxis"] = axis("Income per person (dollars of 2022)", range=[0, high])
         d.layout["margin"] |= {"r": 110}
-        away = calc("size", calc("-", d.now("growth"), pick(me, [round(v, 1) for v in average])))
+        away = calc("size", calc("-", d.now("growth"), pick(me, [near(v, 1) for v in average])))
         times = calc("/", end, low)
         first = words("Income per person in ", THE_NAME, " was $", low, " in ", pick(me, [str(s.index[0]) for s in full]), " and $", end, " in 2022. This is ", tenth(times), " times as much.")  # fmt: skip
         still = words("Which steady growth leads from the first year to the last one? Move growth.")
@@ -1161,7 +1164,7 @@ def one_shock(country: str) -> Graph:
     me = _find(country, names, "output", SMALL_COUNTRIES)
     _, d, places = _cloud(me, names, {}, years.index(2020))
     xs, ys = (
-        pick(CLOCK, d.table(i, [[clean(round(v, 3)) for v in t.loc[y]] for y in t.index]))
+        pick(CLOCK, d.table(i, [[stored(v) for v in t.loc[y]] for y in t.index]))
         for i, t in (("growth", grew), ("gap", gap))
     )
     (low, high), (deep, top) = (-15, 15), (-15, 12)
@@ -1232,7 +1235,7 @@ def okun_countries(country: str) -> Graph:
     d.layout["xaxis"] = axis("Output gap, x (percent)", range=ends)
     d.layout["yaxis"] = axis("Unemployment, from its trend (points)", range=ends)
     d.layout["margin"] |= {"r": 24}
-    best = pick(turn, [clean(round(-float(np.polyfit(gap.loc[years, c], around.loc[years, c], 1)[0]), 2)) for c in names])  # fmt: skip
+    best = pick(turn, [near(-np.polyfit(gap.loc[years, c], around.loc[years, c], 1)[0], 2) for c in names])  # fmt: skip
     away = calc("/", calc("sum", calc("size", calc("+", ys, calc("*", xs, effect)))), len(years))
     first = words("The line is a rule: when the gap moves by one point, unemployment moves by ", effect, if_positive(calc("size", calc("-", effect, 1)), " points", " point"), ". In ", THE_NAME, ", the rule misses by ", tenth(away), if_positive(calc("size", calc("-", tenth(away), 1)), " points", " point"), " on average.")  # fmt: skip
     far = calc("-", effect, best)
@@ -1313,7 +1316,7 @@ class RealBasket(Model):
         return table
 
     def solve(self) -> Result:
-        return Result(f"{self.name}: the price of goods that cost 100 coins in {self.since}", self.data.round(0), self.plot)  # fmt: skip
+        return Result(f"{self.name}: the price of goods that cost 100 coins in {self.since}", rounded(self.data, 0), self.plot)  # fmt: skip
 
     def _nothing(self, *_args, **_values):
         raise ValueError("These are real numbers of the past, so only the steady inflation can change: .change(inflation=3), or the slider in .plot().")  # fmt: skip
@@ -1323,7 +1326,7 @@ class RealBasket(Model):
     def _draw_path(self) -> Graph:
         d = Drawing(self)
         d.shift = ["inflation"]
-        every, last = self._prices().round(1), LAST + 1
+        every, last = self._prices().map(lambda v: stored(v, 1)), LAST + 1
         names, years = list(every.columns), [int(t) for t in every.index]
         me = d.now("me")
         if self.other:
@@ -1347,10 +1350,10 @@ class RealBasket(Model):
         d.layout["xaxis"] = axis("Year", range=[self.since, last])
         d.layout["yaxis"] = axis(f"Price of the basket (coins, {self.since} = 100)", range=[0, high])
         d.layout["margin"] |= {"r": 110}
-        average = pick(me, [round(100 * ((v / 100) ** (1 / (last - self.since)) - 1), 1) for v in every.iloc[-1]])
+        average = pick(me, [near(100 * ((v / 100) ** (1 / (last - self.since)) - 1), 1) for v in every.iloc[-1]])
         away = calc("size", calc("-", d.now("inflation"), average))
         first = words(f"A basket of goods for 100 coins in {self.since} cost ", calc("round", end), f" coins in {last} in ", THE_NAME)  # fmt: skip
-        first = words(first, f" and {theirs[-1]:,.0f} in {the(self.other)}." if self.other else ".")
+        first = words(first, f" and {near(theirs[-1]):,.0f} in {the(self.other)}." if self.other else ".")
         still = "Which steady inflation leads from the first price to the last one? Move inflation."
         told = words("With steady inflation of ", d.now("inflation"), " percent a year, the basket costs ", calc("round", steady[-1]), f" coins in {last}.")  # fmt: skip
         found = if_positive(calc("-", 0.051, away), " You found it: this is the average inflation of the country. In which years did prices rise faster?", if_positive(calc("-", steady[-1], end), " This is too much.", " This is too little."))  # fmt: skip
@@ -1396,7 +1399,7 @@ def real_basket(country: str, other: str | None = None, since: int | None = None
 
 
 def _one(x: float) -> str:
-    return f"{x:.1f}".removesuffix(".0")
+    return f"{near(x, 1):.1f}".removesuffix(".0")
 
 
 def real_cycle(
@@ -1468,7 +1471,7 @@ class RealSpending(Model):
         """Growth of output, and estimates for consumption and investment, in percent."""
         made = pd.DataFrame({i: t[self.country] for i, t in zip(("output", "consumption", "investment"), _buying(), strict=True)})  # fmt: skip
         made.index = pd.Index([str(i) for i in made.index], name="year")
-        return made.round(1)
+        return rounded(made, 1)
 
     def solve(self) -> Result:
         return Result(f"{self.name}: growth from the year before, in percent (consumption and investment are estimates)", self.data, self.plot)  # fmt: skip
@@ -1594,9 +1597,9 @@ def rates_countries(country: str) -> Graph:
         high = one.real > one.real.median()
         pad = 0.06 * (one.real.max() - one.real.min())
         rows.append(
-            {"years": [str(t) for t in one.year], "x": one.real.round(2).tolist(), "y": one.investment.round(2).tolist()}
-            | {"color": [ALONG if i else BLUE for i in high], "middle": round(float(one.real.median()), 2)}
-            | {"up": round(float(one.investment[high].mean()), 2), "down": round(float(one.investment[~high].mean()), 2)}
+            {"years": [str(t) for t in one.year], "x": [stored(v) for v in one.real], "y": [stored(v) for v in one.investment]}
+            | {"color": [ALONG if i else BLUE for i in high], "middle": stored(one.real.median())}
+            | {"up": stored(one.investment[high].mean()), "down": stored(one.investment[~high].mean())}
             | {"low": round(float(one.real.min() - pad), 1), "top": round(float(one.real.max() + pad), 1)}
             | {"span": f"{one.year.min()} to {one.year.max()}", "gap": float(one.investment[high].mean() - one.investment[~high].mean())}
         )  # fmt: skip
@@ -1684,7 +1687,7 @@ class RealPolicy(Model):
         if self.other:
             made[f"rate of {self.other}"] = data("central banks").pivot(index="year", columns="country", values="rate")[self.other]  # fmt: skip
         made.index = pd.Index([str(i) for i in made.index], name="year")
-        return made.round(2)
+        return rounded(made, 2)
 
     def solve(self) -> Result:
         return Result(f"{self.name}: interest rate in December and inflation, in percent", self.data, self.plot)
@@ -1704,11 +1707,11 @@ class RealPolicy(Model):
         me = paper.now("me")
 
         def rows(table: pd.DataFrame) -> list[list[float | None]]:
-            return [[None if pd.isna(v) else clean(round(float(v), 2)) for v in table[c]] for c in names]
+            return [[None if pd.isna(v) else stored(v) for v in table[c]] for c in names]
 
         both = rate.notna() & prices.notna()
         shown = pick(me, paper.table("rate", rows(rate))), pick(me, paper.table("prices", rows(prices)))
-        full = [pick(me, paper.table(i, [[clean(round(float(v), 2)) for v in t[c].fillna(0)] for c in names])) for i, t in (("rate here", rate), ("prices here", prices))]  # fmt: skip
+        full = [pick(me, paper.table(i, [[stored(v) for v in t[c].fillna(0)] for c in names])) for i, t in (("rate here", rate), ("prices here", prices))]  # fmt: skip
         known = pick(CLOCK, pick(me, paper.table("known", [[int(v) for v in both[c]] for c in names])))
         i, up = (pick(CLOCK, t) for t in full)
         tops = [max(rate[c].max(), prices[c].max()) for c in names]
@@ -1720,7 +1723,7 @@ class RealPolicy(Model):
         low = pick(me, [round(1.25 * min(t, theirs.min() if self.other else 0) - 0.3, 1) for t in lows])
         paper.data.append({"type": "bar", "x": list(BAD), "base": low, "y": [calc("-", high, low)] * len(BAD), "width": 1, "marker": {"color": "#e9e9e9"}, "hoverinfo": "skip"})  # fmt: skip
         if self.other:
-            theirs = [None if pd.isna(v) else clean(round(float(v), 2)) for v in theirs]
+            theirs = [None if pd.isna(v) else stored(v) for v in theirs]
             paper.line(years, theirs, INK, f"{self.other}, December %{{x}}<br>%{{y:.2f}} percent", width=2.2)
         paper.line(years, shown[1], ALONG, "%{x}<br>inflation: %{y:.1f} percent", width=2, dash="dot")
         paper.line(years, shown[0], BLUE, "December %{x}<br>interest rate: %{y:.2f} percent")
@@ -1741,11 +1744,11 @@ class RealPolicy(Model):
         year = pick(CLOCK, [str(t) for t in years])
         first = if_positive(
             known,
-            words("In December ", year, ", the central bank of ", THE_NAME, " asked for ", i, " percent. Prices ", if_positive(calc("side", up, -0.05), "rose", "fell"), " by ", tenth(calc("size", up)), " percent in that year, so the real rate was roughly ", tenth(real), " percent."),
+            words("In December ", year, ", the central bank of ", THE_NAME, " asked for ", i, " percent. Prices ", if_positive(calc("side", up, -0.05), "rose", "fell"), " by ", tenth(calc("size", up)), " percent in that year. The rate minus inflation was ", tenth(real), " percent. This is only a rough real rate, because it compares one month with a whole year."),
             words("For ", year, ", the table has no rate or no inflation for ", THE_NAME, "."),
         )  # fmt: skip
         still = "What did this bank do in the gray years? Then look for a country with a higher rate, and compare the real rates."  # fmt: skip
-        paper.source = f"The gray years are {BAD[0]}, {BAD[1]}, and {BAD[2]}. Nobody knows exactly what people expected, so the real rate is rough. Data: {RATES}; {BANK}. {READ}."  # fmt: skip
+        paper.source = f"The gray years are {BAD[0]}, {BAD[1]}, and {BAD[2]}. The real rate is also rough because nobody knows exactly what people expected. Data: {RATES}; {BANK}. {READ}."  # fmt: skip
         return paper.finish(
             words(
                 "The central banks of " if self.other else "The central bank of ",
@@ -1879,7 +1882,7 @@ def data_graph(d: pd.DataFrame, columns: tuple[str, ...]) -> Graph:
                     "x": values,
                     "name": word,
                     "marker": {"color": color},
-                    "text": [show(round(v, 1)) if v is not None else "" for v in values],
+                    "text": ["" if pd.isna(v) else show(near(v, 1)) for v in d[c]],
                     "textposition": "outside",
                     "cliponaxis": False,
                     "hovertemplate": f"<b>%{{y}}</b><br>{word}: %{{x:,.4~g}}<extra></extra>",

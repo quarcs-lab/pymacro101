@@ -13,6 +13,7 @@ import pytest
 
 import pymacro101 as pm
 from pymacro101._live import ONE, Scene, fit
+from pymacro101._words import figures, near, show
 
 
 def page_of(graph) -> dict:
@@ -264,6 +265,32 @@ def test_the_browser_draws_the_same_picture():
     assert done.returncode == 0, done.stderr
     for (name, a), b in zip(mine, json.loads(done.stdout), strict=True):
         same(a, b, name)
+
+
+def test_a_number_half_way_goes_away_from_zero():
+    """18.85 is 18.9 everywhere. The computer keeps 18.65 as 18.649999999999998, and this does not decide."""
+    assert [near(v, 1) for v in (18.85, 18.65, 18.75, 0.05, -18.85, -18.65, -0.05)] == [18.9, 18.7, 18.8, 0.1, -18.9, -18.7, -0.1]
+    assert [near(v, 1) for v in (18.849, -18.849, 18.6499, 0.0)] == [18.8, -18.8, 18.6, 0.0]
+    assert [near(v) for v in (0.5, 1.5, 2.5, -2.5)] == [1, 2, 3, -3] and [near(v, 2) for v in (1.005, -1.005)] == [1.01, -1.01]
+    assert near(33.95 - 15.1, 1) == near(18.85, 1) == 18.9  # the difference has dust
+    assert [figures(v, 4) for v in (28805, 12.345, -12.345, 0.0)] == [28810, 12.35, -12.35, 0]
+    assert [show(v) for v in (4.845, 1.005, 0.1235)] == ["4.85", "1.01", "0.124"] and np.isnan(near(np.nan, 1))
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node.js")
+def test_the_browser_rounds_as_python_does():
+    """Sentences come from `show` and `near`. Labels come from Plotly, which writes the lifted number with toFixed."""
+    dice = random.Random(1)
+    numbers = [k / 1000 for k in range(-3000, 3000)] + [round(dice.uniform(-300, 300), n % 4 + 1) for n in range(6000)]
+    code = """const { near, show, lift } = require("./src/pymacro101/web/live.js");
+        const told = JSON.parse(require("fs").readFileSync(0, "utf8")).map((x) => [
+            [0, 1, 2].map((n) => near(x, n)), show(x), [0, 1, 2].map((n) => Number(lift(x).toFixed(n))), Number((lift(x) * 100).toFixed(1))]);
+        process.stdout.write(JSON.stringify(told));"""
+    done = subprocess.run(["node", "-e", code], input=json.dumps(numbers), capture_output=True, text=True, cwd=Path(__file__).parent.parent)  # fmt: skip
+    assert done.returncode == 0, done.stderr
+    for x, (rounded, words, label, percent) in zip(numbers, json.loads(done.stdout), strict=True):
+        mine = [near(x, n) for n in (0, 1, 2)]
+        assert (rounded, words, label, percent) == (mine, show(x).replace("-", "−"), mine, near(100 * x, 1)), x
 
 
 @pytest.mark.parametrize("push", [-3, -1, 0, 1, 3])

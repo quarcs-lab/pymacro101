@@ -84,7 +84,7 @@ def ideas_path_steps(d, years: int) -> None:
     late = instead(f"After {years} years, income per person", d.start("y", year=years), d.now("y", year=years))
     found, had = calc("-", d.now("z"), 1e-9), calc("-", d.start("z"), 1e-9)  # without new ideas, nothing grows
     apart = calc("-", d.now("y", year=years), d.start("y", year=years))
-    people = calc("-", d.now("n"), 1e-9)  # growth goes on for ever only when the number of researchers grows
+    people = calc("-", d.now("n"), 1e-9)  # growth stays steady only when the number of researchers grows
     level = words("This is a level effect. The path ends ", if_positive(apart, "higher", "lower"), if_positive(people, ", but in the long run income grows as fast as before, because ideas then grow as fast as the number of people.", ", but in the long run growth fades to zero as before, because the number of researchers does not grow."))
     name = if_positive(both(found, had), LEVEL, if_positive(calc("most", found, had), GROWTH, LEVEL))
     lesson = if_positive(both(found, had), level, if_positive(found, if_positive(people, "This is a growth effect. Now there are new ideas every year, so income grows.", "Now there are new ideas every year, so income grows. But the number of researchers does not grow, so growth fades."), if_positive(had, "This is a growth effect. Nobody finds new ideas, so income does not grow any more.", "Researchers find nothing here (z = 0), so income does not grow, before and after.")))  # fmt: skip
@@ -93,7 +93,7 @@ def ideas_path_steps(d, years: int) -> None:
         ("share", why(d, "share", "More people do research, and fewer make goods", "Fewer people do research, and more make goods"), words(y0, if_positive(differ(d.start("y"), d.now("y"), 1e-3), words(", because ", moves(d, "share", "fewer", "more"), " people make goods."), ".")), name, words(late, ". ", lesson)),
         ("z", why(d, "z", "Each researcher finds more new ideas", "Each researcher finds fewer new ideas"), there, name, words(late, ". ", lesson)),
         ("n", why(d, "n", "The number of people grows faster", "The number of people grows more slowly"), words("The people and the ideas of today are the same, so ", goes("income in year 0", d.start("y"), d.now("y")), "."), if_positive(found, if_positive(calc("-", calc("most", d.now("n"), d.start("n")), 1e-9), GROWTH, LEVEL), NONE), words(late, ". ", if_positive(found, if_positive(calc("-", 1e-9, calc("most", d.now("n"), d.start("n"))), words("There are ", moves(d, "n", "more", "fewer"), " researchers in every later year. But their number does not grow, so in the long run growth fades to zero as before."), words("This is a growth effect. There are ", moves(d, "n", "more", "fewer"), " researchers in every later year, so income also grows ", moves(d, "n", "faster", "more slowly"), " in the long run.", if_positive(people, "", " Growth now fades to zero."))), "Researchers find nothing here (z = 0), so more or fewer of them change nothing."))),
-    ], years, line="y", able=calc("-", calc("least", d.now("share"), d.start("share")), 1e-9), why_not="The steps need some researchers, so share has to be above zero.")  # fmt: skip
+    ], years, line="y", able=calc("-", calc("least", d.now("share"), d.start("share")), 1e-9), why_not="The steps need some researchers, so share has to be above zero at the start and after the change.")  # fmt: skip
 
 
 def growth_steps(d, names: tuple[str, str], years: int) -> None:

@@ -18,7 +18,8 @@ from pymacro101.models._make import fast
 from pymacro101.models.countries import _cloud, _cycles, _find
 
 BEFORE, AFTER, PEOPLE = 10, 10, 1.0  # years around a crisis, and millions of people in 2000
-WITHOUT = ("Romania", "D.R. of the Congo")  # the World Bank shows no crisis for them, and its source has some
+# the World Bank shows no crisis for these two, and its source has some
+WITHOUT = ("Romania", "Democratic Republic of the Congo")
 PLACES = list(range(10, 91, 5))  # from the unlucky countries to the lucky ones
 FIRST, LAST, NEWEST = 1981, 2023, 2024
 SHOWN, SCORED = 6, 3  # years of the simulation, and the years that the words compare

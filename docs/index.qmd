@@ -98,7 +98,7 @@ This is an early version, so names can still change. The [changelog](changelog.q
 
 ## The books
 
-- **Introductory Macroeconomics: An Interactive Data Science Approach**, by Carlos Mendez. This library belongs to the book, which is in preparation.
+- **Introductory Macroeconomics: An Interactive Python Approach**, by Carlos Mendez. This library belongs to the book, which is in preparation.
 - [**Data Science and Macroeconomic Models**](https://quarcs-lab.github.io/macro102-site/) (Macro 102), by Carlos Mendez. This is the next step, a companion to intermediate macroeconomics. The library [draws some of its model graphs](macro102.qmd) with sliders.
 
 If you use pymacro101 in your work, please [cite it](https://github.com/quarcs-lab/pymacro101/blob/main/CITATION.cff).

@@ -109,17 +109,17 @@ class Points(Facts):
         return [{"variable": w.short, "what it is": capital(w.name), "unit": w.unit, "years": self.when, "source": self.source} for w in (self.x, self.y)]
 
     def _points_table(self, every: int | None = None) -> Table:
-        t = self.points.map(digits).rename(columns={"x": self.x.short, "y": self.y.short})
+        t = self.points.rename(columns={"x": self.x.short, "y": self.y.short})
         t.index.name = "year" if self.years_of else "country"
         note = f"{capital(self.x.name)}: {self.x.unit}. {capital(self.y.name)}: {self.y.unit}. Data: {self.source}"
         if not self.years_of and every is None and len(t) > 12:
-            return Table(self.title, t.head(12), self.text, note=f"The first 12 of {len(t)} countries. With every=1, the table shows all of them. {note}")
-        return Table(self.title, t, self.text, every=every, note=note)
+            return Table(self.title, t.head(12), self.text, note=f"The first 12 of {len(t)} countries. With every=1, the table shows all of them. {note}", digits=4)
+        return Table(self.title, t, self.text, every=every, note=note, digits=4)
 
     def _beside(self, other: Facts) -> Table:
         a, b = self._names_of_two(other)
-        rows = {n: {"points": len(f.points), f"average of {self.x.short}": digits(f.points.x.mean()), f"average of {self.y.short}": digits(f.points.y.mean()), "slope of the line": digits(f.slope[0]) if f.slope else float("nan")} for n, f in ((a, self), (b, other))}
-        return Table(self.topic, pd.DataFrame(rows).T, note=f"Data: {self.source}")
+        rows = {n: {"points": len(f.points), f"average of {self.x.short}": f.points.x.mean(), f"average of {self.y.short}": f.points.y.mean(), "slope of the line": f.slope[0] if f.slope else float("nan")} for n, f in ((a, self), (b, other))}
+        return Table(self.topic, pd.DataFrame(rows).T, note=f"Data: {self.source}", digits=4)
 
     def _axis(self, w: What, at: np.ndarray, log: bool, up: bool = False) -> dict:
         room = 0.06 * float(np.ptp(at)) or 1.0

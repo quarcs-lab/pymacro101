@@ -126,19 +126,19 @@ class Years(Facts):
         return f"{capital(self.x.name)}: {self.x.unit}. {capital(self.y.name)}: {self.y.unit}. Data: {self.source}"
 
     def _years_table(self, every: int | None = None) -> Table:
-        t = pd.concat({i: f.map(digits) for i, f in self.frames.items()}, axis=1).sort_index()
+        t = pd.concat(dict(self.frames), axis=1).sort_index()
         one = len(self.frames) == 1
         t.columns = [({"x": self.x.short, "y": self.y.short}[k] if one else f"{i}: {({'x': self.x.short, 'y': self.y.short})[k]}") for i, k in t.columns]
         t.index.name = "year"
-        return Table(self.title, t, self.text, every=every, note=self._units())
+        return Table(self.title, t, self.text, every=every, note=self._units(), digits=4)
 
     def _countries_table(self) -> Table:
-        rows = {i: {"years": str(len(f)), f"average of {self.x.short}": digits(f.x.mean()), f"average of {self.y.short}": digits(f.y.mean()), "slope of the line": digits(self.slopes[i][0]) if self.slopes[i] else float("nan")} for i, f in self.frames.items()}
+        rows = {i: {"years": str(len(f)), f"average of {self.x.short}": f.x.mean(), f"average of {self.y.short}": f.y.mean(), "slope of the line": self.slopes[i][0] if self.slopes[i] else float("nan")} for i, f in self.frames.items()}
         t = pd.DataFrame(rows).T
         for c in list(t)[1:]:
             t[c] = t[c].astype(float)
         t.index.name = "country"
-        return Table(self.title, t, note=self._units())
+        return Table(self.title, t, note=self._units(), digits=4)
 
     def _beside(self, other: Facts) -> Table:
         if not isinstance(other, Years):
@@ -146,8 +146,8 @@ class Years(Facts):
         a, b = self._names_of_two(other)
         t = pd.concat([f._countries_table().data.add_suffix(f" ({n})") for n, f in ((a, self), (b, other))], axis=1) if hasattr(self._countries_table(), "data") else None
         if t is None:
-            t = pd.DataFrame({f"slope of the line ({n})": {i: digits(s[0]) if s else float("nan") for i, s in f.slopes.items()} for n, f in ((a, self), (b, other))})
-        return Table(f"{self.topic}: {a}, and {b}", t, note=self._units())
+            t = pd.DataFrame({f"slope of the line ({n})": {i: s[0] if s else float("nan") for i, s in f.slopes.items()} for n, f in ((a, self), (b, other))})
+        return Table(f"{self.topic}: {a}, and {b}", t, note=self._units(), digits=4)
 
     def _draw_points(self) -> Graph:
         d, _ = paper("one", ["one"])
@@ -267,8 +267,8 @@ class Bars(Lines):
         if not isinstance(other, Bars):
             raise ValueError("One of the two shows many countries, and the other one the years of a country. Compare two answers of the same kind.")
         a, b = self._names_of_two(other)
-        t = pd.concat([f.path.map(digits).set_axis([f"{c} ({n})" if len(f.path.columns) > 1 else n for c in f.path], axis=1) for n, f in ((a, self), (b, other))], axis=1)
-        return Table(f"{self.title}: {a}, and {b}", t, note=self._note())
+        t = pd.concat([f.path.set_axis([f"{c} ({n})" if len(f.path.columns) > 1 else n for c in f.path], axis=1) for n, f in ((a, self), (b, other))], axis=1)
+        return Table(f"{self.title}: {a}, and {b}", t, note=self._note(), digits=4)
 
 
 def slopes(function: str, typed: dict, x: What, y: What, usual: list[str], *, least: int = 15, keep: Callable[[pd.DataFrame], pd.Series] | None = None, topic: str, story: str) -> Bars:

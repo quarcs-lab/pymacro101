@@ -31,15 +31,15 @@ class After(Facts):
         return [{"variable": self.what, "what it is": capital(self.what), "unit": self.unit, "years": f"{self.path.index[0]} to {self.path.index[-1]} years after", "source": self.source}]
 
     def _years_table(self) -> Table:
-        t = self.path.map(digits)
-        return Table(self.title, t, self.text, note=f"{capital(self.what)}: {self.unit}. Data: {self.source}")
+        t = self.path.copy()
+        return Table(self.title, t, self.text, note=f"{capital(self.what)}: {self.unit}. Data: {self.source}", digits=4)
 
     def _beside(self, other: Facts) -> Table:
         if not isinstance(other, After):
             raise ValueError("One of the two follows crises, and the other one counts countries. Compare two answers of the same kind.")
         a, b = self._names_of_two(other)
-        t = pd.concat([f.path.map(digits).add_suffix(f" ({n})") for n, f in ((a, self), (b, other))], axis=1)
-        return Table(f"{self.topic}: {a}, and {b}", t, note=f"{capital(self.what)}: {self.unit}. Data: {self.source}")
+        t = pd.concat([f.path.add_suffix(f" ({n})") for n, f in ((a, self), (b, other))], axis=1)
+        return Table(f"{self.topic}: {a}, and {b}", t, note=f"{capital(self.what)}: {self.unit}. Data: {self.source}", digits=4)
 
     def _draw(self) -> Graph:
         d, _ = paper("one", ["one"])

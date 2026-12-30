@@ -5,6 +5,7 @@
 - **The same axis on every computer:** where a curve has no end, such as prices in `pm.budget().plot(x="V", y="π")` with extreme numbers, the axis depended on the processor of the computer. Now it is the same everywhere. No other graph changes.
 - **Output after a crisis of banks:** in `pm.economy().plot("world")`, the gray line of the countries without a crisis now leaves out the Democratic Republic of the Congo, because the series of crises has gaps for this country. A wrong name in the code had kept it in since version 0.23.0. After ten years, the line ends at 2.42 percent, and not at 2.04. The crises and their line are the same as before.
 - **Numbers are rounded only once, in the graphs:** the graphs with real data kept their numbers with two decimals, and a sentence or a label rounded them again. So `pm.spending().plot("world")` said that consumption in Thailand fell by 1.8 percent in 2009, and its table said 1.7. Now both say 1.7. The last digit of a number changes for some countries and years, most often in `pm.spending()`, `pm.saving()`, `pm.cycle()`, `pm.money()`, `pm.shocks()`, and `pm.currency()`.
+- **Numbers are rounded only once, in the tables:** the tables of `pm.facts` kept four digits first and rounded a second time. So `pm.facts.sources_of_income_gaps(country="South Korea").table()` said 1.39, and its sentence said 1.38. Now both say 1.38. The last digit of a few numbers changes, and `.data` has all decimals.
 
 ## 0.26.0
 

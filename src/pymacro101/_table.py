@@ -39,8 +39,9 @@ class Table:
         every: int | None = None,
         note: str = "",
         decimals: int | None = None,
+        digits: int | None = None,
     ):
-        self._decimals = decimals
+        self._decimals, self._digits = decimals, digits  # real data have four digits: 40,230 and not 40,234
         self.title, self.text, self.data = title, text, data
         self._meaning, self._main = meaning or {}, main
         self._rows, self._note = _some(data, every)
@@ -53,7 +54,7 @@ class Table:
         """Every number as a person writes it, with the same decimals below each other."""
         t = self._rows
         if not self._in_rows:
-            return pd.DataFrame({c: _aligned(t[c], self._decimals) for c in t}, index=t.index)
+            return pd.DataFrame({c: _aligned(t[c], self._decimals, self._digits) for c in t}, index=t.index)
         letters = [c for c in t if c != "meaning"]
         found = pd.DataFrame(
             [_aligned(row) for row in t[letters].itertuples(index=False)], index=t.index, columns=letters
@@ -295,19 +296,27 @@ def _is_name(index: pd.Index) -> bool:
     return index.name not in ("year", "month") and not pd.api.types.is_numeric_dtype(index)
 
 
-def _aligned(values, decimals: int | None = None) -> list[str]:
-    """Numbers below each other, with the same decimals: 1.00, 1.30, 1.61."""
+def _aligned(values, decimals: int | None = None, digits: int | None = None) -> list[str]:
+    """Numbers below each other, with the same decimals: 1.00, 1.30, 1.61. With digits=4, 40234 becomes 40,230."""
     if getattr(values, "name", None) == "year":
         return [str(v) for v in values]
     values = list(values)
     if any(isinstance(v, str) for v in values):
-        return [v if isinstance(v, str) else show(v) for v in values]
-    numbers = [clean(v) for v in values if v == v]
+        return [v if isinstance(v, str) else show(_once(v, 2, digits) if abs(v) >= 1 else v) for v in values]
+    numbers = [clean(v) if digits is None else float(f"{v:.{digits}g}") for v in values if v == v]
     needed = max((len(show(v).partition(".")[2]) for v in numbers), default=0)
     largest = max((abs(v) for v in numbers), default=0)
     room = 2 if largest == 0 else max(0, min(6, 2 - int(np.floor(np.log10(largest)) if largest < 1 else 0)))
     places = min(needed, 0 if largest >= 1000 else room) if decimals is None else decimals
-    return ["" if v != v else f"{_round(v, places):,}".replace("-", "−") for v in values]
+    return ["" if v != v else f"{_round(_once(v, places, digits), places):,}".replace("-", "−") for v in values]
+
+
+def _once(value: float, places: int, digits: int | None) -> float:
+    """A number with so many digits and so many decimals, rounded only once: 1.38492 is 1.38, and not first 1.385 and then 1.39."""
+    if digits is None or not value or value != value:
+        return value
+    size = int(np.floor(np.log10(abs(value))))
+    return float(f"{value:.{digits}g}") if digits - 1 - size <= places else float(_round(value, places))
 
 
 def _round(value: float, places: int) -> Decimal:

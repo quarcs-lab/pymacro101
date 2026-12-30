@@ -860,37 +860,37 @@ class Lines(Facts):
         if n > MANY:
             mark = self.people.marked
             path = path[[*([mark] if mark in path else []), *[i for i in path if i != mark]][:6]]
-        t = (np.log(path) if self.form == "log" else path).map(digits)
+        t = np.log(path) if self.form == "log" else path.copy()
         for name, line in self.beside.items():
-            t[capital(name)] = (np.log(line) if self.form == "log" else line).reindex(t.index).map(digits)
-        return Table(self.title, self._timed(t), self.text, every=every, note=self._note(f"{n} countries. This table shows {path.shape[1]} of them, and .data has all. " if n > MANY else ""))
+            t[capital(name)] = (np.log(line) if self.form == "log" else line).reindex(t.index)
+        return Table(self.title, self._timed(t), self.text, every=every, note=self._note(f"{n} countries. This table shows {path.shape[1]} of them, and .data has all. " if n > MANY else ""), digits=4)
 
     def _countries_table(self) -> Table:
         rows = {}
         kind = f"{self.path.index.name}" if self.by != "decade" else "decade"
         for i in self.path:
             s = self.path[i].dropna()
-            rows[i] = {f"first {kind}": self._time(s.index[0], False), "first": digits(s.iloc[0]), f"last {kind}": self._time(s.index[-1], False), "last": digits(s.iloc[-1]), "average": digits(s.mean()), "smallest": digits(s.min()), "largest": digits(s.max())}
+            rows[i] = {f"first {kind}": self._time(s.index[0], False), "first": s.iloc[0], f"last {kind}": self._time(s.index[-1], False), "last": s.iloc[-1], "average": s.mean(), "smallest": s.min(), "largest": s.max()}
         t = pd.DataFrame(rows).T
         for c in ("first", "last", "average", "smallest", "largest"):
             t[c] = t[c].astype(float)
-        return Table(self.title, t, note=f"{capital(self.unit)}. Data: {self.source}")
+        return Table(self.title, t, note=f"{capital(self.unit)}. Data: {self.source}", digits=4)
 
     def _bars_table(self) -> Table:
-        t = (np.log(self.path) if self.form == "log" else self.path).map(digits)
-        return Table(self.title, t, self.text, note=self._note())
+        t = np.log(self.path) if self.form == "log" else self.path.copy()
+        return Table(self.title, t, self.text, note=self._note(), digits=4)
 
     def _beside(self, other: Facts) -> Table:
         a, b = self._names_of_two(other)
         if bool(self.years) != bool(other.years):
             raise ValueError("One of the two shows chosen years, and the other one a period. Give both year=, or both since= and until=.")
         if self.years:
-            t = pd.concat([f.path.map(digits).add_suffix(f" ({n})") for n, f in ((a, self), (b, other))], axis=1)
+            t = pd.concat([f.path.add_suffix(f" ({n})") for n, f in ((a, self), (b, other))], axis=1)
         else:
-            t = pd.DataFrame({f"{k} ({n})": getattr(f.path, how)().map(digits) for n, f in ((a, self), (b, other)) for k, how in (("average", "mean"), ("smallest", "min"), ("largest", "max"))})
+            t = pd.DataFrame({f"{k} ({n})": getattr(f.path, how)() for n, f in ((a, self), (b, other)) for k, how in (("average", "mean"), ("smallest", "min"), ("largest", "max"))})
         when_ = {n: f"{f._time(f.start)} to {f._time(f.end)}" if f.start != f.end else f._time(f.start) for n, f in ((a, self), (b, other))}
         units = f"{capital(self.unit)}" if self.unit == other.unit else f"{a}: {self.unit}. {b}: {other.unit}"
-        return Table(f"{capital(self.topic if self.topic and len(self.whats) > 1 else self.what.name)}: {a}, and {b}", t, note=f"{'; '.join(f'{n}: {v}' for n, v in when_.items())}. {units}. Data: {'; '.join(dict.fromkeys([self.source, other.source]))}")
+        return Table(f"{capital(self.topic if self.topic and len(self.whats) > 1 else self.what.name)}: {a}, and {b}", t, note=f"{'; '.join(f'{n}: {v}' for n, v in when_.items())}. {units}. Data: {'; '.join(dict.fromkeys([self.source, other.source]))}", digits=4)
 
     # The graph -----------------------------------------------------------------------------------------
 

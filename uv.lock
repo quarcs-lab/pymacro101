@@ -1551,7 +1551,7 @@ wheels = [
 
 [[package]]
 name = "pymacro101"
-version = "0.26.0"
+version = "0.26.1"
 source = { editable = "." }
 dependencies = [
     { name = "great-tables" },

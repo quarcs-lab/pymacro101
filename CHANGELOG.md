@@ -1,6 +1,8 @@
 # Changes
 
-## Next version
+## 0.26.1
+
+This version has corrections only. No function or argument is new.
 
 - **The same axis on every computer:** where a curve has no end, such as prices in `pm.budget().plot(x="V", y="π")` with extreme numbers, the axis depended on the processor of the computer. Now it is the same everywhere. No other graph changes.
 - **Output after a crisis of banks:** in `pm.economy().plot("world")`, the gray line of the countries without a crisis now leaves out the Democratic Republic of the Congo, because the series of crises has gaps for this country. A wrong name in the code had kept it in since version 0.23.0. After ten years, the line ends at 2.42 percent, and not at 2.04. The crises and their line are the same as before.

@@ -537,8 +537,9 @@ def macro102_page() -> str:
     names = {"pm": pm}
     out = [
         front("Graphs of the book Macro 102", description="Model graphs of the book Macro 102, with sliders."),
-        "The book [Data Science and Macroeconomic Models](https://quarcs-lab.github.io/macro102-site/) (Macro 102) "
-        "is a companion to intermediate macroeconomics. The commands on this page draw some of its model graphs again, "
+        "The book [Intermediate Macroeconomics: An Interactive Python Approach]"
+        "(https://quarcs-lab.github.io/macro102-site/) (Macro 102) is a companion to a course at the intermediate "
+        "level. The commands on this page draw some of its model graphs again, "
         f"with a slider for each number. [A test]({REPO}/blob/main/tests/test_macro102.py) compares them with the "
         "numbers of the book.\n\n::: {.pm-no-colab}\n",
     ]

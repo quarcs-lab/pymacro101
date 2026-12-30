@@ -1,6 +1,7 @@
 """The library draws the model graphs of Macro 102 again, with the numbers of the originals.
 
-Macro 102 is "Data Science and Macroeconomic Models". Each case compares two positions of the slider in that book.
+Macro 102 is "Intermediate Macroeconomics: An Interactive Python Approach".
+Each case compares two positions of the slider in that book.
 """
 
 import pytest

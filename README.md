@@ -273,7 +273,7 @@ When a line can mean two things, such as `k^1/3`, the library stops and asks. It
 
 ## Graphs of Macro 102
 
-These commands draw model graphs of the book [Data Science and Macroeconomic Models](https://quarcs-lab.github.io/macro102-site/) (Macro 102) again, with a slider for each number. [A test](tests/test_macro102.py) compares them with the numbers of the book, at two slider positions each.
+These commands draw model graphs of the book [Intermediate Macroeconomics: An Interactive Python Approach](https://quarcs-lab.github.io/macro102-site/) (Macro 102) again, with a slider for each number. [A test](tests/test_macro102.py) compares them with the numbers of the book, at two slider positions each.
 
 - **Figure 4.1**, more machines: `pm.production(A=1, K=8, L=64).plot(x="K", y="Y")`
 - **Figure 4.2**, the rent and the wage: `pm.production(A=1, K=1, L=1).plot("markets")`

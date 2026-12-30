@@ -135,3 +135,11 @@ def the(name: str) -> str:
     if name == "Euro area":
         return "the euro area"
     return f"the {name}" if name.startswith(needs) else name
+
+
+DOLLARS_SINCE = 2000  # Ecuador
+
+
+def sucre(missing: str) -> str:
+    """The Penn World Table has one dollar = 1 for Ecuador in every year, also when the country had its own money."""
+    return f"Before {DOLLARS_SINCE}, the money of Ecuador was the sucre. The data count those years in dollars too, so {missing}."

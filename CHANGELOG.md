@@ -10,6 +10,8 @@
 - **Clearer sentences about growth from ideas:** growth stays steady only while the number of researchers grows. With a fixed number, income still rises, but its growth fades. This is in the lessons about ideas and about moving an economy, and on the page of `pm.facts.researchers_and_growth()`. When the steps of `pm.ideas()` cannot open, the message says that the share has to be above zero at the start and after the change.
 - **Clearer sentences about the central bank:** below zero, nobody would leave coins with the bank. The 7 more coins of the lesson are coins that go around on the island, and not the amount of new loans.
 - **A rough real rate:** `pm.policy(country="Brazil").plot()` says that the rate minus inflation is only a rough real rate, because it compares one month with a whole year.
+- **Why the line of prices is so flat:** the lesson about inflation gives better reasons in Section 12. After a bad harvest, inflation rises while the output gap is low. The central bank often answers such a shock with a higher rate, and this lowers the gap too. Mistakes in the gap also make a line flatter.
+- **Ecuador before 2000:** the Penn World Table counts these years in dollars, although the money of Ecuador was the sucre. So its price of a dollar is 1 in every year. `pm.currency().plot("world")` and `pm.currency(country="Ecuador").plot()` now say so when their years begin before 2000. The same holds for the currency functions of `pm.facts`. No number changes.
 
 ## 0.26.0
 

@@ -361,3 +361,32 @@ def test_the_years_that_count_as_bad_come_from_the_full_numbers():
         bad = gap.loc[year] < -2
         told = re.search(r"The year was bad in (\d+) of (\d+) countries, and in (\d+) of them", text)
         assert [int(i) for i in told.groups()] == [bad.sum(), len(bad), (bad & (grew.loc[year] > 0)).sum()], year
+
+
+def test_a_graph_says_why_the_dollar_never_moves_in_ecuador():
+    """The Penn World Table has one dollar = 1 for Ecuador in every year, also when its money was the sucre."""
+    d = pm.data("currency")
+    assert set(d[d.country == "Ecuador"].dollar_price) == {1.0}
+    world, note = pm.currency().plot("world", country="Mexico"), "Before 2000, the money of Ecuador was the sucre."
+    said = at(world, "Ecuador", 30).text
+    assert "inflation was 9.4 points more than in the United States, and the price of a dollar stayed the same. " + note in said
+    assert "The countries are 1.2 points away" in said  # Ecuador still counts
+    assert note in at(world, "Ecuador", 24).text  # from 1999
+    assert note not in at(world, "Ecuador", 23).text  # from 2000
+    assert note not in at(world, "Mexico", 30).text
+    assert note in pm.currency(country="Ecuador", since=1999).plot().text
+    assert note not in pm.currency(country="Ecuador", since=2000).plot().text
+    assert note in pm.currency(country="Peru", other="Ecuador", since=1995).plot().text
+    assert "sucre" not in pm.currency(country="Peru", since=1995).plot().text
+
+
+def test_the_data_functions_say_it_too():
+    note = "Before 2000, the money of Ecuador was the sucre."
+    points, value = pm.facts.inflation_and_currency_value, pm.facts.currency_value
+    assert note in points(country="Ecuador").text and note in points().plot(country="Ecuador").text
+    assert "sucre" not in points().text + points(country="Ecuador", since=2000).text
+    assert note in value("Ecuador").text and note in value(["Ecuador", "Peru"], form="growth", year=1999).text
+    assert "sucre" not in value().text + value("Ecuador", since=2000).text
+    assert note in pm.facts.currency_crises(["Ecuador", "Mexico"]).text
+    with pytest.raises(ValueError, match=note):
+        pm.facts.currency_crises("Ecuador")

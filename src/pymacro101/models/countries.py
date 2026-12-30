@@ -28,7 +28,7 @@ from pymacro101._look import ALONG, BLUE, GAP, GRAY, GUESS, INK, QUIET, SHIFT, a
 from pymacro101._model import Model, Result
 from pymacro101._say import goes, minus, tenth
 from pymacro101._table import rounded
-from pymacro101._words import capital, clean, near, show, stored, the
+from pymacro101._words import DOLLARS_SINCE, capital, clean, near, show, stored, sucre, the
 from pymacro101.models._make import fast
 
 LAST = 2023  # the last year with data for most countries
@@ -209,7 +209,9 @@ def currency_world(country: str) -> Graph:
     miss, alone = _distance(ys, xs, len(names)), _distance(pick(0, ys_all), pick(0, xs_all), len(names))
     more = if_positive(x, words(_points_of(x), " more"), words(_points_of(minus(x)), " less"))
     price = if_positive(calc("-", calc("size", y), 0.05), words(if_positive(y, "rose by ", "fell by "), tenth(calc("size", y)), " percent a year"), "stayed the same")  # fmt: skip
-    first = words("Average of ", _span(), ". ", THE_NAME, ": inflation was ", more, " than in the United States, and the price of a dollar ", price, ". The countries are ", tenth(miss), " points away from the line on average", if_positive(turn, words(", and ", tenth(alone), " points with one year alone."), "."), pick(turn, _named(names, faster, dear, ends)))  # fmt: skip
+    lost = [" " + sucre("the fall of the sucre is missing, and the point of Ecuador is too low") if i == "Ecuador" else "" for i in names]
+    lost = if_positive(calc("-", CLOCK, LAST - DOLLARS_SINCE + 0.5), pick(d.now("me"), lost), "")  # the average begins before 2000
+    first = words("Average of ", _span(), ". ", THE_NAME, ": inflation was ", more, " than in the United States, and the price of a dollar ", price, ".", lost, " The countries are ", tenth(miss), " points away from the line on average", if_positive(turn, words(", and ", tenth(alone), " points with one year alone."), "."), pick(turn, _named(names, faster, dear, ends)))  # fmt: skip
     play = "Does a currency lose value when prices at home rise faster than in other countries? Press Play."
     still = if_positive(turn, "", play)
     story = d.story([], [], still, [], first)

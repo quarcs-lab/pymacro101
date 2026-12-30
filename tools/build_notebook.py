@@ -2627,11 +2627,11 @@ In the model, one more point of the gap adds half a point to inflation. Is this 
     ("python", 'pm.inflation(country="Canada").plot("world")'),
     """**What happened?** The best line of Canada rises by 0.27 for each point of the gap. In 33 of the 48 countries the line rises, as the model says. But the points are far from it, and the country in the middle has only 0.15.
 
-**Be careful:** this number is not the v of the model. Three things hide the link:
+**Be careful:** this number is not the v of the model. Three things make the line flatter than v:
 
-- **Shocks:** a bad harvest makes food expensive in a good year and in a bad one.
-- **The central bank:** when it cools a good year in time, the inflation that it prevented is in no table.
-- **The gap:** nobody can measure it exactly.
+- **Shocks:** after a bad harvest, food is expensive and output is low, both in the same year. Such a year has rising inflation and a low gap, so its point pulls the line the wrong way.
+- **The central bank:** when a shock makes prices rise faster, the bank often answers with a higher interest rate. This lowers the gap while inflation is still rising, so it makes the line flatter too.
+- **The gap:** nobody can measure it exactly, and such mistakes also make a line flatter.
 
 If v were really 0.15, each point of lower inflation would cost almost 7 percentage-point years. Studies of real cases find much less.""",
     """## 13. Your own experiment

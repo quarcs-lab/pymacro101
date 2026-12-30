@@ -28,11 +28,11 @@ class Points(Facts):
     graphs = {"points": "_draw"}
     tables = {"points": "_points_table"}
 
-    def __init__(self, function: str, typed: dict, points: pd.DataFrame, x: What, y: What, *, usual: list[str], when: str = "", years_of: str = "", log: tuple[bool, bool] = (False, False), topic: str = "", story: str = "", source: str = "", note: str = "", below: str = "", line: bool = True, equal: bool = False, meaning: tuple[str, str] = ("", "")):
-        """years_of: the country whose years are the points. log: ratio scales for x and for y."""
+    def __init__(self, function: str, typed: dict, points: pd.DataFrame, x: What, y: What, *, usual: list[str], when: str = "", years_of: str = "", log: tuple[bool, bool] = (False, False), topic: str = "", story: str = "", source: str = "", note: str = "", below: str = "", line: bool = True, equal: bool = False, meaning: tuple[str, str] = ("", ""), also: dict[str, str] | None = None):
+        """also: one more sentence about a country. years_of: the country whose years are the points. log: ratio scales for x and for y."""
         self.function, self.typed, self.x, self.y, self.when, self.years_of, self.log = function, typed, x, y, when, years_of, log
         self.topic, self.story, self.source, self.note, self.usual, self.equal = topic, story, source, note, usual, equal
-        self.below = f"{below} " if below else ""
+        self.below, self.also = f"{below} " if below else "", also or {}
         self.same = meaning[0] or "both numbers are equal"  # what the line of equal numbers means
         self.above = meaning[1]  # what a point above this line means
         t = points.rename(columns={x.column: "x", y.column: "y"})[["x", "y"]].replace([np.inf, -np.inf], np.nan)
@@ -97,11 +97,12 @@ class Points(Facts):
     def _said(self) -> str:
         first = f"{self._count()}{', ' + self.when if self.when else ''}."
         mine = f"{capital(the(self.marked))}: {self._pair(self.marked)}." if self.marked else ""
+        also = self.also.get(self.marked, "")
         lost = f"Without data: {listed([the(i) for i in self.missing[:8]])}." if self.missing else ""
         up = int((self.points.y > self.points.x * (1 + 1e-9)).sum()) if self.equal else 0
         over = f"{up} of them lie above the line of equal numbers{f': {self.above}' if self.above else ''}." if self.equal else ""
         notes = "" if self.typed.get("data") is not None else once(self.x.note, self.y.note, *(f.note for f in dict.fromkeys((*self.x.files, *self.y.files))))
-        return once(first, self._slope_said(), over, mine, lost, self.note, notes, NO_CAUSE if self.slope else "")
+        return once(first, self._slope_said(), over, mine, also, lost, self.note, notes, NO_CAUSE if self.slope else "")
 
     def _sources(self) -> list[dict]:
         return [{"variable": w.short, "what it is": capital(w.name), "unit": w.unit, "years": self.when, "source": self.source} for w in (self.x, self.y)]
@@ -164,7 +165,7 @@ class Points(Facts):
             d.note(x, y, words("<b>", NAME, "</b>"), BLUE if not self.years_of else ALONG, yanchor="bottom", yshift=9)
         d.layout["xaxis"], d.layout["yaxis"] = self._axis(self.x, px, self.log[0]), self._axis(self.y, py, self.log[1], up=True)
         d.layout["margin"] |= {"r": 24}
-        each = [f"{capital(the(i)) if not self.years_of else i}: {self._pair(k)}." for i, k in zip(names, t.index, strict=True)]
+        each = [f"{capital(the(i)) if not self.years_of else i}: {self._pair(k)}.{' ' + self.also[i] if i in self.also else ''}" for i, k in zip(names, t.index, strict=True)]
         first = words(self._slope_said() + " " if self.slope else "", pick(me, d.table("each", each)))
         d.source = f"{self._count()}{', ' + self.when if self.when else ''}. {self.below}Data: {self.source}"
         return d.finish(self.title, d.story([], [], self.story, [], first), [], [], "", places=places, height=480)

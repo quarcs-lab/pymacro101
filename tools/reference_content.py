@@ -115,9 +115,9 @@ TRY = {
     "policy": Try(
         "i=4, inflation=2, a=0, b=2, r=2",
         "a=-2",
-        "People are worried and buy less, and the bank waits. How far does output fall? Then look for the rate **i** that "
+        "People are worried and buy less, and the bank waits. How far is output below its usual level? Then look for the rate **i** that "
         "brings it back.",
-        "Output falls 2 percent below its usual level, because the line of spending shifts to the left. A rate of 3 percent, "
+        "Output is 2 percent below its usual level, because the line of spending shifts to the left. A rate of 3 percent, "
         "and not 4, brings output back: loans become cheaper, and people and firms buy more.",
     ),
     "inflation": Try(
@@ -132,7 +132,7 @@ TRY = {
         "e=0, a=0, m=0.5, v=0.5, target=2",
         "e=3",
         "Fuel becomes expensive in year 1. Do output and inflation move in the same direction?",
-        "No. Inflation rises from 2 to 4 percent, and output falls 2 percent below normal. The supply line shifts up, and the "
+        "No. Inflation rises from 2 to 4 percent, and output is 2 percent below normal. The supply line shifts up, and the "
         "island moves along the demand line. After that, the way back takes years: inflation is 3.3 percent in year 2, and 2.9 "
         "in year 3.",
     ),
@@ -166,7 +166,7 @@ TRY = {
         "The interest rate abroad rises from 4 to 5 percent, and the coin of Islandia is fixed. What does the bank of Islandia "
         "have to do?",
         "It raises its own rate to 5 percent. If it did not, people would take their money abroad, and the coin could not keep "
-        "its value. So loans become more expensive, and output falls 2 percent below normal. With a coin that can move, the "
+        "its value. So loans become more expensive, and output is 2 percent below normal. With a coin that can move, the "
         "rate stays at 4, and the coin loses 5 percent of its value.",
     ),
     "economy": Try(

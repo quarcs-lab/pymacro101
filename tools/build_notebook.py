@@ -1862,7 +1862,7 @@ This is the island of Islandia in a calm year. Everybody works at the usual spee
 
 Now the rate goes up by one point, from 2 to 3 percent.
 
-**Predict:** output falls. Is it by less than 1 percent, by 1 percent, or by more? Change the −1, and run the cell.""",
+**Predict:** output ends below its usual level. Is the gap smaller than 1 percent, 1 percent, or larger? Change the −1, and run the cell.""",
     ("python", "pm.spending().predict(R=3, x=-1)"),
     """**What happened?** Output ends 2 percent below its usual level. A small step of the bank takes twice as much from output. In Sections 2 to 4, you find out where the number 2 comes from.
 
@@ -1883,7 +1883,7 @@ People on the island have many plans: a new boat, a better oven, a house. The gr
 
 The boatyard does the same calculation if it has savings and needs no loan. With 3 percent from another person who borrows the savings, the shed is again the worse choice.
 
-Each project costs 1 percent of what the island can make. So the step from 2 to 3 takes 1 percent away. But output fell by 2. Who else buys less?""",
+Each project costs 1 percent of what the island can make. So the step from 2 to 3 takes 1 percent away. But output is 2 percent below its usual level. Who else buys less?""",
     """## 3. Who buys less?
 
 In a calm year, families buy 60 percent of output, firms buy new tools for 20, the government buys 18, and other countries buy 2 more than they sell to us. Together this is 100.
@@ -1892,7 +1892,7 @@ In a calm year, families buy 60 percent of output, firms buy new tools for 20, t
 
 **Try this:** move **R** to 3. Blue is the first change, and orange is what comes later.""",
     ("python", 'pm.spending().plot("parts")'),
-    """**What happened?** Firms and families both buy 1 percent less. New tools fall from 20 to 19, and families fall from 60 to 59. Output falls by the sum, from 100 to 98.
+    """**What happened?** Firms and families both buy 1 percent less. New tools fall from 20 to 19, and families fall from 60 to 59. Together, output is 98 and not 100, so it is 2 percent below its usual level.
 
 The families did not look at the interest rate at all. The carpenters did not get the order for the shed, so they earned less. A person who earns less buys less fish. This is why the fisher sells less, and the fisher has no loan. The money that one person spends is what another person earns.""",
     """## 4. Round after round
@@ -2724,7 +2724,7 @@ In this notebook you follow a shock from the first day to the last one. You find
 
 We measure everything in percent. The **output gap x** says how far output is above or below its usual level, and **inflation π** says how fast prices rise. In a calm year, x is 0 and π is 2.
 
-The lost orders are a **demand shock**, written **a**. If the central bank did nothing, output would fall 3 percent below its usual level. Next year, the supermarkets order again.
+The lost orders are a **demand shock**, written **a**. If the central bank did nothing, output would be 3 percent below its usual level. Next year, the supermarkets order again.
 
 **Predict:** the central bank does not sleep. How low is output in year 1? And is year 2 a normal year again?
 
@@ -2791,7 +2791,7 @@ The line under the title adds up the whole bad time. It takes the gaps of all ye
 
 **Predict:** after the first letter, output and inflation went down together. What do they do now?""",
     ("python", "island.change(e=3).plot()"),
-    """**What happened?** This time they go in opposite directions. Inflation jumps to 4 percent, and output falls by 2 percent. And there is no boom afterwards. Every single year is below normal, until inflation is back.
+    """**What happened?** This time they go in opposite directions. Inflation jumps to 4 percent, and output is 2 percent below its usual level. And there is no boom afterwards. Every single year is below normal, until inflation is back.
 
 Look at the lines. The first letter moved the demand line. The second one moves the supply line, and the island slides up along its demand line.
 
